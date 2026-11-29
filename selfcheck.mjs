@@ -9278,7 +9278,8 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     out.insurance = /ביטוח ביטול השתתפות עצמית — חובה/.test(t) && /AIG/.test(t) && /ביטוח הנסיעות/.test(t);
     out.essayGone = !/ההבדל אינו בביטוח אלא בהשתתפות/.test(t) && !/השאלה הראשונה בהזמנה/.test(t);
     out.widestGone = !/הרחב ביותר/.test(t);
-    out.chainsAlways = /עובדות תמיד/.test(t) && /צמיגי חורף — כמעט אין/.test(t);
+    // (29.11: and that a winter tyre is not a snow tyre - M+S against 3PMSF)
+    out.chainsAlways = /מה שעובד תמיד/.test(t) && /מעט חברות משכירות רכב עם צמיגי חורף/.test(t) && /צמיג חורף אינו צמיג שלג/.test(t) && /3PMSF/.test(t) && /השרשראות נשארות בתא המטען/.test(t);
     // the fitting videos have a button of their own, not only a link in a sentence
     out.chainsButton = [...body.querySelectorAll('a')].some(a => /snowchains\.com/.test(a.href) && /סרטוני הרכבת שרשראות/.test(a.textContent));
     closeM('parkingModal');
