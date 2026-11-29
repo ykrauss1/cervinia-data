@@ -853,6 +853,15 @@ th { background: #f8f9fa; font-size: 0.9rem; color: #555; }
         #mapModal.geo-full #map-geo-dest-info { max-height: 16vh !important; }
         #mapModal.geo-full.geo-nav #map-geo-cats-row { display: none !important; }
         #mapModal.geo-full #map-geo-dest-row { padding: 4px 7px !important; }
+        /* Not full screen: the route, the options and the demo above the map
+           grew until the map was a strip under them, and its note on closed
+           runs was cut to its last words (Yossi, 29.11). The part above
+           scrolls on its own; the map keeps more than half. */
+        #mapModal:not(.geo-full) #map-geo-dest-row { flex-shrink: 1; min-height: 0; max-height: 45%; overflow-y: auto; }
+        /* full screen on a phone: the green card on top is as wide as the
+           screen, and the note on closed runs hid under it - the map's
+           top-left corner starts below the card (its height: _navStepH) */
+        @media (max-width: 900px) { #mapModal.geo-full.geo-nav .leaflet-top.leaflet-left { top: var(--navstep-h, 0px); } }
         /* Full screen the way Waze and Google Maps draw it (Yossi, 23.11): the
            map is the screen; a search box and a row of chips float over its
            top; while navigating, one green card on top says what to do now,
@@ -1756,7 +1765,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.39';
+  var v='v19.40';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -10506,7 +10515,17 @@ function _skiWayIn(g, i) {
 // SKI_RUN_BOX: in resorts/cervinia.js
 // Closed runs drawn over the map: grey and dashed, so it is plain what is not
 // open today. Drawn again only when the feed's reading changes.
+// the green card's height, for the map corner under it (see the CSS)
+function _navStepH() {
+  var c = document.getElementById('nav-step'), m = document.getElementById('mapModal');
+  if (!c || !m || _navStepH.on) return;
+  _navStepH.on = true;
+  var set = function () { var h = c.offsetHeight ? c.getBoundingClientRect().bottom - c.parentElement.getBoundingClientRect().top + 4 : 0; m.style.setProperty('--navstep-h', Math.max(0, Math.round(h)) + 'px'); };
+  if (window.ResizeObserver) new ResizeObserver(set).observe(c);
+  set();
+}
 function _skiClosedDraw() {
+  try { _navStepH(); } catch (e) {}
   var lf = window.Leaflet, g = SKI.graph, d = _skiLive();
   if (!lf || !GEO.map || !g) return;
   var sig = d && d.pistes ? String(d.at || '') + (SIM.on ? 's' : '') : '';
@@ -10536,7 +10555,7 @@ function _skiClosedDraw() {
     el.className = 'ski-closed-key';
     el.style.cssText = 'background:rgba(255,255,255,0.92);border:1px solid #c9d6e3;border-radius:8px;padding:4px 8px;font-size:0.7rem;color:#33475b;line-height:1.4;';
     el.innerHTML = allShut
-      ? L('🌙 כל המסלולים סגורים עכשיו (מחוץ לשעות הפעילות). המפה מוצגת כרגיל.', '🌙 Every run is closed now (outside opening hours). The map is shown as usual.')
+      ? L('🌙 כל המסלולים סגורים עכשיו', '🌙 Every run is closed now')
       : '<svg width="26" height="8" style="vertical-align:middle;margin-inline-end:5px;"><line x1="0" y1="4" x2="26" y2="4" stroke="#5f6368" stroke-width="5" stroke-dasharray="3 5" opacity="0.7"/></svg>' + L('מסלול סגור כרגע', 'Run closed now');
     return el;
   };
