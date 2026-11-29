@@ -29,6 +29,18 @@ var RESORT = {
     { k: 'torgnon',       he: 'טורגנון',  en: 'Torgnon',       ico: '🚡', color: '#6b4fa0' },
     { k: 'chamois',       he: 'שמואה',    en: 'Chamois',       ico: '🚡', color: '#6b4fa0' }
   ],
+  // The stations where the operator measures the snow, by its own keys, with
+  // the heights the site uses everywhere (the operator's table gives none; the
+  // scraper once set Plan Maison at 2,600 - it stands at 2,555, Yossi caught
+  // it). 'top' is where the crossing's weather is read.
+  stations: {
+    top:  { name: 'Plateau Rosa',       he: 'פלטאו רוזה', alt: 3480 },
+    cime: { name: 'Cime Bianche Laghi', alt: 2814 },
+    mid:  { name: 'Plan Maison',        alt: 2555 },
+    base: { name: 'Breuil',             alt: 2050 }
+  },
+  stationAlias: { basev: 'base' },     // an older key for the village station
+
   // the piste list's filter: one area each, and the two small ones together
   pisteFilters: [
     { k: 'cervinia' }, { k: 'valtournenche' }, { k: 'zermatt' },
