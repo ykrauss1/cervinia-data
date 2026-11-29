@@ -1664,6 +1664,12 @@ html[data-panel] #skipassModal > .modal-content { width: auto !important; max-wi
   max-height: none !important; height: auto !important; margin: 0 auto !important; border-radius: 0 0 18px 18px;
   overflow: visible !important; box-sizing: border-box; }
 html[data-panel] #skipassModal > .modal-content > .close-btn { display: none !important; }
+/* The copy-link button sat beside the close button; with that gone it landed
+   on whatever opens the panel - in "getting there", on the last tab. It goes
+   up beside the page's heading instead, which leaves room for it. */
+html[data-panel] #skipassModal > .modal-content { position: relative; }
+html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important; inset-inline-end: 12px !important;
+  opacity: 0.7; }
 #panel-bar { background: #0a192f; color: #fff; }
 #panel-bar .in { max-width: 760px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center;
   gap: 10px; flex-wrap: wrap; box-sizing: border-box; }
@@ -1673,7 +1679,7 @@ html[data-panel] #skipassModal > .modal-content > .close-btn { display: none !im
 #panel-bar a.lang { color: #9fd8ee; text-decoration: none; font-size: 0.86rem; }
 #panel-bar a.full { background: #4cc9f0; color: #0a192f; text-decoration: none; font-weight: 700;
   border-radius: 20px; padding: 7px 14px; font-size: 0.88rem; white-space: nowrap; }
-#panel-h1 { max-width: 760px; margin: 0 auto; padding: 14px 16px 10px; box-sizing: border-box;
+#panel-h1 { max-width: 760px; margin: 0 auto; padding: 14px 16px 10px; padding-inline-end: 52px; box-sizing: border-box;
   font-size: 1.3rem; line-height: 1.35; color: #0a192f; background: #fff; }
 #panel-foot { max-width: 760px; margin: 16px auto 40px; padding: 0 16px; box-sizing: border-box; }
 #panel-foot a { display: block; background: #0b6b3a; color: #fff; text-decoration: none; font-weight: 700;
@@ -30708,6 +30714,11 @@ window.addEventListener('load', function () { setTimeout(_frInviteBanner, 2500);
     try { document.title = TITLE; } catch (e) {}
   }
   try {
+    // the link the copy button gives is this page's own address
+    var _link = window.panelLink;
+    if (typeof _link === 'function') window.panelLink = function (id) {
+      return id === MODAL ? location.origin + location.pathname : _link.apply(this, arguments);
+    };
     var _close = window.closeM;
     window.closeM = function (id) { if (id === MODAL) return; return _close.apply(this, arguments); };
     // The panel is the page, not a layer over one: it is never "the open
