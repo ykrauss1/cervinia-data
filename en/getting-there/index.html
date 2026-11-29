@@ -1754,7 +1754,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.32';
+  var v='v19.34';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -3538,6 +3538,17 @@ A &lt;b&gt;neck gaiter&lt;/b&gt; — a closed tube of fabric pulled over the hea
       </div>
       <div style="font-size:0.73rem;color:#888;margin-bottom:12px;line-height:1.6;" data-en="Both choices are passed on in the link to Kayak.">
         שתי הבחירות עוברות בקישור לקייאק.
+      </div>
+      <!-- What to settle when booking, where the booking is made (Yossi,
+           29.11): it was only in the transport card, and reached from here
+           only by "maybe no car?". -->
+      <div id="car-musts" style="background:#fffaf0;border:1px solid #f0e0bc;border-radius:11px;padding:10px 12px;margin-bottom:12px;font-size:0.8rem;color:#4a3a12;line-height:1.65;">
+        <b style="display:block;margin-bottom:4px;color:#7a5a10;" data-en="🚗 Settle these when you book">🚗 מה לסגור בהזמנה</b>
+        <div data-en="🛡️ &lt;b&gt;Excess-waiver insurance&lt;/b&gt; — a must, not an extra.">🛡️ <b>ביטוח ביטול השתתפות עצמית</b> — חובה, לא תוספת.</div>
+        <div data-en="⛓️ &lt;b&gt;Snow chains in the boot&lt;/b&gt;, always — usually included at no charge in the winter months. Check that their size matches the tyre.">⛓️ <b>שרשראות בתא המטען</b>, תמיד. בדרך כלל כלולות בלי תוספת בחודשי החורף. בדוק שהמידה תואמת את הצמיג.</div>
+        <div data-en="❄️ &lt;b&gt;A winter tyre is not a snow tyre:&lt;/b&gt; M+S is enough for the law; a snow tyre carries the snowflake in a mountain (3PMSF). With either, take the chains — the climb to Cervinia needs them.">❄️ <b>צמיג חורף אינו צמיג שלג:</b> <bdi>M+S</bdi> מספיק לחוק; צמיג שלג נושא פתית שלג בתוך הר (<bdi>3PMSF</bdi>). עם כל אחד מהם, קח שרשראות: העלייה לצ'רוויניה צריכה אותן.</div>
+        <div data-en="⛽ Petrol rather than diesel if you can — diesel can freeze on a cold mountain night.">⛽ בנזין ולא סולר, אם אפשר: סולר עלול לקפוא בלילה קר בהר.</div>
+        <button type="button" onclick="openCarGuide()" style="margin-top:6px;padding:6px 12px;border-radius:16px;border:1px solid #e3cf9c;background:#fff;color:#7a5a10;font-weight:700;font-size:0.78rem;cursor:pointer;font-family:inherit;" data-en="📋 All about a hired car and winter driving ›">📋 כל מה שצריך לדעת על רכב שכור ונהיגה בחורף ‹</button>
       </div>
       <button onclick="searchCar()" style="width:100%;padding:12px;background:#2c3e50;color:white;border:none;border-radius:9px;font-size:0.9rem;font-weight:bold;cursor:pointer;" data-en="🔍 Search cars">
         🔍 חפש רכב
@@ -11766,7 +11777,7 @@ TP.budget = function (here, minutes, endO, passUntil, finishBy, byClose) {
         : '<br><span style="color:#4b5d70;">' + TP.about(o.total) + L(' בסך הכול · ', ' in all · ') + (o.ski / 1000).toFixed(1) + L(' ק"מ גלישה', ' km on skis') + (o.runs.length ? ' · ' : ''))
       + (o.runs.length ? L('מסלולים ', 'runs ') + o.runs.slice(0, 4).map(escHtml).join(', ') : '')
       + (endO.many ? L(' · עד ', ' · to ') + escHtml(o.end) : '') + '</span>'
-      + (o.swiss ? '<br><span style="color:#b06000;">' + L('⚠️ עובר במעליות של צרמט: צריך סקיפס בינלאומי.', '⚠️ Uses Zermatt lifts: an international pass is needed.') + '</span>' : '')
+      + (o.swiss ? '<br><span style="color:#b06000;">' + L('⚠️ עובר במעליות של צרמט: צריך סקיפס בינלאומי.', '⚠️ Uses Zermatt lifts: an international pass is needed.') + '</span>' + _zSupNote() : '')
       + '<br><button type="button" onclick="TP.go(\'loop\',' + i + ')" style="margin-top:4px;padding:4px 10px;border:none;border-radius:7px;background:#1a73e8;color:#fff;font-size:0.74rem;font-weight:bold;cursor:pointer;font-family:inherit;">'
       + L('🧭 נווט לשם', '🧭 Navigate there') + '</button></div>';
   }).join('');
@@ -12071,7 +12082,7 @@ TP.lifts = function (here) {
   if (last !== null && back) out.push('🕐 ' + L('כדי לחזור במעליות, צא מצרמט עד ', 'To come back by lift, leave Zermatt by ') + '<b dir="ltr">' + TP.hm(last - TP.margin) + '</b>'
     + L(' (העלייה האחרונה ב-', ' (the last ride up at ') + '<span dir="ltr">' + TP.hm(last) + '</span>).');
   out.push('<span style="color:#7b8798;font-size:0.72rem;">' + L('צריך סקיפס בינלאומי, או כרטיס Matterhorn Alpine Crossing למי שלא גולש. הזמן כולל המתנה משוערת בכל מעלית.',
-    'You need an international ski pass, or a Matterhorn Alpine Crossing ticket if you are not skiing. The time includes an estimated wait at each lift.') + '</span>');
+    'You need an international ski pass, or a Matterhorn Alpine Crossing ticket if you are not skiing. The time includes an estimated wait at each lift.') + '</span>' + _zSupNote());
   return out.join('<br>');
 };
 // from outside the navigation: open it, wait for the map and a position,
@@ -15535,6 +15546,13 @@ function _halfPrice(band) {
   var v = parseFloat(String(row[col + 1]).replace(/[^\d.]/g, ''));
   return isFinite(v) ? v : null;
 }
+// Holding a Cervinia pass and deciding in the middle of the day to cross
+// (Yossi, 29.11): a day supplement, at a staffed ticket office, before going up.
+function _zSupNote() {
+  var p = window._texts && window._texts.skipass && window._texts.skipass.prices, a = p && p.zermatt && p.zermatt.day_supplement && p.zermatt.day_supplement.Adult;
+  return '<br><span style="color:#4b5d70;font-size:0.74rem;">🎫 ' + L('יש לך פס צ\'רוויניה לכמה ימים? אפשר להוסיף לו את צרמט ליום אחד' + (a ? ' (€' + a + ' למבוגר)' : '') + ', בקופה עם קופאי, לפני שעולים. תקף רק באותו יום.',
+    'Holding a multi-day Cervinia pass? You can add Zermatt for one day' + (a ? ' (€' + a + ' for an adult)' : '') + ' at a staffed ticket office, before you go up. Valid that day only.') + '</span>';
+}
 function zcPlans(N, Z, H) {
   H = H || 0;
   var C = function (d) { return _costPassPrice('cervinia', 'Adult', d); };
@@ -16858,6 +16876,11 @@ function openPlanner(which) {
 // whole screen of the planner now, so arriving there is all there is to do.
 function openWhenToGo() { openPlanner('when'); }
 // From the planner to the transport card, and back to the planner on close.
+// from the planner's car screen to the car sections of the transport card
+function openCarGuide() {
+  openTransportFromPlanner();
+  setTimeout(function () { goGroup('car'); }, 260);
+}
 function openTransportFromPlanner() {
   openFrom('hotelModal', 'parkingModal');
   setTimeout(function () { switchParkTab('transport'); }, 50);
@@ -25867,7 +25890,7 @@ function _routeLifts() {
   if (!g || !rt || !rt.edges) return out;
   rt.edges.forEach(function (ei) {
     var e = g.edges[ei], w = e && e[2] >= 0 ? g.ways[e[2]] : null;
-    if (w && w.k === 'l') out[w.feed || w.name || ei] = skiLiftState(w);
+    if (w && w.k === 'l' && w.lt !== 'yes') out[w.feed || w.name || ei] = skiLiftState(w);   // 'yes': a walk inside a station
   });
   return out;
 }
