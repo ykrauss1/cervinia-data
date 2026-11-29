@@ -1754,7 +1754,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.31';
+  var v='v19.32';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -10466,14 +10466,14 @@ function _skiDist(a, b) {
 }
 
 // ── is this lift running? ──
-// From the resort's live feed (lifts_detail, saved by the scraper every half
-// hour): 'open', 'closed', 'later' (expected later today) or 'unknown'.
+// From the resort's live feed (lifts_detail, saved by the scraper every five
+// minutes while the lifts run): 'open', 'closed', 'later' (expected later today) or 'unknown'.
 // The feed reports on Breuil-Cervinia, Valtournenche and the lifts of the
 // glacier link; a lift there that is missing from it is not in service this
-// period. A reading older than three hours is not used at all - a route
+// period. A reading older than an hour and a half is not used at all - a route
 // built on this morning's closures is worse than one that says it does not
 // know.
-var SKI_LIVE_MAX_MIN = 180;
+var SKI_LIVE_MAX_MIN = 90;
 function _skiLive() {
   var d = window._liveRow && window._liveRow.lifts_detail;
   if (!d || !Array.isArray(d.lifts) || d.lifts.length < 3) return null;
@@ -25853,6 +25853,65 @@ function renderHeader() {
 }
 
 // ── Live Bar ──
+
+// ── the live reading, kept fresh while the page is open (Yossi, 29.11) ──
+// It used to be read once, when the page opened: a skier navigating all
+// morning kept the lifts as they were at breakfast, and the link to Zermatt
+// opening or closing never reached him. Now it is read again every five
+// minutes while the page is in front (the scraper reads every five minutes
+// while the lifts run), and at once when the phone comes back to it. If a
+// lift on the route being followed has closed, the route is worked out
+// again and he is told; a change at the Zermatt link is told too.
+function _routeLifts() {
+  var g = SKI.graph, rt = SKI.route, out = {};
+  if (!g || !rt || !rt.edges) return out;
+  rt.edges.forEach(function (ei) {
+    var e = g.edges[ei], w = e && e[2] >= 0 ? g.ways[e[2]] : null;
+    if (w && w.k === 'l') out[w.feed || w.name || ei] = skiLiftState(w);
+  });
+  return out;
+}
+async function liveRefresh(force) {
+  if (!force && document.visibilityState && document.visibilityState !== 'visible') return;
+  if (!force && Date.now() - (liveRefresh.at || 0) < 4 * 60000) return;
+  liveRefresh.at = Date.now();
+  var prevAt = window._liveRow && window._liveRow.updated_at;
+  var zPrev = _zermattState(window._liveData), before = GEO.dest ? _routeLifts() : {};
+  try { await loadLiveData(); } catch (e) { return; }
+  var row = window._liveRow;
+  if (!row || row.updated_at === prevAt || !GEO.dest || SIM.on) return;
+  if (window._liveRow.lifts_detail) delete window._liveRow.lifts_detail._by;
+  var after = _routeLifts(), shut = [], changed = false;
+  Object.keys(before).forEach(function (n) {
+    if (after[n] !== before[n]) changed = true;
+    if (after[n] === 'closed' && before[n] !== 'closed') shut.push(n);
+  });
+  var zNow = _zermattState(window._liveData), msg = [], say = [];
+  if (changed) { SKI.key = ''; try { _geoDestPaint(); } catch (e) {} changed = false; }
+  if (shut.length) {
+    // the new route: another way, or none open today
+    var none = !!SKI.closedRoute;
+    msg.push('🚧 <b>' + L(shut.length === 1 ? 'המעלית ' + esc(shut[0]) + ' נסגרה.' : 'מעליות בדרך שלך נסגרו: ' + shut.map(esc).join(', ') + '.',
+                          shut.length === 1 ? 'The lift ' + esc(shut[0]) + ' has closed.' : 'Lifts on your way have closed: ' + shut.map(esc).join(', ') + '.') + '</b> '
+      + (none ? L('אין כרגע דרך פתוחה אחרת ליעד הזה. אולי לבחור יעד אחר?', 'There is no other open way to this destination now. Perhaps pick another one?')
+              : L('חישבתי דרך אחרת.', 'I worked out another way.')));
+    say.push(none ? VL('מַעֲלִית בַּדֶּרֶךְ נִסְגְּרָה, וְאֵין כָּרֶגַע דֶּרֶךְ פְּתוּחָה אַחֶרֶת.', 'A lift on your way has closed, and there is no other open way now.')
+                  : VL('מַעֲלִית בַּדֶּרֶךְ נִסְגְּרָה. חִשַּׁבְתִּי דֶּרֶךְ אַחֶרֶת.', 'A lift on your way has closed. I worked out another way.'));
+  }
+  if ((zPrev === 'OPEN' || zPrev === 'CLOSED') && (zNow === 'OPEN' || zNow === 'CLOSED') && zNow !== zPrev) {
+    msg.push(zNow === 'OPEN' ? '🟢 <b>' + L('המעבר לצרמט נפתח.', 'The link to Zermatt is open.') + '</b>'
+                             : '🔴 <b>' + L('המעבר לצרמט נסגר.', 'The link to Zermatt has closed.') + '</b> ' + L('מי שבצד השוויצרי, כדאי לתכנן את הדרך חזרה.', 'If you are on the Swiss side, plan the way back.'));
+    say.push(zNow === 'OPEN' ? VL('הַמַּעֲבָר לְצֶרְמָט נִפְתַּח.', 'The link to Zermatt is open.') : VL('הַמַּעֲבָר לְצֶרְמָט נִסְגַּר.', 'The link to Zermatt has closed.'));
+    changed = true;
+  }
+  if (changed) { SKI.key = ''; try { _geoDestPaint(); } catch (e) {} }
+  if (msg.length) {
+    _warmShow({ html: msg.join('<br>') });
+    if (VOICE.on) voiceSay(say.join(' '), true);
+  }
+}
+setInterval(function () { liveRefresh(); }, 60000);
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') liveRefresh(); });
 async function loadLiveData() {
   if (SUPABASE_URL && SUPABASE_KEY) {
     try {
