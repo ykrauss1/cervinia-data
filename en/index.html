@@ -1720,7 +1720,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.36';
+  var v='v19.37';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -8387,7 +8387,13 @@ function _geoFix(pos) {
 // Every point comes from texts.json - the huts' latlon, the runs'
 // start_latlon, the stations of the recommended routes - the same verified
 // coordinates the cards already link to. Nothing here is typed in by hand.
-// GEO_AREAS: in resorts/cervinia.js
+// The ski areas come from the resort file (RESORT.areas); these build what
+// the code was written against: a flag or an icon before a name.
+function _areaMark(a) {
+  return a.flag ? '<svg class=fl-' + a.flag + ' aria-hidden=true><use href=#flag-' + a.flag + '></use></svg> ' : (a.ico ? a.ico + ' ' : '');
+}
+function _areaBy(k) { return RESORT.areas.filter(function (a) { return a.k === k; })[0]; }
+var GEO_AREAS = RESORT.areas.map(function (a) { return [a.k, a.geoHe || a.he, a.en]; });
 function _geoLL(v) {
   if (Array.isArray(v) && v.length >= 2) return [+v[1], +v[0]];        // route_places: [lon, lat]
   var c = String(v || '').split(',');
@@ -19209,13 +19215,10 @@ function _fixNumsText(s) {
 // (huts, apres-ski). Picking one cleared the others, so there was no way to
 // ask for "the blue runs in Valtournenche". It is now two questions - WHERE,
 // and WHAT to show - and they combine.
-var PISTE_AREAS = [
-  {k:'all',           label:L('🎿 הכל', '🎿 All')},
-  {k:'cervinia',      label:"<svg class=fl-it aria-hidden=true><use href=#flag-it></use></svg> " + L("צ'רוויניה", 'Cervinia')},
-  {k:'valtournenche', label:L('🏘️ ולטורננש', '🏘️ Valtournenche')},
-  {k:'zermatt',       label:L('<svg class=fl-ch aria-hidden=true><use href=#flag-ch></use></svg> צרמט', '<svg class=fl-ch aria-hidden=true><use href=#flag-ch></use></svg> Zermatt')},
-  {k:'small',         label:L('🚡 טורגנון ושמואה', '🚡 Torgnon & Chamois')}
-];
+var PISTE_AREAS = [{ k: 'all', label: L('🎿 הכל', '🎿 All') }].concat(RESORT.pisteFilters.map(function (f) {
+  var a = f.he ? f : _areaBy(f.k);
+  return { k: f.k, label: _areaMark(a) + L(a.he, a.en) };
+}));
 var PISTE_KINDS = [
   {k:'route', label:L('⭐ מסלול מומלץ', '⭐ Suggested route')},
   {k:'runs',  label:L('⛷️ מסלולים', '⛷️ Runs')},
@@ -19228,14 +19231,12 @@ var PISTE_DIFFS = [
   {k:'inter', label:L('🔴 בינוני', '🔴 Intermediate')},
   {k:'adv',   label:L('⚫ מתקדמים', '⚫ Advanced')}
 ];
-var AREA_TITLES = {
-  cervinia:      "<svg class=fl-it aria-hidden=true><use href=#flag-it></use></svg> " + L("צ'רוויניה", 'Cervinia'),
-  valtournenche: L('🏘️ ולטורננש — אותה רשת מעליות', '🏘️ Valtournenche — the same lift network'),
-  zermatt:       L('<svg class=fl-ch aria-hidden=true><use href=#flag-ch></use></svg> צרמט — הצד השוויצרי', '<svg class=fl-ch aria-hidden=true><use href=#flag-ch></use></svg> Zermatt — the Swiss side'),
-  torgnon:       L('🚡 טורגנון', '🚡 Torgnon'),
-  chamois:       L('🚡 שמואה', '🚡 Chamois')
-};
-// AREA_COLORS: in resorts/cervinia.js
+var AREA_TITLES = {};
+RESORT.areas.forEach(function (a) {
+  AREA_TITLES[a.k] = _areaMark(a) + L(a.he + (a.sub ? ' — ' + a.sub[0] : ''), a.en + (a.sub ? ' — ' + a.sub[1] : ''));
+});
+var AREA_COLORS = {};
+RESORT.areas.forEach(function (a) { AREA_COLORS[a.k] = a.color; });
 var KIND_TITLES = {easy:L('🔵 מתחילים', '🔵 Beginners'), inter:L('🔴 בינוני', '🔴 Intermediate'),
                    adv:L('⚫ מתקדמים', '⚫ Advanced'), hut:L('🏠 בקתות ומסעדות', '🏠 Huts and restaurants'),
                    apres:L('🎵 אפרה סקי', '🎵 Après-ski')};

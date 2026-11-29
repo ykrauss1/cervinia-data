@@ -15,7 +15,25 @@
 var RESORT = {
   id: 'cervinia',
   name: { he: "צ'רוויניה", en: 'Cervinia' },
-  tz: 'Europe/Rome'                         // the lifts' clock, the day's date
+  tz: 'Europe/Rome',                        // the lifts' clock, the day's date
+
+  // The ski areas reached from the village: each one's name, how it heads
+  // the piste list, its colour on the map, and the flag of its country (an
+  // area in another country is a different pass and a different currency).
+  // The names on the navigation's area buttons are written with a Hebrew
+  // geresh (׳); the piste list was written with an apostrophe - kept as it was.
+  areas: [
+    { k: 'cervinia',      he: "צ'רוויניה", geoHe: 'צ׳רוויניה', en: 'Cervinia',      flag: 'it', color: '#1a3a6c' },
+    { k: 'valtournenche', he: 'ולטורננש', en: 'Valtournenche', ico: '🏘️', sub: ['אותה רשת מעליות', 'the same lift network'], color: '#1e7e45' },
+    { k: 'zermatt',       he: 'צרמט',     en: 'Zermatt',       flag: 'ch', sub: ['הצד השוויצרי', 'the Swiss side'], color: '#b02a2a' },
+    { k: 'torgnon',       he: 'טורגנון',  en: 'Torgnon',       ico: '🚡', color: '#6b4fa0' },
+    { k: 'chamois',       he: 'שמואה',    en: 'Chamois',       ico: '🚡', color: '#6b4fa0' }
+  ],
+  // the piste list's filter: one area each, and the two small ones together
+  pisteFilters: [
+    { k: 'cervinia' }, { k: 'valtournenche' }, { k: 'zermatt' },
+    { k: 'small', ico: '🚡', he: 'טורגנון ושמואה', en: 'Torgnon & Chamois' }
+  ]
 };
 
 var GEO_HOME = [45.9364, 7.6269];          // Breuil-Cervinia
@@ -140,18 +158,6 @@ var LS_AGENCIES = {
   'ls-send-blue':    'bluemoonmaisons@gmail.com',
   'ls-send-cons':    'info@breuil-cervinia.it'
 };
-
-var GEO_AREAS = [
-  ['cervinia',      'צ׳רוויניה',          'Cervinia'],
-  ['valtournenche', 'ולטורננש',           'Valtournenche'],
-  ['zermatt',       'צרמט',               'Zermatt'],
-  ['torgnon',       'טורגנון',            'Torgnon'],
-  ['chamois',       'שמואה',              'Chamois']
-];
-
-var AREA_COLORS = {cervinia:'#1a3a6c', valtournenche:'#1e7e45', zermatt:'#b02a2a',
-                   torgnon:'#6b4fa0', chamois:'#6b4fa0'};
-
 var STAY_PLACES = {
   cervinia:      { he: "צ'רוויניה", q: 'Breuil-Cervinia', ab: 'Breuil-Cervinia--Italy', local: true },
   valtournenche: { he: 'ולטורננש',  q: 'Valtournenche',   ab: 'Valtournenche--Italy',   local: true },
