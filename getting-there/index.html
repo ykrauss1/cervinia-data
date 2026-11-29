@@ -1753,7 +1753,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.29';
+  var v='v19.30';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -8285,7 +8285,7 @@ function geoLocate() {
   if (!navigator.geolocation) { _geoMsg(L('הדפדפן הזה לא תומך במיקום.', 'This browser cannot give a location.')); return; }
   if (!GEO.map) return;
   geoStop();
-  GEO.first = true; GEO.farRough = 0; GEO.farSure = false;
+  GEO.first = true; GEO.farRough = 0; GEO.farSure = false; GEO.farSince = 0; GEO.waitN = 0; GEO.t0 = Date.now();
   _geoMsg(L('⏳ מחפש את המיקום שלך…', '⏳ Finding your position…'));
   // A rough position first, from Wi-Fi or the network, in a few seconds -
   // then the GPS sharpens it. A computer has no GPS at all: asked only for
@@ -8304,14 +8304,14 @@ function _geoWatch(hi) {
     // time, and the screen allowed to go dark (a skier who worked a season
     // there, 26.11: "your battery will not last the day"). A tap on 📍 asks
     // for a fix at once.
-    var once = function () { navigator.geolocation.getCurrentPosition(_geoFix, function () {}, { enableHighAccuracy: true, maximumAge: 20000, timeout: 30000 }); };
+    var once = function () { navigator.geolocation.getCurrentPosition(_geoFix, function (e) { if (!GEO.me) _geoErr(e); }, { enableHighAccuracy: true, maximumAge: 20000, timeout: 45000 }); };
     GEO.watch = 'eco';
     once();
     GEO.ecoT = setInterval(once, 60000);
     return;
   }
   GEO.watch = navigator.geolocation.watchPosition(_geoFix, _geoErr,
-    { enableHighAccuracy: hi, maximumAge: 5000, timeout: hi ? 30000 : 20000 });
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 45000 });
 }
 function _geoEco() {
   if (GEO.eco === undefined) { try { GEO.eco = localStorage.getItem('geoEco') === '1'; } catch (e) { GEO.eco = false; } }
@@ -8348,12 +8348,17 @@ function _geoFix(pos) {
   var dHome = GEO.map.distance(ll, GEO_HOME);
   // Far, but within twice its own error of the area, or an old answer: not
   // believed yet. From home in Israel, 3,000 km off, it is believed at once.
-  var unsure = !acc ? dHome < 200000 : dHome - 2 * acc < 25000;
+  // A network answer (over a kilometre off) within 150 km is not believed:
+  // in the Alps it can be the next valley over (29.11).
+  var unsure = !acc || acc > 1000 ? dHome < 150000 : dHome - 2 * acc < 25000;
   if (pos.timestamp && Date.now() - pos.timestamp > 120000) unsure = true;
   if (dHome > 25000 && unsure && !GEO.farSure) {
     GEO.farRough = (GEO.farRough || 0) + 1;
-    // the same far answer again and again, a few minutes on, is the truth
-    if (GEO.farRough < 4) {
+    if (!GEO.farSince) GEO.farSince = Date.now();
+    // the same far answer for a minute and a half, with no GPS to correct
+    // it, is the truth (counting fixes was a few seconds: the watch repeats)
+    // a network answer waits longer: the GPS's first fix abroad takes minutes
+    if (Date.now() - GEO.farSince < (!acc || acc > 1000 ? 300000 : 90000)) {
       _geoMsg('⏳ ' + L('מחפש מיקום מדויק… בחוץ, עם שמיים פתוחים, זה מהיר יותר.', 'Looking for an accurate position… Outdoors, under open sky, it is quicker.')
         + (GEO.farRough > 2 ? '<div style="font-size:0.92em;">' + L('אם זה נמשך: ודא שבהגדרות הטלפון "מיקום" פועל, וש-Chrome מורשה ל"מיקום מדויק".', 'If it goes on: make sure Location is on in the phone\'s settings, and Chrome is allowed precise location.') + '</div>' : ''));
       return;
@@ -12549,9 +12554,22 @@ function frGoTo(handle) {
 })();
 
 function _geoErr(err) {
-  // No GPS answer in time (a computer, or indoors): carry on with the
-  // network's position rather than give up.
-  if (err && err.code === 3 && GEO.hi) { _geoWatch(false); return; }
+  // No answer in time. Abroad, with no data, the GPS's first fix can take
+  // minutes (a skier in Cervinia was never found, 28.11: after 50 seconds
+  // the search gave up for good). So the GPS goes on looking, a network
+  // answer is asked for alongside (a computer has no GPS), and the message
+  // says what helps - but the search does not stop.
+  if (err && err.code === 3 && !GEO.me) {
+    GEO.waitN = (GEO.waitN || 0) + 1;
+    try { navigator.geolocation.getCurrentPosition(_geoFix, function () {}, { enableHighAccuracy: false, maximumAge: 120000, timeout: 20000 }); } catch (e) {}
+    if (GEO.watch !== 'eco') _geoWatch(true);
+    var mins = Math.max(1, Math.round((Date.now() - (GEO.t0 || Date.now())) / 60000));
+    _geoMsg('⏳ <b>' + L('ה-GPS עדיין מחפש', 'The GPS is still searching') + '</b> (' + L(mins + ' דק\')', mins + ' min)') + '. '
+      + L('בחו"ל, בפעם הראשונה, זה יכול לקחת כמה דקות. עמוד בחוץ, עם שמיים פתוחים, והשאר את המסך פתוח.', 'Abroad, the first time, it can take a few minutes. Stand outside under open sky and keep the screen on.')
+      + (GEO.waitN >= 3 ? '<div style="font-size:0.92em;margin-top:3px;">' + L('עוזר: חבילת גלישה פעילה, ובהגדרות הטלפון "מיקום" פועל עם "מיקום מדויק" ל-Chrome. ', 'It helps: mobile data on, and in the phone\'s settings Location on with precise location for Chrome. ')
+          + '<a href="#" onclick="geoDiag();return false;">📋 ' + L('בדיקה ודוח', 'Check and report') + '</a></div>' : ''));
+    return;
+  }
   // Once there is a position, a lost fix under a lift or in a gully is
   // normal and passes; the dot stays where it was and the watch goes on.
   if (GEO.me && !(err && err.code === 1)) {
