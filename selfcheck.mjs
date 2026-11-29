@@ -7015,7 +7015,9 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
         /נודיע לך בטלפון, גם כשהאפליקציה סגורה/,
         /תקבל הודעה על התראות דחופות, גם כשהאפליקציה סגורה/,
         /רכבל שנעצר - גם כשהאפליקציה סגורה/
-      ].filter((re) => re.test(document.documentElement.innerHTML)).length
+      // (29.11: a sentence naming the resort's places lives in the resort
+      // file, RESORT.text, not in the page's own source)
+      ].filter((re) => re.test(document.documentElement.innerHTML + JSON.stringify((window.RESORT || {}).text || {}))).length
     };
   });
   // The card at the top shows once and never returns once it is dismissed.

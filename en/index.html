@@ -1720,7 +1720,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.38';
+  var v='v19.39';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -6263,7 +6263,7 @@ async function paintBarGust() {
   el.style.color = { ok: '#8fe3a8', mild: '#ffe066', risk: '#ffa94d', bad: '#ff6b6b' }[k]
                    || 'rgba(255,255,255,0.8)';
   var wrap = document.getElementById('bar-gust-wrap');
-  if (wrap) wrap.title = L('משבי רוח בפלטאו רוזה: ', 'Wind gusts at Plateau Rosa: ') + Math.round(g)
+  if (wrap) wrap.title = RT('paintBarGust.1') + Math.round(g)
     + ' km/h · ' + _gustBand(g).txt;
 }
 
@@ -6310,7 +6310,7 @@ async function openZermattForecast() {
   // deliberately not printing the model's grid elevation next to the 3,480 m in
   // the header: the two differ by a few dozen metres and look like a mistake
   _set('plateau-src', wx
-    ? L('נמדד בפלטאו רוזה, לא בכפר', 'Measured at Plateau Rosa, not in the village')
+    ? RT('setU.1')
     : L('לא התקבלו נתוני מזג אוויר מהרכס', 'No weather data came from the ridge'));
 
   // ── the verdict: the operator's own status wins over any forecast ──
@@ -6323,10 +6323,7 @@ async function openZermattForecast() {
     var skiable = _zermattSkiable(d);
     icon = '✅'; verdict = skiable ? L('הלינק פתוח', 'The link is open') : L('המעבר פתוח — ברכבל בלבד', 'The crossing is open — by cable car only');
     reason = (skiable ? L('לפי הסטטוס הרשמי', 'According to the official status')
-      : L('ה-Matterhorn Alpine Crossing פועל כל השנה, גם כשאין מסלול פתוח. '
-        + 'אפשר לחצות לצרמט ברכבל, לא בגלישה',
-        'The Matterhorn Alpine Crossing runs all year, even when no slope is open. '
-        + 'You can cross to Zermatt by cable car, not on skis'))
+      : RT('setU.2'))
       + (band.k === 'risk' || band.k === 'bad'
       ? L(' — אבל ברכס משבים של ' + Math.round(gust) + ' km/h, וייתכן שייסגר במהלך היום',
           ' — but the ridge has gusts of ' + Math.round(gust) + ' km/h, and it may close during the day') : '');
@@ -6413,9 +6410,7 @@ async function openZermattForecast() {
   grid.innerHTML = '<div style="font-weight:bold;font-size:0.8rem;margin-bottom:6px;color:#0a192f;">'
     + L('📆 משבי רוח ברכס — 5 ימים', '📆 Ridge gusts — 5 days') + '</div>' + rows
     + '<div style="font-size:0.66rem;color:#aaa;margin-top:6px;line-height:1.6;">'
-    + L('התחזית היא למשבים בפלטאו רוזה. היא אומרת מתי הרוח מסכנת את המעבר — '
-      + 'לא אם הוא ייפתח.', 'The forecast is for gusts at Plateau Rosa. It says when the wind puts the crossing at risk — '
-      + 'not whether it will open.') + '</div>';
+    + RT('setU.3') + '</div>';
 }
 
 // Every modal has its own X in its header, but the header scrolls away, and
@@ -8232,7 +8227,7 @@ async function geoDiag() {
   }
   var c2 = res.p.coords, acc = Math.round(c2.accuracy || 0), d = _skiDist([c2.latitude, c2.longitude], GEO_HOME);
   var dTxt = d < 1000 ? Math.round(d) + L(' מ\'', ' m') : (d / 1000).toFixed(d < 20000 ? 1 : 0) + L(' ק"מ', ' km');
-  rep.push(L('מיקום: דיוק ', 'Position: accuracy ') + acc + 'm · ' + L('מרחק מצ\'רוויניה ', 'from Cervinia ') + dTxt + (res.rough ? ' · rough' : '') + ' · ' + secs + 's');
+  rep.push(L('מיקום: דיוק ', 'Position: accuracy ') + acc + 'm · ' + RT('box.onclick.1') + dTxt + (res.rough ? ' · rough' : '') + ' · ' + secs + 's');
   if (d > 25000 && acc < d / 2) return stop('✅ <b>' + L('המיקום עובד.', 'Location works.') + '</b> ' + L('הטלפון אומר שאתה כ-' + dTxt + ' מצ\'רוויניה, ולכן הניווט מציג הדגמה. כשתהיה באזור, הוא יראה את המיקום האמיתי.', 'The phone says you are about ' + dTxt + ' from Cervinia, so the navigation shows the demo. In the area it shows your real position.'));
   if (acc > 300 || res.rough) return stop('⚠️ <b>' + L('יש מיקום, אבל גס (דיוק של כ-' + acc + ' מ\').', 'There is a position, but a rough one (about ' + acc + ' m).') + '</b> '
     + L('זה מיקום לפי הרשת, לא GPS. צא לשמיים פתוחים וחכה דקה, ובדוק ש"מיקום מדויק" פועל:', 'That is the network\'s position, not GPS. Step out under open sky, wait a minute, and check that precise location is on:') + _geoSteps(env, 'os'));
@@ -8362,8 +8357,7 @@ function _geoFix(pos) {
     if (!SIM.on) {
       geoStop();
       if (GEO.me) { GEO.map.removeLayer(GEO.me); GEO.map.removeLayer(GEO.acc); GEO.me = GEO.acc = null; }
-      SIM.farNote = L('אתה לא באזור צ\'רוויניה. עברנו להדגמה: לחץ על המפה במקום שממנו יוצאים, בחר יעד ולחץ ▶ סע. כשתהיה באתר, "איפה אני" יראה את המיקום האמיתי.',
-                'You are away from Cervinia. This is the demo: tap the map where you start, pick a destination and press ▶ Go. Once you are at the resort, "Where am I" shows your real position.');
+      SIM.farNote = RT('geoFix.1');
       setTimeout(_simStart, 200);
     }
     return;
@@ -8429,8 +8423,8 @@ function _geoDestList() {
         if (x[0] !== gc[0] || x[1] !== gc[1]) return;
         it.push({ id: 'l:' + i, name: L(x[2], x[3]), en: x[3], ll: [x[4], x[5]] });
       });
-      add(gc[0], gc[1] === 'it' ? L('איטליה — צ׳רוויניה וולטורננש', 'Italy — Cervinia and Valtournenche')
-                                : L('שוויץ — צרמט', 'Switzerland — Zermatt'), it);
+      add(gc[0], gc[1] === 'it' ? RT('add.1')
+                                : RT('add.2'), it);
     });
   } else {
     // before the graph has loaded: the stations of the recommended routes
@@ -8438,7 +8432,7 @@ function _geoDestList() {
     var rp = p.route_places || {};
     Object.keys(rp).forEach(function (k) {
       var ll = _geoLL(rp[k]); if (!ll) return;
-      var name = (k === 'cervinia') ? L('צ׳רוויניה — הכפר (Cervinia)', 'Cervinia — the village') : String(rp[k][2] || k);
+      var name = (k === 'cervinia') ? RT('add.3') : String(rp[k][2] || k);
       st.push({ id: 's:' + k, name: name, en: k === 'cervinia' ? 'Cervinia village' : String(rp[k][2] || k), ll: ll });
     });
     add('s', L('🚡 תחנות', '🚡 Stations'), st);
@@ -9650,8 +9644,7 @@ function _wxNote() {
   var wx = _crossWx, c = wx && wx.current;
   if (!c) return '';
   var code = c.weathercode, g = c.windgusts_10m, f = c.apparent_temperature, out = [];
-  if (code === 45 || code === 48) out.push('🌫️ ' + L('ערפל למעלה (Plateau Rosa). ראות מוגבלת: להאט, להישאר על המסלול המסומן, קרוב לעמודי הסימון בצד, ולא לעצור באמצע. למטה, בין העצים, הראות בדרך כלל טובה יותר.',
-                                                    'Fog up top (Plateau Rosa). Poor visibility: slow down, stay on the marked run, near the poles at its side, and do not stop in the middle. Lower down, among the trees, visibility is usually better.'));
+  if (code === 45 || code === 48) out.push('🌫️ ' + RT('wxNote.1'));
   if (g >= 60) out.push('💨 ' + L('רוח חזקה למעלה (משבים של ' + Math.round(g) + ' קמ"ש). המעליות הגבוהות עלולות להיסגר: כדאי לא להתרחק מדי, ולדעת איך חוזרים בלי Plateau Rosa.',
                                    'Strong wind up top (gusts of ' + Math.round(g) + ' km/h). The high lifts may close: better not to go too far, and know the way back without Plateau Rosa.'));
   // strong sun: up high the sun burns, and the snow throws it back (Yossi, 29.11)
@@ -9692,7 +9685,7 @@ function _fogWatch() {
   }
   if (!key || _fogWatch.said === key) return;
   _fogWatch.said = key;
-  _warmShow({ html: '🌫️ <b>' + (rep ? L('דיווח על ערפל קרוב אליך', 'Fog reported near you') + ' · ' + _frAgo(rep.ts) : L('ערפל למעלה (Plateau Rosa)', 'Fog up top (Plateau Rosa)')) + '</b><br>'
+  _warmShow({ html: '🌫️ <b>' + (rep ? L('דיווח על ערפל קרוב אליך', 'Fog reported near you') + ' · ' + _frAgo(rep.ts) : RT('fogWatch.1')) + '</b><br>'
     + L('להאט, להישאר על המסלול המסומן קרוב לעמודי הסימון, ולא לעצור באמצע. שמור מרחק מגולשים אחרים.', 'Slow down, stay on the marked run near the poles, and do not stop in the middle. Keep your distance from other skiers.') });
   if (VOICE.on) voiceSay(VL('זְהִירוּת, עֲרָפֶל. לְהָאֵט וּלְהִשָּׁאֵר עַל הַמַּסְלוּל הַמְּסֻמָּן.', 'Careful, fog. Slow down and stay on the marked run.'), true);
 }
@@ -9773,8 +9766,7 @@ function skiLastSet(v) {
 function _stageNote(sp, ck, s) {
   var shopLink = !_geoHome() ? '' : '<a href="#" onclick="_warmClose();geoHomeVia();return false;" style="color:#1a73e8;">' + L('🎿 הביתה דרך חנות ההשכרה', '🎿 Home by the rental shop') + '</a>';
   if (sp.left === 0) return '🏁 <b>' + L('היום יום הגלישה האחרון.', 'Today is the last ski day.') + '</b> '
-    + (ck.hour < 14 ? L('זה הזמן למסלול שעוד לא עשית, ולתמונה למעלה ב-Plateau Rosa עם המטרהורן. ולסיים קצת לפני סגירת המעליות, כדי להחזיר ציוד בלי לחץ.',
-                        'Time for the run you have not done yet, and a photo up at Plateau Rosa with the Matterhorn. And finish a little before the lifts close, to return the gear without a rush.')
+    + (ck.hour < 14 ? RT('stageNote.1')
                     : L('ירידה אחרונה בנחת, ואז להחזיר את הציוד. ', 'One last easy run, then return the gear. ') + shopLink);
   if (sp.left === 1) return '📅 ' + L('מחר יום הגלישה האחרון. כדאי לבדוק היום עד מתי פתוחה חנות ההשכרה, ולתכנן מחר מה עוד לא גלשת.',
                                        'Tomorrow is the last ski day. Worth checking today until when the rental shop is open, and planning what you have not skied yet.');
@@ -11476,11 +11468,11 @@ TP.swiss = function (ll) { return ll[0] > 45.952 || _skiDist(ll, TP.ZV) < 4000; 
 // will I make it back to Italy from Zermatt, and how long can I stay there
 TP.zermatt = function (here, stay) {
   var now = TP.now(), last = TP.lastBack(), out = [];
-  if (last === null) return '<div>' + L('אין לי כרגע את שעת החזרה האחרונה מצרמט.', 'I have no last-return time from Zermatt now.') + '</div>';
+  if (last === null) return '<div>' + RT('TP.zermatt.1') + '</div>';
   var back = TP.route(TP.ZV, TP.TG, 'fast');
-  if (!back) return '<div>' + L('לא הצלחתי לחשב את הדרך חזרה מצרמט.', 'I could not work out the way back from Zermatt.') + '</div>';
+  if (!back) return '<div>' + RT('TP.zermatt.2') + '</div>';
   var backMin = back.secs / 60;
-  var lastLine = L('העלייה האחרונה מצרמט חזרה לאיטליה: ', 'The last ride up from Zermatt back to Italy: ') + '<b dir="ltr">' + TP.hm(last) + '</b>';
+  var lastLine = RT('TP.zermatt.3') + '<b dir="ltr">' + TP.hm(last) + '</b>';
   if (TP.swiss(here)) {
     // already on the Swiss side: get to the border in time
     var toTG = TP.route(here, TP.TG, 'fast');
@@ -11514,7 +11506,7 @@ TP.zermatt = function (here, stay) {
     // the easy way, when it is no slower than the quick one, is the same answer twice
     if (a[0] === 'easy' && TP.rt_fast && Math.abs(rt.secs - TP.rt_fast.secs) < 180) return;
     var w = TP.walk(rt, now), there = last - TP.margin - w.end;
-    var line = a[1] + ': ' + TP.dur(rt.secs / 60) + L(' עד צרמט', ' to Zermatt');
+    var line = a[1] + ': ' + TP.dur(rt.secs / 60) + RT('TP.zermatt.4');
     if (stay) {
       var leave = last - TP.margin - stay - rt.secs / 60;
       line += ' · ' + (leave >= now
@@ -11530,7 +11522,7 @@ TP.zermatt = function (here, stay) {
     rows.push(line);
     TP['rt_' + a[0]] = rt;
   });
-  if (!rows.length) return '<div>' + L('לא מצאתי מכאן דרך לצרמט ברמה שבחרת.', 'I found no way to Zermatt from here at the level you chose.') + '</div>';
+  if (!rows.length) return '<div>' + RT('TP.zermatt.5') + '</div>';
   out.push(lastLine);
   out.push('<span style="color:#4b5d70;">' + L('השעות כאן משאירות ', 'The times here leave ') + TP.margin + L(' דקות מרווח לפני הרכבל האחרון.', ' minutes to spare before the last ride.') + '</span>');
   out = out.concat(rows);
@@ -11541,12 +11533,12 @@ TP.zermatt = function (here, stay) {
 TP._plan = function (kind, rt) {
   if (!rt) return '';
   return '<button type="button" onclick="TP.go(\'' + kind + '\')" style="margin-top:6px;padding:6px 12px;border:none;border-radius:8px;background:#1a73e8;color:#fff;font-weight:bold;font-size:0.78rem;cursor:pointer;font-family:inherit;">'
-    + (kind === 'back' ? L('🧭 נווט חזרה לאיטליה', '🧭 Navigate back to Italy') : L('🧭 נווט לצרמט', '🧭 Navigate to Zermatt')) + '</button>';
+    + (kind === 'back' ? L('🧭 נווט חזרה לאיטליה', '🧭 Navigate back to Italy') : RT('TP._plan.1')) + '</button>';
 };
 TP.go = function (kind, i) {
   var d;
-  if (kind === 'back') d = { id: 'tp-tg', name: L('<svg class=fl-it aria-hidden=true><use href=#flag-it></use></svg> הגבול – Plateau Rosa', '<svg class=fl-it aria-hidden=true><use href=#flag-it></use></svg> The border – Plateau Rosa'), ll: TP.TG };
-  else if (kind === 'zermatt') d = { id: 'tp-zv', name: L('<svg class=fl-ch aria-hidden=true><use href=#flag-ch></use></svg> צרמט – תחנת Matterhorn Express', '<svg class=fl-ch aria-hidden=true><use href=#flag-ch></use></svg> Zermatt – Matterhorn Express station'), ll: TP.ZV };
+  if (kind === 'back') d = { id: 'tp-tg', name: RT('TP.go.1'), ll: TP.TG };
+  else if (kind === 'zermatt') d = { id: 'tp-zv', name: RT('TP.go.2'), ll: TP.ZV };
   else { var o = TP.loops && TP.loops[i]; if (!o) return; d = { id: 'tp-loop', name: '⏱️ ' + o.name, ll: o.ll }; }
   GEO.dests = GEO.dests || {};
   GEO.dests[d.id] = d;
@@ -11655,7 +11647,7 @@ TP.budget = function (here, minutes, endO, passUntil, finishBy, byClose) {
         : '<br><span style="color:#4b5d70;">' + TP.about(o.total) + L(' בסך הכול · ', ' in all · ') + (o.ski / 1000).toFixed(1) + L(' ק"מ גלישה', ' km on skis') + (o.runs.length ? ' · ' : ''))
       + (o.runs.length ? L('מסלולים ', 'runs ') + o.runs.slice(0, 4).map(escHtml).join(', ') : '')
       + (endO.many ? L(' · עד ', ' · to ') + escHtml(o.end) : '') + '</span>'
-      + (o.swiss ? '<br><span style="color:#b06000;">' + L('⚠️ עובר במעליות של צרמט: צריך סקיפס בינלאומי.', '⚠️ Uses Zermatt lifts: an international pass is needed.') + '</span>' + _zSupNote() : '')
+      + (o.swiss ? '<br><span style="color:#b06000;">' + RT('pick.1') + '</span>' + _zSupNote() : '')
       + '<br><button type="button" onclick="TP.go(\'loop\',' + i + ')" style="margin-top:4px;padding:4px 10px;border:none;border-radius:7px;background:#1a73e8;color:#fff;font-size:0.74rem;font-weight:bold;cursor:pointer;font-family:inherit;">'
       + L('🧭 נווט לשם', '🧭 Navigate there') + '</button></div>';
   }).join('');
@@ -11685,12 +11677,12 @@ TP.end = function (here) {
   var g = SKI.graph, sel = (document.getElementById('tp-end') || {}).value || 'village';
   if (sel === 'here') return { ll: here, name: L('המקום שבו אתה עכשיו', 'where you are now') };
   if (sel === 'dest' && GEO.dest) return { ll: GEO.dest.ll, name: GEO.dest.name };
-  if (sel === 'breuil') return { ll: TP.BREUIL, name: L('תחנת העמק Breuil', 'the Breuil valley station') };
+  if (sel === 'breuil') return { ll: TP.BREUIL, name: RT('TP.end.1') };
   if (sel === 'cretaz') return { ll: TP.CRETAZ, name: 'Cretaz' };
   // in Cervinia: whichever of the two the level allows and is quicker
   if (!TP.swiss(here) && _skiDist(here, TP.BREUIL) < 9000) return { many: [
-    { ll: TP.BREUIL, name: L('תחנת העמק Breuil', 'the Breuil valley station') },
-    { ll: TP.CRETAZ, name: 'Cretaz' }], name: L('כפר (Breuil או Cretaz)', 'the village (Breuil or Cretaz)') };
+    { ll: TP.BREUIL, name: RT('TP.end.1') },
+    { ll: TP.CRETAZ, name: 'Cretaz' }], name: RT('TP.end.2') };
   var side = TP.swiss(here) ? 'ch' : 'it', best = null, bm = Infinity;
   (g.places || []).forEach(function (p) { if (p[0] !== 'v' || p[1] !== side) return; var m = _skiDist(here, [p[4], p[5]]); if (m < bm) { bm = m; best = p; } });
   // the name without its bracketed note, which only tangles a sentence
@@ -11729,48 +11721,8 @@ TP.parse = function (q) {
 // panel had no way to close it, and the navigation needs help in places) ──
 var PHELP = { open: {} };
 PHELP.text = {
-  nav: function () { return L(
-    '<b>הניווט על ההר</b><br>'
-    + '1. <b>🔍 לאן?</b> בחר לאן אתה רוצה להגיע: מעלית, בקתה, מסלול או מקום בכפר. האתר יראה את הדרך מהמקום שלך, במסלולים ובמעליות.<br>'
-    + '2. <b>רמה:</b> בחר עד איזה צבע מסלול הדרך מותרת. "רק כחולים" לא ישלח אותך לאדום. מעליות ומסלולים שסגורים היום, לפי האתר הרשמי, לא נכנסים לדרך. מסלול סגור מופיע במפה בקו אפור מקווקו.<br>'
-    + '3. <b>לרדת גם בקבינות:</b> סמן אם נוח לך לרדת ברכבל או בגונדולה במקום לגלוש למטה.<br>'
-    + '🏠 <b>הבית:</b> ב"לאן?" קבע את המלון או הדירה כבית. אחר כך "הביתה" מופיע ראשון ברשימה. נשמר רק במכשיר שלך. "הביתה דרך..." עובר קודם בחנות ההשכרה, וכשאתה יוצא ממנה הניווט ממשיך הביתה לבד.<br>'
-    + '📊 <b>ימי הגלישה שלי:</b> טבלה של הימים, עם השיא בכל עמודה. אתה קובע כמה זמן לשמור: רק היום, שבועיים, כל העונה או עד שתמחק.<br>'
-    + '💬 <b>הודעות אישיות:</b> כשאתה מגיע הביתה, סיכום היום (קילומטרים, ירידה, מהירות שיא) ורעיון למסלול למחר, או המלצה על מדריך אם הגלישה הייתה איטית ועם הרבה עצירות. בבקתה הפסקה טובה, ובשישי שבת שלום. אפשר לכבות בהגדרות.<br>'
-    + '🏂 <b>סנובורד:</b> הדרך עוקפת קטעים כמעט שטוחים, שבהם בסנובורד צריך לדחוף. קו צהוב מקווקו על הדרך מסמן קטע כמעט שטוח או עלייה קלה, והוראות הדרך מזהירות מראש לשמור על מהירות.<br>'
-    + '4. <b>🔈 הדרכה קולית:</b> הוראות בקול בזמן הגלישה, כמו בניווט ברכב. '
-    + '<button type="button" onclick="voiceSample()" style="padding:2px 9px;border-radius:12px;border:1px solid #c9d6e3;background:#fff;cursor:pointer;font-family:inherit;font-size:0.74rem;">▶ שמע דוגמה</button><br>'
-    + '5. <b>📍 הצג את המיקום שלי</b> (למטה): המיקום מתעדכן לבד, ונשאר במכשיר שלך.<br>'
-    + '6. <b>⏱️</b> תכנון לפי זמן: כמה אפשר להספיק, ומתי לצאת כדי לחזור בזמן.<br>'
-    + '7. <b>👥</b> חברים: לראות על המפה איפה החברים מהקבוצה שלך.<br>'
-    + '8. <b>🔋 חיסכון בסוללה:</b> בקור הסוללה נגמרת מהר. במצב חיסכון המיקום מתעדכן פעם בדקה והמסך יכול לכבות. ההדרכה הקולית שותקת כשהמסך כבוי. <b>⏹️ לכבות בהגעה</b> מכבה את המיקום כשמגיעים ליעד. כדאי לשמור את הטלפון בכיס פנימי חם, לקחת סוללה ניידת (פאוור בנק), ומפת מסלולים מודפסת כגיבוי. את מפות המסלולים אפשר להוריד מלשונית המפות ולהדפיס.<br>'
-    + 'רחוק מצ\'רוויניה? האתר עובר להדגמה, ואפשר לנסות הכל כאילו אתה על ההר.<br>'
-    + '🗳️ רוצה ניווט כזה גם באתר סקי אחר? <a href="#" onclick="VOTE.open();return false;" style="color:#1a73e8;font-weight:bold;">ספר לנו ←</a>',
-    '<b>Navigation on the mountain</b><br>'
-    + '1. <b>🔍 Where to?</b> Choose where you want to get: a lift, a hut, a run or a place in the village. The site shows the way from where you are, by runs and lifts.<br>'
-    + '2. <b>Level:</b> the hardest run colour the way may use. "Blue runs only" will not send you down a red. Lifts and runs that are closed today, by the official site, are left out of the way; a closed run shows on the map as a grey dashed line.<br>'
-    + '3. <b>Ride down in cabins:</b> tick it if you would rather ride a cable car or gondola down than ski.<br>'
-    + '🏠 <b>Home:</b> in "Where to?" set your hotel or flat as home; "Home" then heads the list. Kept on your device only. "Home by way of..." goes to the rental shop first, and once you leave it the navigation carries on home by itself.<br>'
-    + '📊 <b>My ski days:</b> a table of the days, with the best in each column. You decide how long they are kept: today only, two weeks, the season, or until you delete them.<br>'
-    + '💬 <b>Personal messages:</b> arriving home, the day in numbers (distance, descent, top speed) and an idea for tomorrow\'s run; at a hut, a good break; on Friday, Shabbat shalom. You can turn them off in the settings.<br>'
-    + '🏂 <b>Snowboard:</b> the way avoids near-flat stretches, where a board has to push. A yellow stitched line on the way marks a near-flat stretch or a small rise, and the directions warn you in advance to keep your speed.<br>'
-    + '4. <b>🔈 Voice guidance:</b> spoken directions while you ski, as in a car. '
-    + '<button type="button" onclick="voiceSample()" style="padding:2px 9px;border-radius:12px;border:1px solid #c9d6e3;background:#fff;cursor:pointer;font-family:inherit;font-size:0.74rem;">▶ Hear a sample</button><br>'
-    + '5. <b>📍 Show my location</b> (below): it updates by itself, and stays on your device.<br>'
-    + '6. <b>⏱️</b> Planning by time: how much you can fit in, and when to leave to be back in time.<br>'
-    + '7. <b>👥</b> Friends: see where the people in your group are on the map.<br>'
-    + '8. <b>🔋 Save battery:</b> the cold drains batteries fast. In saving mode your position updates once a minute and the screen may go dark; voice guidance is silent while it is dark. <b>⏹️ Off on arrival</b> turns the location off when you reach the destination. Keep the phone in a warm inside pocket, take a power bank, and carry a printed piste map as a backup - the piste maps can be downloaded from the maps tab and printed.<br>'
-    + 'Far from Cervinia? The site switches to a demo, and you can try everything as if you were on the mountain.<br>'
-    + '🗳️ Want this navigation in another ski resort too? <a href="#" onclick="VOTE.open();return false;" style="color:#1a73e8;font-weight:bold;">Tell us →</a>'); },
-  time: function () { return L(
-    '<b>איך זה עובד</b><br>'
-    + 'כתוב בשורה מה יש לך, במילים שלך, ולחץ <b>חשב</b>. למשל: "יש לי שעה וחצי", "הסקיפס עד 12:30 ואני רוצה להיות למטה ב-14:00", "כמה זמן אפשר להישאר בצרמט?". אפשר גם ללחוץ על אחת השאלות המוכנות.<br>'
-    + '<b>לסיים ב:</b> איפה אתה רוצה להיות בסוף. ברירת המחדל היא הכפר: Breuil או Cretaz, מה שנוח יותר מהמקום שלך. אם בחרת יעד ב"🔍 לאן?", אפשר לסיים גם שם.<br>'
-    + 'החישוב יוצא מהמקום שבו אתה עכשיו ולפי הרמה שבחרת, ומביא בחשבון את שעות הסגירה של המעליות ואת השקיעה. רחוק מההר הוא מניח שהשעה 10:30.',
-    '<b>How it works</b><br>'
-    + 'Write what you have in your own words and press <b>Go</b>. For example: "I have an hour and a half", "my pass runs till 12:30 and I want to be down by 14:00", "how long can I stay in Zermatt?". Or tap one of the ready questions.<br>'
-    + '<b>End at:</b> where you want to be at the end. The village is the default: Breuil or Cretaz, whichever is handier from where you are. If you chose a destination in "🔍 Where to?", you can end there too.<br>'
-    + 'It starts from where you are now, at the level you chose, and counts the lift closing times and sunset. Away from the mountain it assumes it is 10:30.'); },
+  nav: function () { return RT('nav.1'); },
+  time: function () { return RT('time.1'); },
   friends: function () { return L(
     '<b>איך זה עובד</b><br>'
     + '1. צור קבוצה, או הצטרף בקישור שחבר שלח לך. צריך להיות מחובר לאתר.<br>'
@@ -11831,9 +11783,9 @@ function _tpPaint() {
       + '<button type="button" onclick="TP.ask()" style="padding:6px 12px;border:none;border-radius:8px;background:#1a73e8;color:#fff;font-weight:bold;cursor:pointer;font-family:inherit;font-size:0.8rem;">' + L('חשב', 'Go') + '</button>'
       + '<button type="button" onclick="TP.reset()" title="' + L('מחיקה והתחלה מחדש', 'Clear and start again') + '" style="padding:6px 10px;border:1px solid #c9d6e3;border-radius:8px;background:#fff;color:#33475b;cursor:pointer;font-family:inherit;font-size:0.78rem;">' + L('🗑️ נקה', '🗑️ Clear') + '</button></div>'
       + '<div style="display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin-top:6px;">'
-      + '<button type="button" style="' + chip + '" onclick="TP.quick(\'back\')">' + L('<svg class=fl-ch aria-hidden=true><use href=#flag-ch></use></svg> אספיק לחזור מצרמט?', '<svg class=fl-ch aria-hidden=true><use href=#flag-ch></use></svg> Will I make it back from Zermatt?') + '</button>'
-      + '<button type="button" style="' + chip + '" onclick="TP.quick(\'stay\')">' + L('<svg class=fl-ch aria-hidden=true><use href=#flag-ch></use></svg> שעה בצרמט – מתי לצאת?', '<svg class=fl-ch aria-hidden=true><use href=#flag-ch></use></svg> An hour in Zermatt – when to leave?') + '</button>'
-      + '<button type="button" style="' + chip + '" onclick="TP.quick(\'lifts\')">' + L('🚡 לצרמט במעליות בלבד – כמה זמן?', '🚡 Zermatt by lift only – how long?') + '</button>'
+      + '<button type="button" style="' + chip + '" onclick="TP.quick(\'back\')">' + RT('tpPaint.1') + '</button>'
+      + '<button type="button" style="' + chip + '" onclick="TP.quick(\'stay\')">' + RT('tpPaint.2') + '</button>'
+      + '<button type="button" style="' + chip + '" onclick="TP.quick(\'lifts\')">' + RT('tpPaint.3') + '</button>'
       + '<button type="button" style="' + chip + '" onclick="TP.quick(\'hour\')">' + L('⏳ יש לי שעה', '⏳ I have an hour') + '</button>'
       + '<button type="button" style="' + chip + '" onclick="TP.quick(\'half\')">' + L('⏳ חצי שעה', '⏳ Half an hour') + '</button>'
       + '<button type="button" style="' + chip + '" onclick="TP.quick(\'halfday\')">' + L('🎫 חצי יום עד 12:30, למטה ב-14:00', '🎫 Half-day till 12:30, down by 14:00') + '</button>'
@@ -11842,7 +11794,7 @@ function _tpPaint() {
       + '<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:0.76rem;color:#4b5d70;">' + L('לסיים ב:', 'End at:')
       + '<select id="tp-end" style="padding:3px 6px;border:1px solid #c9d6e3;border-radius:6px;font-family:inherit;font-size:0.76rem;">'
       + '<option value="village">' + L('הכפר (הנוח מבין השניים)', 'the village (the handier of the two)') + '</option>'
-      + '<option value="breuil">' + L('תחנת העמק Breuil', 'Breuil valley station') + '</option>'
+      + '<option value="breuil">' + RT('tpPaint.4') + '</option>'
       + '<option value="cretaz">Cretaz</option>'
       + '<option value="here">' + L('המקום שבו אני עכשיו', 'where I am now') + '</option>'
       + '<option value="dest" id="tp-end-dest"></option></select></div>'
@@ -11934,7 +11886,7 @@ TP.ask = async function () {
   if (!p) p = TP.parse(q);
   else if (p.kind === 'unknown') p = TP.parse(q);
   TP.heard = p && p.summary ? p.summary : '';
-  if (!p) { TP.say(L('לא הבנתי את השאלה. נסה למשל: "יש לי שעה, מה כדאי?", "אספיק לחזור מצרמט?", "רוצה שעה בצרמט, מתי לצאת?", "הסקיפס שלי עד 13:00".', 'I did not follow. Try: "I have an hour", "Will I make it back from Zermatt?", "An hour in Zermatt, when do I leave?", "My pass runs till 13:00".')); return; }
+  if (!p) { TP.say(RT('TP.ask.1')); return; }
   TP.run(p);
 };
 // Zermatt by lift only, there and back, with no skiing at all: the times a
@@ -11945,7 +11897,7 @@ TP.lifts = function (here) {
   try { there = TP.route(here, TP.ZV, 'fast'); back = TP.route(TP.ZV, TP.swiss(here) ? TP.TG : here, 'fast'); } catch (e) {}
   SKI.liftsOnly = keep;
   var out = [];
-  if (!there && !back) return '<div>' + L('לא מצאתי מכאן דרך לצרמט במעליות בלבד. ייתכן שאחת המעליות סגורה עכשיו.', 'I found no way to Zermatt by lift only from here. One of the lifts may be closed now.') + '</div>';
+  if (!there && !back) return '<div>' + RT('TP.lifts.1') + '</div>';
   var lifts = function (rt) {
     var g = SKI.graph, seen = {}, names = [];
     rt.edges.forEach(function (i) {
@@ -11954,13 +11906,12 @@ TP.lifts = function (here) {
     });
     return names.length ? '<div style="color:#4b5d70;font-size:0.74rem;" dir="auto">' + names.map(function (n) { return '🚡 ' + escHtml(n); }).join(' → ') + '</div>' : '';
   };
-  if (there) out.push('➡️ ' + L('לצרמט במעליות בלבד: ', 'To Zermatt by lift only: ') + '<b>' + TP.dur(there.secs / 60) + '</b>' + lifts(there));
+  if (there) out.push('➡️ ' + RT('TP.lifts.2') + '<b>' + TP.dur(there.secs / 60) + '</b>' + lifts(there));
   if (back) out.push('⬅️ ' + L('חזרה במעליות בלבד: ', 'Back by lift only: ') + '<b>' + TP.dur(back.secs / 60) + '</b>' + lifts(back));
   var last = TP.lastBack();
-  if (last !== null && back) out.push('🕐 ' + L('כדי לחזור במעליות, צא מצרמט עד ', 'To come back by lift, leave Zermatt by ') + '<b dir="ltr">' + TP.hm(last - TP.margin) + '</b>'
+  if (last !== null && back) out.push('🕐 ' + RT('TP.lifts.3') + '<b dir="ltr">' + TP.hm(last - TP.margin) + '</b>'
     + L(' (העלייה האחרונה ב-', ' (the last ride up at ') + '<span dir="ltr">' + TP.hm(last) + '</span>).');
-  out.push('<span style="color:#7b8798;font-size:0.72rem;">' + L('צריך סקיפס בינלאומי, או כרטיס Matterhorn Alpine Crossing למי שלא גולש. הזמן כולל המתנה משוערת בכל מעלית.',
-    'You need an international ski pass, or a Matterhorn Alpine Crossing ticket if you are not skiing. The time includes an estimated wait at each lift.') + '</span>' + _zSupNote());
+  out.push('<span style="color:#7b8798;font-size:0.72rem;">' + RT('TP.lifts.4') + '</span>' + _zSupNote());
   return out.join('<br>');
 };
 // from outside the navigation: open it, wait for the map and a position,
@@ -11985,8 +11936,8 @@ function geoPlan(k) {
         if (SIM.on && typeof _simFix === 'function') _simFix(at); else TP.forceHere = at;
         try { GEO.map.setView(at, 14); } catch (e) {}
         note = zm
-          ? L('📍 חישבתי כאילו אתה עכשיו בצרמט, ליד הרכבל. לחץ על המפה כדי להתחיל ממקום אחר ושאל שוב.', '📍 Worked out as if you are in Zermatt now, by the lift. Tap the map to start somewhere else and ask again.')
-          : L('📍 חישבתי מהכפר צ\'רוויניה. לחץ על המפה כדי להתחיל ממקום אחר ושאל שוב.', '📍 Worked out from Cervinia village. Tap the map to start somewhere else and ask again.');
+          ? RT('wait.1')
+          : RT('wait.2');
       }
       TP.quick(k, note);
       TP.forceHere = null;
@@ -12091,7 +12042,7 @@ function _frPaintBody() {
   if (FR.creating || !FR.groups.length) {
     h += '<div style="font-weight:bold;margin-bottom:4px;">' + L('קבוצה חדשה', 'A new group') + '</div>'
       + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">'
-      + '<input id="fr-new-name" maxlength="60" placeholder="' + L('למשל: המשפחה בצ׳רוויניה', 'e.g. the family in Cervinia') + '" style="flex:2;min-width:120px;padding:5px 7px;border:1px solid #c9d6e3;border-radius:7px;font-family:inherit;">'
+      + '<input id="fr-new-name" maxlength="60" placeholder="' + RT('frPaintBody.1') + '" style="flex:2;min-width:120px;padding:5px 7px;border:1px solid #c9d6e3;border-radius:7px;font-family:inherit;">'
       + '<input id="fr-new-me" maxlength="30" value="' + escHtml((user && user.name) || '') + '" placeholder="' + L('השם שלך', 'Your name') + '" style="flex:1;min-width:80px;padding:5px 7px;border:1px solid #c9d6e3;border-radius:7px;font-family:inherit;">'
       + '<select id="fr-new-days" style="padding:5px 6px;border:1px solid #c9d6e3;border-radius:7px;font-family:inherit;font-size:0.76rem;">'
       + [[7, L('לטיול — שבוע', 'For a trip — a week')], [3, L('לטיול — 3 ימים', 'For a trip — 3 days')], [14, L('לטיול — שבועיים', 'For a trip — 2 weeks')],
@@ -14369,12 +14320,12 @@ function localStays() {
       desc: L('סוכנות ותיקה בכפר (מאז 1972) · שבועי ועונתי · פנייה בלבד · אנגלית', 'Long-established village agency (since 1972) · weekly and seasonal · by enquiry only · English spoken'),
       url: 'https://www.immobiliaresangrato.it/en/rentals/' },
     { icon: '🏔️', title: L('HelloChalet — בקתות ודירות', 'HelloChalet — chalets and apartments'),
-      desc: L('חברה מקומית מוולטורננש · בקתות, דירות וחדרים · אנגלית', 'Local company from Valtournenche · chalets, apartments and rooms · English spoken'),
+      desc: RT('localStays.1'),
       url: 'https://www.hellochalet.com/en/' },
     // Not a flag: Windows draws no flag emoji at all, it draws the two
     // letters the flag is built from. "IT" in a box, which is what Yossi
     // saw and read as a broken icon. It was one.
-    { icon: '📖', title: L('מדריך האירוח הרשמי של צ\'רוויניה', 'Cervinia\'s official accommodation guide'),
+    { icon: '📖', title: RT('localStays.2'),
       desc: L('מלונות ודירות ברשימת אתר הסקי עצמו · פנייה ישירה לבית המלון', 'Hotels and apartments listed by the resort itself · contact the property directly'),
       url: 'https://www.cervinia.it/en/ospitalita-servizi' }
   ];
@@ -15395,7 +15346,7 @@ function _snowFill() {
   var foot = document.getElementById('snow-points-foot');
   if (foot) foot.innerHTML = (_snowLastFall ? L('שלג אחרון: ', 'Last snowfall: ') + '<bdi dir="ltr">' + _snowLastFall + '</bdi> · ' : '')
     + L('מתוך ', 'From the ') + '<a href="https://www.cervinia.it/en/meteo" target="_blank" rel="noopener" style="color:#1a73e8;">' + L('האתר הרשמי', 'official website') + '</a>'
-    + L('. בוולטורננש המפעיל לא מפרסם מדידה נפרדת.', '. The operator publishes no separate reading for Valtournenche.');
+    + RT('snowFill.1');
 }
 
 function zcAdj(k, d) {
@@ -15560,8 +15511,8 @@ function zcRender() {
       + '<div style="font-size:0.72rem;color:#7a8794;">' + (pl.ahead ? L('משלמים מראש על ' + pl.ahead + ' ימים — יום סגור לא מוחזר', 'Paid in advance for ' + pl.ahead + ' days — a closed day is not refunded') : L('לא משלמים מראש: ביום סגור פשוט לא קונים', 'Nothing paid in advance: on a closed day you simply do not buy')) + '</div></div>'
       + '<div style="font-weight:bold;white-space:nowrap;">' + eur(pl.cost) + (top ? '' : '<div style="font-size:0.7rem;font-weight:normal;color:#8a5a00;">+' + eur(pl.cost - min) + '</div>') + '</div></div>';
   }).join('')
-  + '<div style="font-size:0.72rem;color:#7a8794;margin-top:4px;">' + L('למבוגר, לפי המחירון הרשמי. תוספת היום לצרמט נמכרת רק למי שיש לו פס לכמה ימים, ותקפה ביום הקנייה בלבד.', 'For an adult, by the official price list. The Zermatt day supplement is sold only to holders of a multi-day pass, and is valid on the day of purchase only.')
-  + (ZC.h ? L(' כרטיס חצי יום קיים רק לצד של צ\'רוויניה — אין חצי יום בינלאומי. ולפי הפס של כמה ימים: הימים ברצף.', ' A half-day ticket exists for the Cervinia side only — there is no international half day. And a multi-day pass runs on consecutive days.') : '') + '</div>';
+  + '<div style="font-size:0.72rem;color:#7a8794;margin-top:4px;">' + RT('zcRender.1')
+  + (ZC.h ? RT('zcRender.2') : '') + '</div>';
 }
 
 function _costPassPrice(pass, band, days) {
@@ -15591,7 +15542,7 @@ function _costSkipass() {
     total += one * n;
     who.push(n + ' ' + _costBandHe(k, false));
   });
-  var name = COST.pass === 'zermatt' ? L('פס בינלאומי עם צרמט', 'International pass with Zermatt') : L('פס צ\'רוויניה', 'Cervinia pass');
+  var name = COST.pass === 'zermatt' ? RT('costSkipass.1') : RT('costSkipass.2');
   if (!who.length && !missing) return { min: null, max: null, note: L('אין גולשים בחישוב', 'No skiers in the calculation') };
   if (missing) return { min: null, max: null,
     note: S > 8 ? L('מעל 8 ימים אין במחירון פס רב-יומי — ראה "עונה מלאה" במחירון הסקי פס', 'Above 8 days the price list has no multi-day pass — see "Full season" in the ski-pass price list')
@@ -15945,9 +15896,9 @@ function _costRender() {
     // stacks them - never one up here and one down there.
     + '<span id="cost-pass-group" style="display:flex;flex-wrap:wrap;gap:6px;">'
     + '<label class="ls-opt" style="white-space:nowrap;"><input type="radio" name="cost-pass" value="cervinia"' + (COST.pass === 'cervinia' ? ' checked' : '')
-      + L(' onchange="_costPass(this.value)"> פס צ\'רוויניה</label>', ' onchange="_costPass(this.value)"> Cervinia pass</label>')
+      + RT('costRender.1')
     + '<label class="ls-opt" style="white-space:nowrap;"><input type="radio" name="cost-pass" value="zermatt"' + (COST.pass === 'zermatt' ? ' checked' : '')
-      + L(' onchange="_costPass(this.value)"> בינלאומי עם צרמט</label>', ' onchange="_costPass(this.value)"> International with Zermatt</label>')
+      + RT('costRender.2')
     + '</span>'
     + '</div>'
     + L('<div style="font-size:0.72rem;color:#7a8794;margin-bottom:5px;">גולשים</div>', '<div style="font-size:0.72rem;color:#7a8794;margin-bottom:5px;">Skiers</div>')
@@ -16069,7 +16020,7 @@ function _costBasisHtml() {
   var parts = who.concat([
     COST.nights + L(' לילות', ' nights'),
     COST.skiDays + L(' ימי סקי', ' ski days'),
-    COST.pass === 'zermatt' ? L('פס בינלאומי עם צרמט', 'international pass with Zermatt') : L('פס צ\'רוויניה', 'Cervinia pass'),
+    COST.pass === 'zermatt' ? RT('costBasisHtml.1') : RT('costSkipass.2'),
     COST_TRANSPORT[COST.transport] || ''
   ]).filter(Boolean);
   return '<div id="cost-basis" style="font-size:0.76rem;line-height:1.6;margin-bottom:9px;padding:6px 10px;border-radius:9px;background:#fff8e6;color:#6b5512;">'
@@ -16176,10 +16127,10 @@ function _costIdeas() {
   // the pass
   if (COST.pass === 'zermatt') {
     var cv = _costPassTotal('cervinia', S);
-    if (now != null && cv != null) save.push(item('save', L('פס צ\'רוויניה במקום הבינלאומי — ובבוקר שהמעבר פתוח, תוספת יום לצרמט בקופה (€52 למבוגר). המעבר נסגר לא מעט, ואין החזר על יום סגור', 'A Cervinia pass instead of the international one — and on a morning the crossing is open, a Zermatt day supplement at the ticket office (€52 for an adult). The crossing closes quite often, and a closed day is not refunded'), cv - now, 'pass-cervinia'));
+    if (now != null && cv != null) save.push(item('save', RT('costIdeas.1'), cv - now, 'pass-cervinia'));
   } else {
     var zm = _costPassTotal('zermatt', S);
-    if (now != null && zm != null) fancy.push(item('fancy', L('פס בינלאומי — לגלוש גם לצרמט שבשווייץ', 'An international pass — to ski over to Zermatt in Switzerland too'), zm - now, 'pass-zermatt'));
+    if (now != null && zm != null) fancy.push(item('fancy', RT('costIdeas.2'), zm - now, 'pass-zermatt'));
   }
   // one day fewer
   if (S > 1) {
@@ -16228,16 +16179,16 @@ function _costIdeas() {
   // Lodging first among what cannot be applied: it is where the money is
   // (Yossi, 11.11). In Cervinia itself it is dear and the flats are small;
   // Cielo Alto and the villages down the valley cost less for more room.
-  save.unshift(item('save', L('🏆 <b>החיסכון הגדול ביותר — הלינה.</b> בצ\'רוויניה עצמה הלינה יקרה מאוד, ורוב הדירות קטנות ולפעמים צפופות. ', '🏆 <b>The biggest saving — lodging.</b> In Cervinia itself lodging is very expensive, and most apartments are small and sometimes cramped. ')
+  save.unshift(item('save', RT('costIdeas.3')
     + L('<b>Cielo Alto</b> — זול יותר, ולרוב מרווח יותר באותו מחיר, אבל רחוק מהעיירה: כ-20 דקות הליכה בעלייה תלולה, רכב, או אוטובוס בשעות מוגבלות. ', '<b>Cielo Alto</b> — cheaper, and usually roomier for the same price, but far from the village: about 20 minutes\' walk up a steep hill, a car, or a bus at limited hours. ')
-    + L('<b>ולטורננש והכפרים במורד העמק</b> — חוסכים הרבה. עד כחצי שעה נסיעה לכל כיוון — הגיוני בתמורה לדירה זולה ונוחה יותר; רק בדוק מראש היכן חונים. ', '<b>Valtournenche and the villages down the valley</b> — save a lot. Up to about half an hour\'s drive each way — reasonable in return for a cheaper, more comfortable apartment; just check in advance where to park. ')
+    + RT('costIdeas.4')
     + L('<a onclick="openFrom(\'costModal\',\'lodgingModal\')" style="color:#1a73e8;cursor:pointer;text-decoration:underline;">מדריך הלינה בכפר</a>', '<a onclick="openFrom(\\\'costModal\\\',\\\'lodgingModal\\\')" style="color:#1a73e8;cursor:pointer;text-decoration:underline;">The village lodging guide</a>'), null, null));
   // gear: asking is what works; bringing your own is for the few who must
   save.push(item('save', L('ציוד: חפש חנות השכרה זולה, ובקש הנחה', 'Gear: look for a cheap rental shop, and ask for a discount'), null, null));
   save.push(item('save', L('אוכל: מביאים מהארץ ומבשלים בדירה — הקצה הנמוך של שורת האוכל', 'Food: bring it from home and cook in the apartment — the low end of the food line'), null, null));
   fancy.push(item('fancy', L('מלון או דירה ברמה גבוהה — צמוד לגונדולה או למעליות, עם ספא במקום, והסעה של המלון אל המעליות וחזרה', 'A high-end hotel or apartment — right by the gondola or the lifts, with a spa on site, and the hotel\'s shuttle to the lifts and back'), null, null));
   fancy.push(item('fancy', L('שדרוג הרכב — גדול ונוח יותר, עם הנעה כפולה, לעלייה המושלגת לכפר', 'A car upgrade — bigger and more comfortable, with four-wheel drive, for the snowy climb to the village'), null, null));
-  fancy.push(item('fancy', L('שיעורי סקי פרטיים, או מדריך צמוד ליום בצרמט — <a onclick="openFrom(\'costModal\',\'lessonsModal\')" style="color:#1a73e8;cursor:pointer;text-decoration:underline;">המדריכים באתר</a>', 'Private ski lessons, or a personal guide for a day in Zermatt — <a onclick="openFrom(\\\'costModal\\\',\\\'lessonsModal\\\')" style="color:#1a73e8;cursor:pointer;text-decoration:underline;">the instructors on the site</a>'), null, null));
+  fancy.push(item('fancy', RT('costIdeas.5'), null, null));
   fancy.push(item('fancy', L('ציוד ברמה גבוהה (Top) עם קסדה — הקצה העליון של שורת הציוד', 'Top-grade gear (Top) with a helmet — the upper end of the gear line'), null, null));
   fancy.push(item('fancy', L('הליסקי — מסוק אל שלג בתולי, עם מדריך הרים. יש מפעיל בכפר', 'Heli-skiing — a helicopter to untouched snow, with a mountain guide. There is an operator in the village'), null, null));
   body.innerHTML =
@@ -17592,7 +17543,7 @@ function placeMap() {
     ls.innerHTML = PLACE.CITIES.map(function (c) {
       return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid #eef1f5;">'
         + '<span>' + L(c.he, c.en) + '</span><span style="color:#1a4b8c;white-space:nowrap;">'
-        + (c.ski ? L('⛷️ על המגלשיים, דרך Plateau Rosa', '⛷️ on skis, over Plateau Rosa')
+        + (c.ski ? RT('placeMap.1')
                  : '🚗 ' + L('כ-' + c.km + ' ק"מ · ' + c.he_t, 'about ' + c.km + ' km · ' + c.en_t))
         + '</span></div>';
     }).join('');
@@ -17619,7 +17570,7 @@ function placeMap() {
           { permanent: true, direction: c.dir, offset: c.dir === 'right' ? [6, 0] : c.dir === 'top' ? [0, -6] : [0, 6], className: 'place-tip' });
     });
     lf.circleMarker(PLACE.CERVINIA, dot('#e8710a', 9)).addTo(m)
-      .bindTooltip('<b dir="' + L('rtl', 'ltr') + '" style="font-size:0.95rem;">📍 ' + L('צ\'רוויניה', 'Cervinia') + '</b>',
+      .bindTooltip('<b dir="' + L('rtl', 'ltr') + '" style="font-size:0.95rem;">📍 ' + RT('placeMap.2') + '</b>',
         { permanent: true, direction: 'top', offset: [0, -10], className: 'place-tip place-tip-main' });
     placeZoom('region');
   }).catch(function () {
@@ -21264,7 +21215,7 @@ async function showUserInfo(username) {
               : p.visits === 'וותיק' ? L('וותיק מושבע', 'A regular')
               : p.visits === '1' ? L('פעם אחת', 'Once')
               : p.visits + L(' פעמים', ' times');
-      rows.push('<div><span style="color:#888;">' + L('ביקורים בצ\'רוויניה:', 'Visits to Cervinia:') + '</span> ' + v + '</div>');
+      rows.push('<div><span style="color:#888;">' + RT('showUserInfo.1') + '</span> ' + v + '</div>');
     }
     details.innerHTML = rows.length ? rows.join('') : '<div style="color:#aaa;text-align:center;font-size:0.85rem;">' + L('אין פרטים נוספים', 'No further details') + '</div>';
   }
@@ -22579,9 +22530,7 @@ function _legArrival(pl, ap, date, time, pax) {
           ? _apCard('#fffaf0', '#e8c488', '#8a5a00', L('🚌 בתחבורה ציבורית — אבל עם המתנה', '🚌 By public transport — but with a wait'), body)
           : _apCard('#f3fbf5', '#8fcfa3', '#1d6b35', L('🚌 בתחבורה ציבורית', '🚌 By public transport'), body));
       } else {
-        body += L('<br><b>אבל משם כבר אין אוטובוס למעלה באותו ערב.</b> '
-             + 'האחרון לצ\'רוויניה יוצא ב-19:35.', '<br><b>But from there no bus goes up that evening.</b> '
-             + 'The last one to Cervinia leaves at 19:35.')
+        body += RT('legArrival.1')
              + (pl.taxi ? '<br>' + pl.taxi : '');
         cards.push(_apCard('#fff6f3', '#e8a088', '#9c3b16',
           L('🚌 האוטובוס מגיע רק עד שאטיון', '🚌 The bus only gets as far as Châtillon'), body));
@@ -25173,7 +25122,7 @@ function applySummerMode() {
         <circle cx="20" cy="59" r="3" fill="white" opacity="0.9"/>
         <circle cx="8"  cy="59" r="3" fill="white" opacity="0.9"/>
         <!-- טקסט -->
-        <text x="30" y="75" text-anchor="middle" font-size="7" font-weight="bold" fill="rgba(255,255,255,0.85)" font-family="Arial,sans-serif">${L("קיץ בצ'רוויניה", 'Summer in Cervinia')}</text>
+        <text x="30" y="75" text-anchor="middle" font-size="7" font-weight="bold" fill="rgba(255,255,255,0.85)" font-family="Arial,sans-serif">${RT('applySummerMode.1')}</text>
       </svg>`;
     zermattBar.style.cursor = 'default';
     zermattBar.onclick = null;
@@ -25218,7 +25167,7 @@ function applySummerMode() {
   var summerBanner = document.createElement('div');
   summerBanner.style.cssText = 'background:linear-gradient(135deg,#1a6c3a,#2e9e5a);color:white;padding:14px 16px;border-radius:12px;margin:0 0 18px 0;';
   summerBanner.innerHTML = ''
-    + '<div style="font-size:1.1rem;font-weight:bold;text-align:center;margin-bottom:6px;">' + L('☀️ קיץ בצ\'רוויניה — הכפר חי גם בקיץ!', '☀️ Summer in Cervinia — the village is alive in summer too!') + '</div>'
+    + '<div style="font-size:1.1rem;font-weight:bold;text-align:center;margin-bottom:6px;">' + RT('applySummerMode.2') + '</div>'
     + '<div style="font-size:0.78rem;text-align:center;opacity:0.9;margin-bottom:10px;">' + L('גלישה בקרחון · טיולים · Bike Park · Alpine Crossing', 'Glacier skiing · Hikes · Bike Park · Alpine Crossing') + '</div>'
     + '<div style="font-size:0.72rem;text-align:center;opacity:0.8;margin-bottom:8px;">' + L('עונת חורף הבאה נפתחת ב-25 באוקטובר', 'The next winter season opens on 25 October') + '</div>'
     // ספירה לאחור
@@ -25302,13 +25251,11 @@ function _buildSummerModals() {
     + stat(L('כ-25 ק"מ', 'about 25 km'), L('מסלולים', 'of runs')) + stat(L('3,899מ', '3,899 m'), L('הנקודה הגבוהה', 'top point')) + stat(L('מאי–ספט׳', 'May–Sept'), L('עונת קיץ', 'summer season'))
     + '</div></div>'
     + '<div style="background:#fff3cd;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:0.8rem;border-inline-start:4px solid #f39c12;">'
-    + L('💎 <b>נישה ייחודית שמעטים מכירים</b> — כמעט אף ישראלי לא יודע שאפשר לגלוש בצ\'רוויניה בקיץ. הגלישה היא על הקרחון שבין Plateau Rosa ל-Klein Matterhorn, משותף לצ\'רוויניה ולצרמט. השלג תלוי בקיץ עצמו: בקיץ 2026, למשל, הגלישה הופסקה מסוף יולי בגלל מחסור בשלג, אז כדאי לבדוק לפני שנוסעים.',
-        '💎 <b>A little-known gem</b> — hardly anyone knows you can ski in Cervinia in summer. The skiing is on the glacier between Plateau Rosa and the Klein Matterhorn, shared by Cervinia and Zermatt. The snow depends on the summer itself: in summer 2026, for example, skiing was suspended from late July for lack of snow, so check before you go.')
+    + RT('stat.1')
     + '</div>'
     + list([
       card('#2563b0', L('🎿 מה יש בקרחון?', '🎿 What is on the glacier?'),
-        L('מסלולים לכל הרמות — כחול, אדום ושחור. נבחרות לאומיות מתאמנות כאן בקיץ על מסלולים שמורים. Snow Park ו-Gravity Park לרוכבי סנובורד. חיבור לצרמט.',
-          'Runs for every level — blue, red and black. National teams train here in summer on reserved runs. A Snow Park and Gravity Park for snowboarders. A link to Zermatt.')),
+        RT('stat.2')),
       card('#e74c3c', L('⏰ שעות — זה קריטי!', '⏰ Hours — this matters!'),
         L('הרמות נפתחות בבוקר ונסגרות בדרך כלל ב-<b>13:00–14:00</b> כשהשלג מתרכך. <b>חובה להגיע לכבלית לפני 9:00</b> — השלג הכי טוב בשעות הבוקר המוקדמות.',
           'The lifts open in the morning and usually close at <b>13:00–14:00</b>, when the snow softens. <b>Be at the cable car before 9:00</b> — the snow is best early in the morning.')),
@@ -25316,24 +25263,21 @@ function _buildSummerModals() {
         L('חם בכפר (20°+), אבל ב-3,500מ קר מאוד גם באוגוסט — לפעמים מתחת לאפס. קרם שמש חובה — הקרינה בגובה חזקה מאוד.',
           'It is warm in the village (20°+), but at 3,500 m it is very cold even in August — sometimes below zero. Sunscreen is a must — the sun is very strong at altitude.')),
       card('#8e44ad', L('🎫 סקי פס — טיפ חשוב', '🎫 Ski pass — an important tip'),
-        L('הסקי פס הבינלאומי (צ\'רוויניה + צרמט) <b>זול בהרבה כשקונים אותו בצד האיטלקי</b>. בחורף 2025/26, למשל, יום אחד עלה 87 יורו בצ\'רוויניה ו-125 יורו בצד השוויצרי. בקיץ המחירים אחרים: בצרמט סקי פס קיץ ליום מ-99 פרנק (2026). כדאי להשוות לפני שקונים.',
-          'The international ski pass (Cervinia + Zermatt) <b>costs much less on the Italian side</b>. In winter 2025/26, for example, a day cost €87 in Cervinia and €125 on the Swiss side. Summer prices differ: in Zermatt a summer day pass is from CHF 99 (2026). Compare before you buy.')),
+        RT('stat.3')),
       card('#e67e22', L('🚡 איך מגיעים לקרחון?', '🚡 How do you get to the glacier?'),
-        L('גונדולות מהכפר → Plan Maison → Cime Bianche Laghi, ומשם רכבל ל-Plateau Rosa. כ-30 דקות.',
-          'Gondolas from the village → Plan Maison → Cime Bianche Laghi, then the cable car to Plateau Rosa. About 30 minutes.')),
+        RT('stat.4')),
       card('#f39c12', L('☀️ אחר הצהריים — מה עושים?', '☀️ What to do in the afternoon?'),
-        L('אחרי הגלישה הבוקר — הכפר מחכה! Bike Park, טיולים, Alpine Crossing לצרמט, קפה על מרפסת השמש, Lago Blu. יום מלא ועשיר.',
-          'After the morning on the glacier, the village awaits! Bike Park, hikes, the Alpine Crossing to Zermatt, coffee on a sunny terrace, Lago Blu. A full day.'))
+        RT('stat.5'))
     ])
     + foot('https://www.cervinia.it/en/cosa-fare/sci-estivo', '#2563b0', L('🌐 מידע רשמי — גלישת קיץ', '🌐 Official information — summer skiing'));
 
   var hike = head('summerHikeModal', 'linear-gradient(135deg,#1a6c3a,#2e9e5a)', L('🥾 טיולים ומסלולי הרים', '🥾 Hikes and mountain trails'))
     + list([
       card('#2e9e5a', L('✝️ צלב Carrel — 2,800מ', '✝️ Carrel Cross — 2,800 m'),
-        L('מסלול קלאסי ומרהיב מהכפר. נוף ישיר למטרהורן. כ-3 שעות הלוך-חזור.', 'A classic, spectacular hike from the village, facing the Matterhorn. About 3 hours there and back.')),
+        RT('stat.6')),
       card('#2e9e5a', L('💙 Lago Blu — 2,090מ', '💙 Lago Blu — 2,090 m'),
-        L('אגם כחול מרהיב ממש מחוץ לכפר. מסלול קל ומשפחתי. השתקפות המטרהורן במים.', 'A stunning blue lake just outside the village. An easy family walk, with the Matterhorn reflected in the water.')),
-      card('#2e9e5a', L('🏔️ Cime Bianche Laghi — 2,814מ', '🏔️ Cime Bianche Laghi — 2,814 m'),
+        RT('stat.7')),
+      card('#2e9e5a', RT('stat.8'),
         L('אגמי הפסגה בגבול שווייץ-איטליה. ניתן להגיע בכבלית + קצת הליכה. נוף עוצר נשימה.', 'High lakes on the Swiss–Italian border. Reached by cable car and a short walk. Breathtaking views.')),
       card('#2e9e5a', L('🌸 מסלולי אחו פורח', '🌸 Flower-meadow walks'),
         L('מסלולים קלים בין פרחי האלפים סביב הכפר. מתאים לכל הגילאים.', 'Easy walks among alpine flowers around the village. Suitable for all ages.'))
@@ -25343,7 +25287,7 @@ function _buildSummerModals() {
   var bike = head('summerBikeModal', 'linear-gradient(135deg,#6c3a1a,#b05a20)', L('🚵 Bike Park — אופני הרים', '🚵 Bike Park — mountain biking'))
     + '<div style="background:#fff3e8;border-radius:10px;padding:12px;margin-bottom:12px;font-size:0.85rem;line-height:1.7;">'
     + '🚵 <b>Cervinia/Valtournenche Bike Park</b><br>'
-    + L('אחד הפארקים הציוריים ביותר באלפים — מסלולי Downhill ו-Cross Country עם נוף מטרהורן.', 'One of the most scenic bike parks in the Alps — Downhill and Cross Country trails with a view of the Matterhorn.')
+    + RT('stat.9')
     + '</div>'
     + list([
       card('#b05a20', L('🎿 מסלולי Downhill', '🎿 Downhill trails'),
@@ -25358,16 +25302,13 @@ function _buildSummerModals() {
   var cross = head('summerCrossModal', 'linear-gradient(135deg,#2c3e50,#4a6278)', '🏔️ Matterhorn Alpine Crossing')
     + '<div style="background:#f0f4ff;border-radius:10px;padding:12px;margin-bottom:12px;font-size:0.85rem;line-height:1.7;">'
     + '<svg class=fl-it aria-hidden=true><use href=#flag-it></use></svg><svg class=fl-ch aria-hidden=true><use href=#flag-ch></use></svg> '
-    + L('<b>מעבר ייחודי מצ\'רוויניה לצרמט — ברגל!</b><br>ניסיון אלפיני בלתי נשכח מעל 3,800מ — ללא סקי, הלוך וחזור במעליות.',
-        '<b>A unique crossing from Cervinia to Zermatt — on foot!</b><br>An unforgettable alpine experience above 3,800 m — no skiing, there and back by lift.')
+    + RT('stat.10')
     + '</div>'
     + list([
       card('#4a6278', L('🚡 המסלול', '🚡 The route'),
-        L('גונדולות מצ\'רוויניה → Plan Maison → Cime Bianche Laghi → רכבל ל-Plateau Rosa (Testa Grigia) → Matterhorn Alpine Crossing → Matterhorn Glacier Paradise (3,883מ) → גונדולות דרך Trockener Steg עד צרמט. כשעה וחצי לכל כיוון.',
-          'Gondolas from Cervinia → Plan Maison → Cime Bianche Laghi → cable car to Plateau Rosa (Testa Grigia) → Matterhorn Alpine Crossing → Matterhorn Glacier Paradise (3,883 m) → gondolas via Trockener Steg down to Zermatt. About an hour and a half each way.')),
+        RT('stat.11')),
       card('#4a6278', L('🧊 מערת הקרח', '🧊 The Glacier Palace'),
-        L('בתחנה העליונה, Matterhorn Glacier Paradise: מערת הקרח (Glacier Palace) הגבוהה בעולם, 15 מטר מתחת לפני הקרחון. יורדים אליה במעלית, ויש בה פסלי קרח שמתחלפים מדי פעם, מגלשת קרח וסדק בקרחון שהולכים לאורכו. פתוחה כל השנה.',
-          'At the top station, Matterhorn Glacier Paradise: the highest glacier palace in the world, 15 m below the glacier surface. A lift takes you down to ice sculptures that are replaced from time to time, an ice slide and a glacier crevasse you can walk along. Open all year.')
+        RT('stat.12')
         + '<br><a href="https://matterhornparadise.ch/en/experience/peaks/matterhorn-glacier-paradise/glacier-palace" target="_blank" rel="noopener" style="color:#2c5f8a;">' + L('על מערת הקרח', 'About the Glacier Palace') + '</a>'),
       card('#4a6278', L('🔭 התצפית הגבוהה באלפים', '🔭 The highest viewing platform in the Alps'),
         L('באותה תחנה, מעלית שחצובה בצוק עולה לרחבת התצפית בגובה 3,883 מ\': נוף של 360 מעלות על 38 פסגות שגובהן מעל 4,000 מ\' ועל 14 קרחונים, כולל מון בלאן.',
@@ -25660,8 +25601,8 @@ async function liveRefresh(force) {
                   : VL('מַעֲלִית בַּדֶּרֶךְ נִסְגְּרָה. חִשַּׁבְתִּי דֶּרֶךְ אַחֶרֶת.', 'A lift on your way has closed. I worked out another way.'));
   }
   if ((zPrev === 'OPEN' || zPrev === 'CLOSED') && (zNow === 'OPEN' || zNow === 'CLOSED') && zNow !== zPrev) {
-    msg.push(zNow === 'OPEN' ? '🟢 <b>' + L('המעבר לצרמט נפתח.', 'The link to Zermatt is open.') + '</b>'
-                             : '🔴 <b>' + L('המעבר לצרמט נסגר.', 'The link to Zermatt has closed.') + '</b> ' + L('מי שבצד השוויצרי, כדאי לתכנן את הדרך חזרה.', 'If you are on the Swiss side, plan the way back.'));
+    msg.push(zNow === 'OPEN' ? '🟢 <b>' + RT('liveRefresh.1') + '</b>'
+                             : '🔴 <b>' + RT('liveRefresh.2') + '</b> ' + L('מי שבצד השוויצרי, כדאי לתכנן את הדרך חזרה.', 'If you are on the Swiss side, plan the way back.'));
     say.push(zNow === 'OPEN' ? VL('הַמַּעֲבָר לְצֶרְמָט נִפְתַּח.', 'The link to Zermatt is open.') : VL('הַמַּעֲבָר לְצֶרְמָט נִסְגַּר.', 'The link to Zermatt has closed.'));
     changed = true;
   }
@@ -25913,7 +25854,7 @@ function renderLiveBar(d) {
   function _scope(area, local) {
     if (area && local) return L('באזור', 'area');
     if (area)  return L('באזור', 'area');
-    if (local) return L('צ׳רוויניה', 'Cervinia');
+    if (local) return RT('scope.1');
     return '';
   }
   // All the live numbers were the same blue, so "0 of 9 slopes open" and
@@ -25949,7 +25890,7 @@ function renderLiveBar(d) {
     };
     const out = [];
     if (area)  out.push(part(area,  L('בכל אזור Cervino Ski Paradise', 'in the whole Cervino Ski Paradise area')));
-    if (local) out.push(part(local, L('בצ׳רוויניה עצמה', 'in Cervinia itself')));
+    if (local) out.push(part(local, RT('countTip.1')));
     if (!out.length) return '';
     return L(word + ' פתוחים כעת, מתוך אלו שמופעלים בתקופה זו: ',
              word + ' open now, out of those running this period: ')
@@ -25975,7 +25916,7 @@ function renderLiveBar(d) {
              && (parseInt(d.slopes_open_local,  10) || 0) === 0;
   set('bar-slopes-local',  sArea || sLocal || (sShut ? '0' : '--'));
   // the Cervinia figure says whose it is, beside it - not in a third line
-  set('bar-slopes-global', (sArea && sLocal) ? ' (' + L('צ׳רוויניה ', 'Cervinia ') + sLocal + ')' : '');
+  set('bar-slopes-global', (sArea && sLocal) ? ' (' + RT('tip.1') + sLocal + ')' : '');
   set('bar-slopes-scope',  sShut ? L('אף מסלול לא פתוח', 'no slope open') : _scope(sArea, sLocal));
   _tip('bar-slopes-cell',  sShut
         ? L('הפיד מדווח שאין כרגע מסלול פתוח באזור. לחץ להסבר.', 'The feed reports no slope open in the area right now. Tap for an explanation.')
@@ -25984,7 +25925,7 @@ function renderLiveBar(d) {
   const lArea  = _count(d.lifts_open_global, d.lifts_total_global);
   const lLocal = _count(d.lifts_open_local,  d.lifts_total_local);
   set('bar-lifts-local',   lArea || lLocal || '--');
-  set('bar-lifts-global',  (lArea && lLocal) ? ' (' + L('צ׳רוויניה ', 'Cervinia ') + lLocal + ')' : '');
+  set('bar-lifts-global',  (lArea && lLocal) ? ' (' + RT('tip.1') + lLocal + ')' : '');
   set('bar-lifts-scope',   _scope(lArea, lLocal));
   _tip('bar-lifts-cell',   _countTip(L('מעליות', 'Lifts'), lArea, lLocal));
   _severity('bar-lifts-local', 'bar-lifts-global', lArea || lLocal);
@@ -27939,7 +27880,7 @@ function refreshServiceCam() {
     if (txt && !txt.querySelector('.svc-livedot')) {
       var dot = document.createElement('span');
       dot.className = 'svc-livedot';
-      dot.innerHTML = '<i></i>' + L('פלאן מייזון · עכשיו', 'Plan Maison · now');
+      dot.innerHTML = '<i></i>' + RT('img.onload.1');
       txt.appendChild(dot);
     }
   };
@@ -29599,7 +29540,7 @@ async function maybeOfferPush() {
   var ios = (st === 'ios-install');
   var lead = ios
     ? L('באייפון צריך קודם להוסיף את האתר למסך הבית. ', 'On iPhone, first add the site to the home screen. ') + '<a href="#" onclick="iosInstallOpen();return false;">' + L('איך מוסיפים ›', 'How ›') + '</a>'
-    : L('המעבר לצרמט נפתח, יורד שלג, רכבל נעצר — נודיע לך בטלפון, גם כשהאפליקציה סגורה.', 'The crossing to Zermatt opens, it\'s snowing, a lift stops — we\'ll tell you on your phone, even when the app is closed.');
+    : RT('maybeOfferPush.1');
 
   el.innerHTML =
     '<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;' +
@@ -29735,7 +29676,7 @@ async function _healPush() {
 // belongs to from its key, so nothing is stored twice and a new rule lands
 // in the right place without a migration.
 var PUSH_TOPICS = [
-  { k: 'zermatt',   ico: '<svg class=fl-ch aria-hidden=true><use href=#flag-ch></use></svg>', label: L('המעבר לצרמט', 'The crossing to Zermatt'),  sub: L('נסגר, נפתח, או סגור כל היום', 'Closes, opens, or is closed all day') },
+  { k: 'zermatt',   ico: '<svg class=fl-ch aria-hidden=true><use href=#flag-ch></use></svg>', label: RT('PUSH_TOPICS.1'),  sub: L('נסגר, נפתח, או סגור כל היום', 'Closes, opens, or is closed all day') },
   { k: 'lifts',     ico: '🚡', label: L('מעליות', 'Lifts'),          sub: L('עצירה באמצע יום הסקי', 'A stop in the middle of the ski day') },
   { k: 'weather',   ico: '💨', label: L('רוח ומפולות', 'Wind and avalanches'),     sub: L('משבים חזקים, דרגת סכנה', 'Strong gusts, danger level') },
   // It does reach the phone. This line said it did not, and so did a comment
@@ -30127,7 +30068,7 @@ function iosInstallOpen() {
   box.innerHTML = '<div dir="' + L('rtl', 'ltr') + '" style="background:#fff;border-radius:18px 18px 0 0;max-width:520px;width:100%;padding:16px 18px 22px;box-shadow:0 -8px 30px rgba(0,0,0,0.2);font-size:0.88rem;color:#17324c;line-height:1.6;">'
     + '<div style="display:flex;align-items:center;gap:8px;"><b style="flex:1;font-size:1rem;">📲 ' + L('התקנה באייפון', 'Install on iPhone') + '</b>'
     + '<button type="button" onclick="document.getElementById(\'ios-inst\').style.display=\'none\'" aria-label="' + L('סגירה', 'Close') + '" style="border:0;background:none;font-size:1.15rem;cursor:pointer;color:#6b7c8f;">✕</button></div>'
-    + '<div style="color:#4a5d70;font-size:0.82rem;margin-top:2px;">' + L('אייקון במסך הבית, מסך מלא, עובד גם בלי קליטה, ובאייפון רק כך אפשר לקבל התראות על המעבר לצרמט ועל שלג.', 'An icon on the home screen, full screen, works without signal too - and on iPhone only this way can you get alerts about the Zermatt link and snow.') + '</div>'
+    + '<div style="color:#4a5d70;font-size:0.82rem;margin-top:2px;">' + RT('box.onclick.2') + '</div>'
     + _iosSteps() + '</div>';
   box.style.display = 'flex';
 }
@@ -30413,8 +30354,7 @@ function openWelcome(name) {
     + '<span class="close-btn" onclick="closeM(\'welcomeModal\')">×</span>'
     + '<h2 style="margin:0 0 6px;color:#0a192f;font-size:1.2rem;">👋 ' + escHtml(L('ברוך הבא, ', 'Welcome, ') + String(name || '')) + '!</h2>'
     + '<p style="margin:0 0 12px;font-size:0.86rem;color:#444;line-height:1.7;">'
-    + escHtml(L('נרשמת לצ\'רוויניה לייב. עכשיו אפשר לכתוב בפורום ולקבל התראה על תגובה, לקבל עדכוני שלג ומזג אוויר ישירות לטלפון, ועוד. מאיפה להתחיל?',
-                'You have joined CerviniaLive. You can now write in the forum and be told of a reply, get snow and weather updates straight to your phone, and more. Where to start?'))
+    + escHtml(RT('m.onclick.1'))
     + '</p>'
     + row('🧭', L('מה מתאים לי?', 'What is right for me?'), L('שש שאלות קצרות, ומה שרלוונטי לטיול שלך', 'Six short questions, and what fits your trip'), 'openGuide(true)', true)
     + row('💶', L('כמה זה יעלה', 'What it will cost'), L('סקי פס, ציוד, לינה וטיסה — הערכה אחת', 'Pass, gear, lodging and flight — one estimate'), "openCost('free')")
