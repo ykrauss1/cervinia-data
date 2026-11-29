@@ -686,6 +686,12 @@ if os.path.exists(_idx):
     _idx_text = io.open(_idx, encoding='utf-8').read()
     _house(_idx_text, 'index.html')
 
+# the resort's own data moved out of index.html (29.11): same house rules
+import glob as _glob
+_RESORT_FILES = sorted(_glob.glob(os.path.join(os.path.dirname(_idx), 'resorts', '*.js')))
+for _rf in _RESORT_FILES:
+    _house(io.open(_rf, encoding='utf-8').read(), 'resorts/' + os.path.basename(_rf))
+
     # ── the vendored library is not ours to edit ──────────────────────────
     # @hebcal/hdate is 149 KB of minified third-party code on one line.
     # On 9 November a blanket find-and-replace for flag emoji ran over the
@@ -748,6 +754,7 @@ _BAD = _re2.compile(r"זרמט|צ(?:'|׳|’|\\')רמט|צ(?:'|׳|’|\\')מוא
 _src = [('texts.json', open(near('texts.json'), encoding='utf-8').read())]
 try: _src.append(('index.html', open(near('index.html'), encoding='utf-8').read()))
 except Exception: pass
+for _rf in _RESORT_FILES: _src.append(('resorts/' + os.path.basename(_rf), open(_rf, encoding='utf-8').read()))
 for _f, _t in _src:
     for _n, _l in enumerate(_t.split('\n'), 1):
         if '.replace(' in _l or '.test(' in _l: continue
