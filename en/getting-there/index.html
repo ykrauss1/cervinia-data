@@ -1754,7 +1754,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.34';
+  var v='v19.35';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -29860,7 +29860,7 @@ async function maybeOfferPush() {
 
   var ios = (st === 'ios-install');
   var lead = ios
-    ? L('באייפון צריך קודם להוסיף את האתר למסך הבית: שתף ⬆️ ← הוסף למסך הבית.', 'On iPhone, first add the site to the home screen: Share ⬆️ → Add to Home Screen.')
+    ? L('באייפון צריך קודם להוסיף את האתר למסך הבית. ', 'On iPhone, first add the site to the home screen. ') + '<a href="#" onclick="iosInstallOpen();return false;">' + L('איך מוסיפים ›', 'How ›') + '</a>'
     : L('המעבר לצרמט נפתח, יורד שלג, רכבל נעצר — נודיע לך בטלפון, גם כשהאפליקציה סגורה.', 'The crossing to Zermatt opens, it\'s snowing, a lift stops — we\'ll tell you on your phone, even when the app is closed.');
 
   el.innerHTML =
@@ -30117,8 +30117,8 @@ async function renderPushRow(err) {
   var body, action = '';
   if (st === 'ios-install') {
     body = L('<b>כדי לקבל התראות באייפון</b><br>', '<b>To get notifications on iPhone</b><br>')
-         + L('<span style="color:#777;">שתף <span style="font-size:0.95em;">⬆️</span> ← הוסף למסך הבית. ', '<span style="color:#777;">Share <span style="font-size:0.95em;">⬆️</span> → Add to Home Screen. ')
-         + L('אחר כך פתח את האתר מהמסך הראשי והפעל כאן.</span>', 'Then open the site from the home screen and turn it on here.</span>');
+         + '<span style="color:#777;">' + L('הוסף את האתר למסך הבית (', 'Add the site to the home screen (') + '<a href="#" onclick="iosInstallOpen();return false;">' + L('איך', 'how') + '</a>). '
+         + L('אחר כך פתח אותו מהאייקון במסך הבית והפעל כאן.', 'Then open it from the home-screen icon and turn it on here.') + '</span>';
   } else if (st === 'unsupported') {
     body = L('<b>הדפדפן הזה לא תומך בהתראות</b><br>', '<b>This browser doesn\'t support notifications</b><br>')
          + L('<span style="color:#777;">נסה מכרום או מאדג\', או מהטלפון.</span>', '<span style="color:#777;">Try Chrome or Edge, or your phone.</span>');
@@ -30348,6 +30348,67 @@ window.addEventListener('beforeinstallprompt', function(e) {
   } else show();
 });
 
+
+// ── iPhone: how to install, said for the phone in hand (Yossi, 29.11) ──
+// More visitors come from iPhones than from Android, and Safari never offers
+// an install prompt - so the bar never showed there, and the steps lived only
+// in the help. Since iOS 26 the share button hides behind ⋯, and every site
+// added to the home screen opens as a web app. The steps follow the browser:
+// Safari 26 and on, an older Safari, Chrome, or an app's own browser.
+function _iosEnv() {
+  var ua = navigator.userAgent || '';
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!ios) return null;
+  var inApp = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\//.test(ua);
+  var chrome = /CriOS/.test(ua), other = /FxiOS|EdgiOS|OPiOS/.test(ua);
+  var sv = +((/Version\/(\d+)/.exec(ua) || [])[1] || 0);
+  return { inApp: inApp, chrome: chrome, other: other, safari26: !chrome && !other && sv >= 26 };
+}
+function _iosSteps(env) {
+  env = env || _iosEnv() || {};
+  var ol = function (a) { return '<ol style="margin:6px 0 0;padding-inline-start:20px;line-height:1.8;">' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>'; };
+  if (env.inApp) return L('הדפדפן של האפליקציה הזו לא יכול להתקין. קודם פתח את האתר בספארי:', 'This app\'s browser cannot install. First open the site in Safari:')
+    + ol([L('לחץ על <b>⋯</b> או על סמל הדפדפן בפינה', 'Tap <b>⋯</b> or the browser icon in the corner'), L('<b>"פתח בספארי"</b>', '<b>"Open in Safari"</b>'), L('ושם לפי ההוראות כאן.', 'and there follow the steps here.')]);
+  if (env.chrome || env.other) return ol([
+    L('לחץ על סמל <b>השיתוף ⬆️</b> בשורת הכתובת למעלה (או בתפריט <b>⋯</b>).', 'Tap the <b>Share ⬆️</b> icon in the address bar (or in the <b>⋯</b> menu).'),
+    L('גלול ובחר <b>"הוספה למסך הבית"</b>.', 'Scroll and choose <b>"Add to Home Screen"</b>.'),
+    L('לחץ <b>"הוסף"</b>.', 'Tap <b>"Add"</b>.')]);
+  var tail = [L('גלול ובחר <b>"הוספה למסך הבית"</b>. לא מופיע? בתחתית הרשימה אפשר להוסיף אותו בעריכת הפעולות.', 'Scroll and choose <b>"Add to Home Screen"</b>. Not there? At the bottom of the list: <b>"Edit Actions"</b> and add it.'),
+              L('לחץ <b>"הוסף"</b>. אם יש מתג <span dir="ltr">Open as Web App</span>, השאר אותו פועל.', 'Tap <b>"Add"</b>. If there is an <b>"Open as Web App"</b> switch, leave it on.')];
+  if (env.safari26) return ol([L('לחץ על <b>⋯</b> (שלוש נקודות) ליד שורת הכתובת, ואז <b>"שיתוף"</b> ⬆️. אם ⬆️ כבר מופיע על המסך, אפשר ללחוץ עליו ישר.', 'Tap <b>⋯</b> (three dots) by the address bar, then <b>"Share"</b> ⬆️. If ⬆️ is already on the screen, tap it straight away.')].concat(tail));
+  return ol([L('לחץ על כפתור <b>השיתוף ⬆️</b> בתחתית המסך (בגרסאות חדשות הוא בתוך <b>⋯</b>).', 'Tap the <b>Share ⬆️</b> button at the bottom (in newer versions it is inside <b>⋯</b>).')].concat(tail));
+}
+function iosInstallOpen() {
+  var box = document.getElementById('ios-inst');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'ios-inst'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    box.style.cssText = 'position:fixed;inset:0;z-index:99992;background:rgba(10,20,35,0.45);display:flex;align-items:flex-end;justify-content:center;';
+    box.onclick = function (e) { if (e.target === box) box.style.display = 'none'; };
+    document.body.appendChild(box);
+  }
+  box.innerHTML = '<div dir="' + L('rtl', 'ltr') + '" style="background:#fff;border-radius:18px 18px 0 0;max-width:520px;width:100%;padding:16px 18px 22px;box-shadow:0 -8px 30px rgba(0,0,0,0.2);font-size:0.88rem;color:#17324c;line-height:1.6;">'
+    + '<div style="display:flex;align-items:center;gap:8px;"><b style="flex:1;font-size:1rem;">📲 ' + L('התקנה באייפון', 'Install on iPhone') + '</b>'
+    + '<button type="button" onclick="document.getElementById(\'ios-inst\').style.display=\'none\'" aria-label="' + L('סגירה', 'Close') + '" style="border:0;background:none;font-size:1.15rem;cursor:pointer;color:#6b7c8f;">✕</button></div>'
+    + '<div style="color:#4a5d70;font-size:0.82rem;margin-top:2px;">' + L('אייקון במסך הבית, מסך מלא, עובד גם בלי קליטה, ובאייפון רק כך אפשר לקבל התראות על המעבר לצרמט ועל שלג.', 'An icon on the home screen, full screen, works without signal too - and on iPhone only this way can you get alerts about the Zermatt link and snow.') + '</div>'
+    + _iosSteps() + '</div>';
+  box.style.display = 'flex';
+}
+// the bar, on an iPhone too: from the second visit, once, until dismissed
+function _iosBar() {
+  var env = _iosEnv();
+  if (!env || _pwaKnownInstalled()) return;
+  var n = 0;
+  try { if (localStorage.getItem('pwaDismissed')) return; n = +(localStorage.getItem('iosVisits') || 0) + 1; localStorage.setItem('iosVisits', n); } catch (e) { return; }
+  if (n < 2) return;
+  setTimeout(function () {
+    var banner = document.getElementById('pwa-banner'), btn = banner && banner.querySelector('button');
+    if (!banner || !btn) return;
+    btn.setAttribute('onclick', 'iosInstallOpen()');
+    btn.textContent = L('📲 איך מתקינים', '📲 How to install');
+    banner.style.display = 'flex'; _padForPwaBar(true);
+  }, 8000);
+}
+document.addEventListener('DOMContentLoaded', function () { try { _iosBar(); } catch (e) {} });
 function installPWA() {
   const banner = document.getElementById('pwa-banner');
   if (banner) banner.style.display = 'none';
@@ -30393,8 +30454,8 @@ function renderInstallHelp() {
   }
   var ua = navigator.userAgent || '';
   var how;
-  if (/iPad|iPhone|iPod/.test(ua)) {
-    how = L('באייפון: כפתור <b>שיתוף</b> בתחתית הדפדפן ← <b>הוספה למסך הבית</b>.', 'On iPhone: the <b>Share</b> button at the bottom of the browser → <b>Add to Home Screen</b>.');
+  if (_iosEnv()) {
+    how = L('באייפון:', 'On iPhone:') + _iosSteps();
   } else if (/Android/.test(ua)) {
     how = L('באנדרואיד: תפריט <b>⋮</b> בפינת הדפדפן ← <b>התקנת אפליקציה</b> או <b>הוספה למסך הבית</b>.', 'On Android: the <b>⋮</b> menu in the corner of the browser → <b>Install app</b> or <b>Add to Home screen</b>.');
   } else {
