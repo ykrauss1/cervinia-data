@@ -1765,7 +1765,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.41';
+  var v='v19.42';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -7542,19 +7542,64 @@ var VOTE = {
     var btn = document.getElementById('vote-send'); btn.disabled = true;
     VOTE.say(L('שולח…', 'Sending…'), true);
     try {
-      // straight to the table, as a visitor: no sign-in needed to vote
-      var r = await fetch(SUPABASE_URL + '/rest/v1/cl_resort_votes', {
-        method: 'POST',
-        headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
-        body: JSON.stringify({ resorts: picks, other: other, lang: L('he', 'en') })
-      });
+      // straight to the table, as a visitor: no sign-in needed to vote. A
+      // random token goes with it, kept here: whoever signs in hands it back
+      // to be told when the resort is ready (cl_resort_votes_follow.sql)
+      var token = VOTE.uuid();
+      var post = function (body) {
+        return fetch(SUPABASE_URL + '/rest/v1/cl_resort_votes', {
+          method: 'POST',
+          headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+          body: JSON.stringify(body)
+        });
+      };
+      var body = { resorts: picks, other: other, lang: L('he', 'en'), token: token };
+      var r = await post(body);
+      // before the follow SQL is run the table has no token: vote without it
+      if (!r.ok && r.status === 400) { delete body.token; token = null; r = await post(body); }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       try { localStorage.setItem('voteSent', '1'); } catch (e) {}
-      VOTE.say(L('תודה! ההצבעה התקבלה.', 'Thank you! Your vote is in.'), true);
+      VOTE.thanks(token);
     } catch (e) {
       btn.disabled = false;
       VOTE.say(L('השליחה לא הצליחה. נסה שוב בעוד רגע.', 'Sending failed. Try again in a moment.'), false);
     }
+  },
+  uuid: function () {
+    try { if (crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+    var b = new Uint8Array(16); crypto.getRandomValues(b); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.from(b).map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  },
+  // The thanks (Yossi, 29.11): we got it, we will try; to be told, sign in.
+  // Signed in already - the vote is tied to the account at once.
+  thanks: async function (token) {
+    var base = L('קיבלנו את בקשתך, ונשתדל למלא אותה בקרוב. ', 'We got your request, and will try to fulfil it soon. ');
+    var m = document.getElementById('vote-msg');
+    if (token && user && _sb) {
+      var ok = false; try { var r = await _sb.rpc('cl_vote_follow', { p_token: token }); ok = !r.error && r.data; } catch (e) {}
+      VOTE.say(base + (ok ? L('נעדכן כשמוכן.', 'We will update you when it is ready.') : ''), true);
+      return;
+    }
+    if (token) { try { localStorage.setItem('voteFollow', JSON.stringify({ t: token, at: Date.now() })); } catch (e) {} }
+    if (m) {
+      m.style.color = '#1d7a63';
+      m.innerHTML = escHtml(base) + (token ? escHtml(L('רוצה להתעדכן כשמוכן? ', 'Want an update when it is ready? '))
+        + '<a href="#" onclick="openM(\'authModal\');return false;" style="font-weight:bold;">' + escHtml(L('כניסה / הרשמה', 'Sign in / register')) + '</a>' : '');
+    }
+  },
+  // after signing in: a vote waiting to be followed is tied to the account
+  followPending: async function () {
+    var p = null; try { p = JSON.parse(localStorage.getItem('voteFollow') || 'null'); } catch (e) {}
+    if (!p || !p.t || !_sb) return;
+    if (Date.now() - p.at > 864e5) { try { localStorage.removeItem('voteFollow'); } catch (e) {} return; }
+    try {
+      var r = await _sb.rpc('cl_vote_follow', { p_token: p.t });
+      if (!r.error && r.data) {
+        try { localStorage.removeItem('voteFollow'); } catch (e) {}
+        if (typeof _backToast === 'function') _backToast(L('✅ נעדכן אותך כשאתר הסקי שביקשת יהיה מוכן.', '✅ We will let you know when the ski resort you asked for is ready.'));
+      }
+    } catch (e) {}
   },
   // the admin's counts, in the statistics tab
   load: async function () {
@@ -7567,6 +7612,16 @@ var VOTE = {
       box.innerHTML = rows.length ? rows.map(function (x) {
         return '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid #f0f0f5;"><span dir="' + (/[\u0590-\u05FF]/.test(name[x.resort] || x.resort) ? 'rtl' : 'ltr') + '">' + escHtml(name[x.resort] || x.resort) + '</span><b>' + x.votes + '</b></div>';
       }).join('') : '<div style="color:#888;">' + L('עדיין אין הצבעות.', 'No votes yet.') + '</div>';
+      // who asked to be told (cl_resort_votes_follow.sql; quiet before it is run)
+      try {
+        var f = await _sb.rpc('cl_resort_votes_followers');
+        if (!f.error && f.data && f.data.length) {
+          var by = {};
+          f.data.forEach(function (x) { (by[x.resort] = by[x.resort] || []).push(x.username || '?'); });
+          box.innerHTML += '<div style="margin-top:8px;font-weight:bold;">' + L('🔔 ביקשו עדכון:', '🔔 Asked to be told:') + '</div>'
+            + Object.keys(by).map(function (k) { return '<div style="padding:2px 0;"><span dir="ltr">' + escHtml(name[k] || k) + '</span>: ' + by[k].map(escHtml).join(', ') + '</div>'; }).join('');
+        }
+      } catch (e) {}
     } catch (e) { box.textContent = L('לא הצלחתי לקרוא. האם הורץ cl_resort_votes.sql?', 'Could not read. Was cl_resort_votes.sql run?'); }
   }
 };
@@ -21356,6 +21411,7 @@ try {
         // signed out); once in, it loads the groups and offers to join
         if (typeof FR !== 'undefined' && FR.open) setTimeout(function () { FR.groups = null; _frLoadGroups(); }, 900);
         if (event === 'SIGNED_IN' && typeof _frInviteBanner === 'function') setTimeout(_frInviteBanner, 1500);
+        if (event === 'SIGNED_IN' && typeof VOTE !== 'undefined') setTimeout(function () { VOTE.followPending(); }, 1200);
         if (event === 'PASSWORD_RECOVERY') {
           _CAME_FROM_RECOVERY = true;
           if (typeof openPasswordReset === 'function') openPasswordReset();
