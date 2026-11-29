@@ -22,7 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     # A hung Puppeteer used to sit there until GitHub killed the job six hours
     # later. Ten minutes is four times what a good run needs.
-    timeout-minutes: 10
+    # Ten minutes for a run; while the lifts run it watches on for up to
+    # forty more (below).
+    timeout-minutes: 55
 
     steps:
       - name: Checkout repo
@@ -110,3 +112,30 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+      # ------------------------------------------------------------------
+      #  The day watch (Yossi, 29.11)
+      #
+      #  The link to Zermatt opened and the site still said closed: the
+      #  readings come every forty minutes, and while the lifts run that is
+      #  too slow - the link opens late, or closes again in the wind, and
+      #  that is the news skiers wait for. So between 07:45 and 17:15 in
+      #  Cervinia this run goes on reading every five minutes; the next run
+      #  picks up where this one stops. The repository is public, so the
+      #  minutes cost nothing.
+      # ------------------------------------------------------------------
+      - name: Day watch - a reading every 5 minutes while the lifts run
+        # a red health check at the end of the scraper must not stop the watch
+        if: ${{ !cancelled() }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          for i in 1 2 3 4 5 6; do
+            hm=$(TZ=Europe/Rome date +%H%M)
+            if (( 10#$hm < 745 || 10#$hm >= 1715 )); then echo "Outside the lifts' day ($hm)."; exit 0; fi
+            z=$(cat zermatt.txt 2>/dev/null || true)
+            echo "Zermatt reads '${z:-?}' at $hm - reading again in 5 minutes ($i/6)."
+            sleep 300
+            node scrape.js || echo "::warning::a reading failed - carrying on"
+          done

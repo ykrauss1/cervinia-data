@@ -842,6 +842,8 @@ console.log('SCRAPED DATA:', JSON.stringify(data, null, 2));
 
 await saveToSupabase(data);
 await raiseAutoAlerts(previous, data);
+// for the day watch in the workflow: the log says what the link reads
+try { (await import('fs')).writeFileSync('zermatt.txt', String(data.zermatt_link || '')); } catch (e) {}
 // ── has the Anthropic balance run out? ────────────────────────────────────
 // tf-translate leaves a mark in cl_ai_usage when Anthropic refuses on
 // billing. The site itself degrades quietly when that happens - the trip
