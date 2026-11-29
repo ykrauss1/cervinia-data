@@ -1754,7 +1754,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.26';
+  var v='v19.29';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -6238,7 +6238,7 @@ async function _fetchCrossingWx() {
     + '?latitude=' + CROSS_PT.lat + '&longitude=' + CROSS_PT.lon
     + '&current=temperature_2m,apparent_temperature,windspeed_10m,windgusts_10m,weathercode'
     + '&daily=weathercode,temperature_2m_max,temperature_2m_min,snowfall_sum,'
-    + 'windspeed_10m_max,windgusts_10m_max'
+    + 'windspeed_10m_max,windgusts_10m_max,uv_index_max'
     + '&timezone=Europe%2FRome&forecast_days=5';
   try {
     var res = await fetch(url);
@@ -9579,7 +9579,7 @@ var SKI_NEXT = {
   red: [['intermediate', '7'], ['intermediate', '1'], ['zermatt', '85'], ['intermediate', '9BIS'], ['intermediate', '29'], ['advanced', '24BI'], ['advanced', '62']],
   blue: [['beginner', '4'], ['zermatt', '86'], ['intermediate', '24'], ['intermediate', '29'], ['intermediate', '3BIS']]
 };
-function _nextIdea(s) {
+function _nextIdea(s, now) {
   var P = (window._texts && window._texts.pistes) || {}, g = SKI.graph;
   if (!g || !s.runs) return null;
   var lvl = s.black ? 'black' : s.red ? 'red' : 'blue';
@@ -9597,7 +9597,8 @@ function _nextIdea(s) {
   });
   if (!pick) return null;
   var r = pick.r, black = r.diff === '⚫';
-  var lead = lvl === 'black' ? L('מחר, משהו מאתגר: ', 'Tomorrow, a challenge: ')
+  var lead = now ? (lvl === 'black' ? L('עכשיו, משהו מאתגר: ', 'Now, a challenge: ') : L('אולי עכשיו: ', 'Perhaps now: '))
+    : lvl === 'black' ? L('מחר, משהו מאתגר: ', 'Tomorrow, a challenge: ')
     : lvl === 'red' ? (black ? L('מרגיש בטוח? מחר אולי שחור ראשון: ', 'Feeling confident? Tomorrow maybe a first black: ') : L('רעיון למחר: ', 'An idea for tomorrow: '))
     : (r.diff === '🔴' ? L('הכחולים הלכו טוב? מחר אולי אדום ראשון: ', 'Blues went well? Tomorrow maybe a first red: ') : L('רעיון למחר: ', 'An idea for tomorrow: '));
   var nm = String(r.name).replace(/\s*[⭐⚫🏔️🏆]+\s*$/u, '');
@@ -9694,6 +9695,8 @@ function _warmFor(d) {
           _pick(['Now a hot meal and a rest, and then a good beer 🍺', 'Now a hot shower, a good meal, and then a good beer 🍺', 'Time to rest: a hot meal, then a good beer 🍺 or a little grappa 🥃', 'Your legs have earned a rest. A hot shower, a good meal and a cold beer 🍺', 'Now off with the boots, something hot to eat, and a toast: l\'chaim 🥃'])));
     if (!fri) say.push(L('עַכְשָׁיו אֲרוּחָה חַמָּה וּמְנוּחָה.', 'Now a hot meal and a rest.'));
     if (idea) lines.push('<span style="display:block;margin-top:6px;padding-top:6px;border-top:1px solid #e6edf4;font-size:0.84rem;">' + idea + '</span>');
+    var sp0 = _tripSpan(), stg = fri ? '' : [_recordNote(s, sp0), _shabbatNote(ck), _stageNote(sp0, ck, s), sp0.left === 0 ? _tripTotal(sp0) : ''].filter(Boolean).join('<br>');
+    if (stg) lines.push('<span style="display:block;margin-top:6px;font-size:0.84rem;">' + stg + '</span>');
     if (s.km >= 1) lines.push('<a href="#" onclick="skiDaysOpen();return false;" style="font-size:0.8rem;color:#1a73e8;">' + L('📊 ימי הגלישה שלי', '📊 My ski days') + '</a>');
   } else if (/^h:/.test(d.id) && ck.hour < 16) {
     lines.push(L(_pick(['הפסקה טובה! ☕ שתייה חמה, וגם מים: בגובה מתייבשים מהר.', 'זמן להתחמם ולנוח ☕. ואל תשכח לשתות מים.', 'הגעת. להוריד את הכפפות, להתחמם, וכוס מים לפני שממשיכים ☕', 'הפסקה טובה! זה הזמן לבדוק את הבטריה בטלפון ולשתות משהו חם ☕']),
@@ -9715,7 +9718,201 @@ function _warmShow(w) {
   box.innerHTML = '<button type="button" onclick="this.parentNode.style.display=\'none\'" aria-label="' + L('סגירה', 'Close') + '" style="float:' + L('left', 'right') + ';border:0;background:none;font-size:1.1rem;cursor:pointer;color:#6b7c8f;line-height:1;">✕</button>' + w.html;
   box.style.display = 'block';
   clearTimeout(_warmShow.t);
-  _warmShow.t = setTimeout(function () { box.style.display = 'none'; }, 30000);
+  if (!w.keep) _warmShow.t = setTimeout(function () { box.style.display = 'none'; }, 30000);
+}
+
+
+// ── the weather, Shabbat, a record, the whole trip (Yossi, 29.11) ──
+// From what the site already knows: the reading at Plateau Rosa (cold, wind,
+// fog), the skiers' fog reports near him, the Hebrew calendar, and the ski
+// days kept on this device.
+function _wxNote() {
+  var wx = _crossWx, c = wx && wx.current;
+  if (!c) return '';
+  var code = c.weathercode, g = c.windgusts_10m, f = c.apparent_temperature, out = [];
+  if (code === 45 || code === 48) out.push('🌫️ ' + L('ערפל למעלה (Plateau Rosa). ראות מוגבלת: להאט, להישאר על המסלול המסומן, קרוב לעמודי הסימון בצד, ולא לעצור באמצע. למטה, בין העצים, הראות בדרך כלל טובה יותר.',
+                                                    'Fog up top (Plateau Rosa). Poor visibility: slow down, stay on the marked run, near the poles at its side, and do not stop in the middle. Lower down, among the trees, visibility is usually better.'));
+  if (g >= 60) out.push('💨 ' + L('רוח חזקה למעלה (משבים של ' + Math.round(g) + ' קמ"ש). המעליות הגבוהות עלולות להיסגר: כדאי לא להתרחק מדי, ולדעת איך חוזרים בלי Plateau Rosa.',
+                                   'Strong wind up top (gusts of ' + Math.round(g) + ' km/h). The high lifts may close: better not to go too far, and know the way back without Plateau Rosa.'));
+  // strong sun: up high the sun burns, and the snow throws it back (Yossi, 29.11)
+  var uv = wx.daily && wx.daily.uv_index_max ? wx.daily.uv_index_max[0] : null;
+  if (_romeClock().hour < 16 && (uv >= 6 || ((code === 0 || code === 1) && uv == null)))
+    out.push('😎 ' + L('שמש חזקה היום' + (uv ? ' (UV ' + Math.round(uv) + ')' : '') + '. בגובה, עם השלג שמחזיר את האור, נכווים מהר: משקפי שמש או משקפת עם סינון UV, קרם הגנה גבוה על הפנים, האוזניים והשפתיים, ולחדש בצהריים.',
+                                'Strong sun today' + (uv ? ' (UV ' + Math.round(uv) + ')' : '') + '. Up high, with the snow throwing the light back, you burn fast: sunglasses or goggles with UV filtering, high-factor sunscreen on the face, ears and lips, and again at midday.'));
+  if (f != null && f <= -15) out.push('🥶 ' + L('קור חזק למעלה (מרגיש כמו ' + Math.round(f) + '°). צוואר וכיסוי פנים, כפפות חמות, ועצירה קצרה בבקתה כשהאצבעות קופאות.',
+                                                'Hard cold up top (feels like ' + Math.round(f) + '°). A neck gaiter and face cover, warm gloves, and a short stop at a hut when the fingers freeze.'));
+  return out.join('<br>');
+}
+function _fogNear() {
+  if (typeof getLiveAlerts !== 'function') return null;
+  var here = _navHere(); if (!here) return null;
+  var since = Date.now() - 3 * 3600000;
+  return getLiveAlerts().filter(function (a) { return a.ll && a.ts >= since && /🌫/.test(_alertText(a)) && _skiDist(here, a.ll) < 2000; })[0] || null;
+}
+// while navigating: fog said once, when it is near or up top
+function _fogWatch() {
+  if (!GEO.dest || SIM.on) return;
+  var t = Date.now();
+  if (_fogWatch.at && t - _fogWatch.at < 60000) return;
+  _fogWatch.at = t;
+  if (typeof _fetchCrossingWx === 'function') _fetchCrossingWx();
+  var rep = _fogNear(), key = rep ? 'r' + rep.id : null;
+  var c = _crossWx && _crossWx.current, wxFog = c && (c.weathercode === 45 || c.weathercode === 48);
+  if (!key && wxFog) key = 'w' + Math.floor(t / 7200000);          // up top: once in two hours
+  // strong sun: once a day, in the morning
+  var uv = _crossWx && _crossWx.daily && _crossWx.daily.uv_index_max ? _crossWx.daily.uv_index_max[0] : null, ck = _romeClock(), sunKey = 'sun' + _romeDate();
+  if (!key && uv >= 6 && ck.hour < 12 && _fogWatch.sun !== sunKey) {
+    var said = null; try { said = localStorage.getItem('sunSaid'); } catch (e) {}
+    _fogWatch.sun = sunKey;
+    if (said !== sunKey) {
+      try { localStorage.setItem('sunSaid', sunKey); } catch (e) {}
+      _warmShow({ html: '😎 <b>' + L('שמש חזקה היום', 'Strong sun today') + ' (UV ' + Math.round(uv) + ')</b><br>' + L('משקפי שמש או משקפת עם סינון UV, וקרם הגנה גבוה על הפנים, האוזניים והשפתיים. לחדש בצהריים.', 'Sunglasses or goggles with UV filtering, and high-factor sunscreen on the face, ears and lips. Again at midday.') });
+    }
+    return;
+  }
+  if (!key || _fogWatch.said === key) return;
+  _fogWatch.said = key;
+  _warmShow({ html: '🌫️ <b>' + (rep ? L('דיווח על ערפל קרוב אליך', 'Fog reported near you') + ' · ' + _frAgo(rep.ts) : L('ערפל למעלה (Plateau Rosa)', 'Fog up top (Plateau Rosa)')) + '</b><br>'
+    + L('להאט, להישאר על המסלול המסומן קרוב לעמודי הסימון, ולא לעצור באמצע. שמור מרחק מגולשים אחרים.', 'Slow down, stay on the marked run near the poles, and do not stop in the middle. Keep your distance from other skiers.') });
+  if (VOICE.on) voiceSay(VL('זְהִירוּת, עֲרָפֶל. לְהָאֵט וּלְהִשָּׁאֵר עַל הַמַּסְלוּל הַמְּסֻמָּן.', 'Careful, fog. Slow down and stay on the marked run.'), true);
+}
+function _shabbatNote(ck) {
+  if (ck.day === 'Thu' && ck.hour >= 15) {
+    var ct = window.candleTomorrow ? window.candleTomorrow() : null;
+    return _candles() + ' ' + L('מחר ערב שבת' + (ct ? ', הדלקת נרות ב-<bdi dir="ltr">' + ct + '</bdi>' : '') + '. הערב טוב לבדוק שיש הכול: חלות, יין לקידוש, נרות ואוכל לשבת.',
+                                'Tomorrow is Friday' + (ct ? ', candle lighting at ' + ct : '') + '. A good evening to check that everything is ready: challot, wine for Kiddush, candles and food for Shabbat.');
+  }
+  if (ck.day === 'Fri' && ck.hour < 12) {
+    var c2 = window.candleToday ? window.candleToday() : null;
+    return _candles() + ' ' + L('היום ערב שבת' + (c2 ? ', הדלקת נרות ב-<bdi dir="ltr">' + c2 + '</bdi>' : '') + '. כדאי לסיים לגלוש מוקדם, להחזיר ציוד אם צריך, ולהגיע לשבת בנחת.',
+                                'Today is Friday' + (c2 ? ', candle lighting at ' + c2 : '') + '. Better to finish skiing early, return gear if needed, and come to Shabbat at ease.');
+  }
+  return '';
+}
+// a record: today against the other days of this trip
+function _recordNote(s, sp) {
+  var d = _days(), today = _romeDate(), prev = Object.keys(d).filter(function (k) { return k !== today && k >= sp.start; });
+  if (prev.length < 2 || s.km < 2) return '';
+  var km = 0, v = 0;
+  prev.forEach(function (k) { km = Math.max(km, d[k].km || 0); v = Math.max(v, d[k].kmh || 0); });
+  if (s.km > km) return '🏆 ' + L('היום הכי ארוך שלך בחופשה: ' + s.km + ' ק"מ (עד היום ' + km + ').', 'Your longest day of the trip: ' + s.km + ' km (until now ' + km + ').');
+  if (s.kmh > v && s.kmh >= 20) return '🏆 ' + L('מהירות שיא חדשה בחופשה: ' + s.kmh + ' קמ"ש.', 'A new top speed for the trip: ' + s.kmh + ' km/h.');
+  return '';
+}
+// the whole trip, on its last day
+function _tripTotal(sp) {
+  var d = _days(), today = _romeDate(), t = _daySum();
+  if (t.km >= 0.2) d[today] = { km: t.km, vert: t.vert, kmh: t.kmh, black: t.black };
+  var ks = Object.keys(d).filter(function (k) { return k >= sp.start; });
+  if (ks.length < 2) return '';
+  var km = 0, vert = 0, black = 0, top = 0;
+  ks.forEach(function (k) { km += d[k].km || 0; vert += d[k].vert || 0; black += d[k].black || 0; top = Math.max(top, d[k].kmh || 0); });
+  var runs = Object.keys(_trip().ways).length;
+  return '🎉 <b>' + L('סיכום החופשה', 'The trip in sum') + '</b>: ' + L(ks.length + ' ימי גלישה, ' + Math.round(km) + ' ק"מ, ' + Math.round(vert).toLocaleString('en-US') + ' מ\' ירידה'
+      + (runs ? ', ' + runs + ' מסלולים שונים' : '') + (black ? ', ' + black + ' שחורים' : '') + (top ? ', שיא ' + top + ' קמ"ש' : '') + '. כל הכבוד, ובשעה טובה הביתה!',
+    ks.length + ' ski days, ' + Math.round(km) + ' km, ' + Math.round(vert).toLocaleString('en-US') + ' m down'
+      + (runs ? ', ' + runs + ' different runs' : '') + (black ? ', ' + black + ' blacks' : '') + (top ? ', top ' + top + ' km/h' : '') + '. Well done, and a safe trip home!');
+}
+function skiKeepTrip() { try { localStorage.setItem('skiKeep', 'trip'); } catch (e) {} skiNow(); }
+// ── "so far": the day until now, and what next (Yossi, 29.11) ──
+// At any moment, a tap on 📊 in the navigation: what was skied today until
+// now, and a word on what next by the hour (the lifts' closing, a break),
+// by the day of the trip (the first, the last, the day before the last) and
+// by what was skied. The trip's last ski day is his to set; a saved trip
+// search covering today gives it on its own. All on this device.
+function _ymd(t) { return new Date(t).toISOString().slice(0, 10); }
+function _dAdd(ymd, n) { return _ymd(Date.parse(ymd + 'T12:00:00Z') + n * 864e5); }
+function _dDiff(a, b) { return Math.round((Date.parse(a + 'T12:00:00Z') - Date.parse(b + 'T12:00:00Z')) / 864e5); }
+function _tripSpan() {
+  var today = _romeDate(), last = null, start = null;
+  try { last = localStorage.getItem('skiLast'); } catch (e) {}
+  if (last && (_dDiff(last, today) < 0 || _dDiff(last, today) > 30)) last = null;
+  var sv = (typeof _tripSaves === 'function' ? _tripSaves() : []).filter(function (x) { return x.ci && x.co && x.ci <= today && today <= x.co; })[0];
+  if (sv) {
+    start = sv.ci;
+    if (!last) {
+      last = _dDiff(sv.co, today) > 0 ? _dAdd(sv.co, -1) : sv.co;
+      if (new Date(last + 'T12:00:00Z').getUTCDay() === 6 && _dDiff(last, today) > 0) last = _dAdd(last, -1);   // no skiing on Shabbat
+    }
+  }
+  if (!start) {
+    // the skied days, back from today, with no gap of more than a day
+    var have = {}; Object.keys(_days()).forEach(function (k) { have[k] = 1; });
+    Object.keys(_trip().ways).forEach(function (w) { have[_trip().ways[w]] = 1; });
+    have[today] = 1;
+    start = today;
+    for (var i = 1; i < 21; i++) { var d = _dAdd(today, -i); if (have[d]) start = d; else if (!have[_dAdd(today, -i - 1)]) break; }
+  }
+  return { start: start, last: last, n: _dDiff(today, start) + 1, left: last ? _dDiff(last, today) : null };
+}
+function skiLastSet(v) {
+  try { if (v) localStorage.setItem('skiLast', v); else localStorage.removeItem('skiLast'); } catch (e) {}
+  skiNow();
+}
+// a word for this day of the trip
+function _stageNote(sp, ck, s) {
+  var shopLink = !_geoHome() ? '' : '<a href="#" onclick="_warmClose();geoHomeVia();return false;" style="color:#1a73e8;">' + L('🎿 הביתה דרך חנות ההשכרה', '🎿 Home by the rental shop') + '</a>';
+  if (sp.left === 0) return '🏁 <b>' + L('היום יום הגלישה האחרון.', 'Today is the last ski day.') + '</b> '
+    + (ck.hour < 14 ? L('זה הזמן למסלול שעוד לא עשית, ולתמונה למעלה ב-Plateau Rosa עם המטרהורן. ולסיים קצת לפני סגירת המעליות, כדי להחזיר ציוד בלי לחץ.',
+                        'Time for the run you have not done yet, and a photo up at Plateau Rosa with the Matterhorn. And finish a little before the lifts close, to return the gear without a rush.')
+                    : L('ירידה אחרונה בנחת, ואז להחזיר את הציוד. ', 'One last easy run, then return the gear. ') + shopLink);
+  if (sp.left === 1) return '📅 ' + L('מחר יום הגלישה האחרון. כדאי לבדוק היום עד מתי פתוחה חנות ההשכרה, ולתכנן מחר מה עוד לא גלשת.',
+                                       'Tomorrow is the last ski day. Worth checking today until when the rental shop is open, and planning what you have not skied yet.');
+  if (sp.n === 1 && ck.hour < 15) return '🌱 ' + L('יום ראשון על ההר: מתחילים במסלולים קלים מהרמה שלך, להתרגל לשלג ולגובה. לשתות הרבה מים, וקרם הגנה: בגובה השמש חזקה גם בקור.',
+                                                   'A first day on the mountain: start on runs easier than your level, to get used to the snow and the height. Drink plenty of water, and sunscreen: up high the sun is strong even in the cold.');
+  if (sp.n === 2 && ck.hour < 12) return '💪 ' + L('יום שני: הגוף כבר מכיר את השלג. אפשר להעז קצת יותר, ולהשאיר כוח לאחר הצהריים.', 'Day two: the body knows the snow now. You can dare a little more, and keep strength for the afternoon.');
+  if (sp.n >= 3 && ck.hour >= 17) return '📱 ' + L(_pick(['ערב טוב לשיחת וידאו הביתה, לספר איך היה ולהראות את הנוף.', 'אולי זה הזמן להתקשר הביתה? הם בטח רוצים לשמוע איך היה היום.']),
+                                                    _pick(['A good evening for a video call home, to tell them how it went and show the view.', 'Perhaps time to call home? They surely want to hear how the day went.']));
+  if (sp.left >= 2 && sp.n >= 3 && s.km >= 1 && ck.hour < 15) return '🗺️ ' + L('עוד ' + (sp.left + 1) + ' ימי גלישה. אולי יום אחד לצד השוויצרי, לצרמט? כדאי לבחור יום עם ראות טובה.',
+                                                                                      (sp.left + 1) + ' more ski days. Perhaps one day on the Swiss side, to Zermatt? Pick a day with good visibility.');
+  return '';
+}
+// a word for this hour
+function _hourNote(ck, s, day) {
+  var close = TP.dayClose(), now = ck.hour * 60 + ck.min, hm = function (m) { return '<bdi dir="ltr">' + Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2) + '</bdi>'; };
+  var homeLink = _geoHome() ? ' <a href="#" onclick="_warmClose();_nowHome();return false;" style="color:#1a73e8;">' + L('🏠 ניווט הביתה', '🏠 Navigate home') + '</a>' : '';
+  if (now >= close) return '🌙 ' + L('המעליות כבר סגורות. זמן למנוחה.', 'The lifts are closed now. Time to rest.') + homeLink;
+  if (now >= close - 75) return '⏰ ' + L('המעליות נסגרות ב-' + hm(close) + '. זה הזמן לתכנן את הירידה האחרונה הביתה, בלי למהר.', 'The lifts close at ' + hm(close) + '. Time to plan the last run home, without a rush.') + homeLink;
+  if (day.start && now - day.start >= 5 * 60 && s.km >= 8) return '🦵 ' + L('כבר ' + Math.floor((now - day.start) / 60) + ' שעות על השלג. כשהרגליים עייפות רוב הנפילות קורות: אולי עוד ירידה אחת בנחת, ואז הפסקה.',
+                                                                         Math.floor((now - day.start) / 60) + ' hours on the snow already. Most falls happen on tired legs: perhaps one more easy run, then a break.');
+  if (ck.hour >= 12 && ck.hour < 14 && day.start && now - day.start >= 150) return '☕ ' + L('צהריים. הפסקה בבקתה עם משהו חם ומים נותנת כוח לאחר הצהריים.', 'Midday. A break at a hut with something hot and water gives strength for the afternoon.')
+    + ' <a href="#" onclick="_warmClose();geoNear(\'food\');return false;" style="color:#1a73e8;">' + L('הבקתות הקרובות', 'The nearest huts') + '</a>';
+  return '';
+}
+function _warmClose() { var b = document.getElementById('nav-warm'); if (b) b.style.display = 'none'; }
+function _nowHome() { if (!_geoHomeDest()) return; geoPickOpen(false); geoDest('home'); }
+function skiNow() {
+  var ck = _romeClock(), day = _day(), s = _daySum(), sp = _tripSpan(), lines = [];
+  lines.push('<b>📊 ' + L('היום עד עכשיו', 'Today so far') + '</b>' + (sp.n > 1 ? ' · ' + L('יום ' + sp.n + ' בחופשה', 'day ' + sp.n + ' of the trip') : ''));
+  if (s.km >= 0.2) {
+    var bits = [L(s.km + ' ק"מ', s.km + ' km')];
+    if (s.vert >= 50) bits.push(L(s.vert.toLocaleString('en-US') + ' מ\' ירידה', s.vert.toLocaleString('en-US') + ' m down'));
+    if (s.kmh >= 10) bits.push(L('שיא ' + s.kmh + ' קמ"ש', 'top ' + s.kmh + ' km/h'));
+    var col = [];
+    if (s.blue) col.push(s.blue + ' 🔵'); if (s.red) col.push(s.red + ' 🔴'); if (s.black) col.push(s.black + ' ⚫');
+    lines.push(bits.join(' · ') + (col.length ? '<br>' + L('מסלולים: ', 'Runs: ') + col.join(' ') : '')
+      + (day.start ? '<br><span style="color:#6b7c8f;font-size:0.84em;">' + L('על השלג מאז ', 'On the snow since ') + '<bdi dir="ltr">' + Math.floor(day.start / 60) + ':' + ('0' + day.start % 60).slice(-2) + '</bdi></span>' : ''));
+  } else lines.push('<span style="color:#6b7c8f;">' + L('עוד לא נרשמה גלישה היום. כשתגלוש עם הניווט פתוח, זה יירשם כאן.', 'No skiing recorded today yet. Ski with the navigation open and it is recorded here.') + '</span>');
+  if (typeof _fetchCrossingWx === 'function' && !_crossWx) { _fetchCrossingWx().then(function (w) { if (w) skiNow(); }); }
+  var open = ck.hour * 60 + ck.min < TP.dayClose();
+  var notes = [open ? _wxNote() : '', _shabbatNote(ck), _hourNote(ck, s, day), _stageNote(sp, ck, s), _recordNote(s, sp)].filter(Boolean);
+  var fog = _fogNear();
+  if (fog) notes.unshift('🌫️ ' + L('דיווח על ערפל קרוב אליך, ', 'Fog reported near you, ') + _frAgo(fog.ts) + L('. להאט ולהישאר על המסלול המסומן.', '. Slow down and stay on the marked run.'));
+  notes = notes.slice(0, 3);
+  if (sp.left === 0 && (ck.hour * 60 + ck.min) >= TP.dayClose() - 75) { var tt = _tripTotal(sp); if (tt) notes.push(tt); }
+  if (_daysKeep() === 'day' && sp.n >= 2) notes.push('<span style="color:#5f6b7a;">' + L('רוצה להשוות בין ימי החופשה ולראות שיאים? ', 'Want to compare the days of the trip and see records? ')
+    + '<a href="#" onclick="skiKeepTrip();return false;" style="color:#1a73e8;">' + L('שמור את הימים לשבועיים', 'Keep the days for two weeks') + '</a></span>');
+  var now = ck.hour * 60 + ck.min;
+  if (!notes.length && s.runs && now < TP.dayClose() - 75) {
+    var idea = _dayHesitant(s) ? '🎿 ' + L('רוצה להתקדם מהר יותר? כמה שעות עם מדריך עושות הבדל גדול. ', 'Want to progress faster? A few hours with an instructor make a big difference. ')
+        + '<a href="#" onclick="_warmClose();_coachOpen();return false;" style="color:#1a73e8;">' + L('👨‍🏫 מדריכים', '👨‍🏫 Instructors') + '</a>' : _nextIdea(s, true);
+    if (idea) notes.push(idea);
+  }
+  notes.forEach(function (n) { lines.push('<span style="display:block;margin-top:6px;padding-top:6px;border-top:1px solid #e6edf4;font-size:0.86rem;">' + n + '</span>'); });
+  lines.push('<span style="display:block;margin-top:6px;font-size:0.78rem;color:#6b7c8f;">' + L('יום הגלישה האחרון שלי: ', 'My last ski day: ')
+    + '<input type="date" value="' + (sp.last || '') + '" min="' + _romeDate() + '" onchange="skiLastSet(this.value)" style="font:inherit;font-size:0.78rem;border:1px solid #c9d6e3;border-radius:6px;padding:1px 4px;"> · '
+    + '<a href="#" onclick="_warmClose();skiDaysOpen();return false;" style="color:#1a73e8;white-space:nowrap;">' + L('כל הימים', 'All the days') + '</a></span>');
+  _warmShow({ html: lines.map(function (x) { return /^<span style="display:block/.test(x) ? x : '<div>' + x + '</div>'; }).join(''), keep: true });
 }
 function _navCustomDest(ll) {
   if (!ll) return;
@@ -9820,6 +10017,7 @@ function _navPlain(html) { var t = document.createElement('div'); t.innerHTML = 
 function _navPaint() {
   _navFabs();
   _navReports();
+  try { _fogWatch(); } catch (e) {}
   var sum = document.getElementById('nav-sum'), card = document.getElementById('nav-step'), more = document.getElementById('nav-more');
   var mm = document.getElementById('mapModal');
   var d = GEO.dest;
@@ -9956,6 +10154,7 @@ function _navFabs() {
       ? '<button type="button" onclick="navOpts()" aria-label="' + L('הגדרות הניווט: רמה, סנובורד', 'Navigation settings: level, snowboard') + '" title="' + L('הגדרות: רמה, סקי או סנובורד', 'Settings: level, ski or snowboard') + '" style="font-size:1.25rem;">' + (_geoBoard() ? '🏂' : '⚙️') + '</button>' : '')
     + (GEO.dest && window.speechSynthesis
       ? '<button type="button" onclick="geoVoice(!VOICE.on)" aria-label="' + (VOICE.on ? L('השתק הדרכה קולית', 'Mute voice guidance') : L('הדרכה קולית', 'Voice guidance')) + '" aria-pressed="' + !!VOICE.on + '">' + (VOICE.on ? '🔊' : '🔇') + '</button>' : '')
+    + (me ? '<button type="button" onclick="skiNow()" aria-label="' + L('סיכום היום עד עכשיו', 'Today so far') + '" title="' + L('סיכום עד עכשיו, ומה הלאה', 'So far, and what next') + '" style="font-size:1.2rem;">📊</button>' : '')
     + (me ? '<button type="button" onclick="navCenter()" aria-label="' + L('למיקום שלי', 'To my position') + '" title="' + L('למיקום שלי', 'To my position') + '" style="color:#1a73e8;font-size:1.35rem;">◎</button>' : '');
   _navLayout();
 }
@@ -16953,6 +17152,9 @@ function sharePost(postId) {
   // the navigation's Friday greeting asks for today's lighting time in Cervinia
   window.candleToday = function () {
     try { var o = dayInfo(new Date(), 0); return o.isFriday ? o.candle : null; } catch (e) { return null; }
+  };
+  window.candleTomorrow = function () {
+    try { var o = dayInfo(new Date(Date.now() + 864e5), 0); return o.isFriday ? o.candle : null; } catch (e) { return null; }
   };
   window.renderShabbatTimes = function(locIdx) {
     var el = document.getElementById('shabbat-times-widget');
