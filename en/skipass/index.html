@@ -1765,7 +1765,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.44';
+  var v='v19.45';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -8016,17 +8016,32 @@ function loadMap(type) {
     var gen = _mapGen;
     _loadPdfJs(function() {
       if (gen !== _mapGen) return;   // the panel was closed before pdf.js arrived
-      var task = pdfjsLib.getDocument({ url: pdfUrl, cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/', cMapPacked: true });
+      // The whole file in one request (Yossi, 30.11: a map stuck at 99%).
+      // In pieces (range requests) the service worker's saved copy answers
+      // every piece with the whole file, and an older browser can hang on
+      // that; the maps are a few MB, and one request is also one saved copy.
+      var task = pdfjsLib.getDocument({ url: pdfUrl, cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/', cMapPacked: true,
+        disableRange: true, disableStream: true });
       _mapTask = task;
+      // If the map has not appeared in half a minute, say so and offer the
+      // file itself, which the browser's own viewer opens.
+      var slow = setTimeout(function () {
+        if (_mapTask !== task && _mapCurrentPdf) return;
+        var ph = document.getElementById('map-placeholder');
+        if (ph && ph.style.display !== 'none') ph.innerHTML = '<span style="font-size:1.6rem;">🐢</span><span>' + L('המפה איטית להיטען כאן. ', 'The map is slow to load here. ')
+          + '<a href="' + pdfUrl + '" target="_blank" rel="noopener" style="font-weight:bold;">' + L('פתח אותה כקובץ', 'Open it as a file') + '</a></span>';
+      }, 30000);
       // A map that takes a while should at least say how far it has got.
       task.onProgress = function (p) {
         var ph = document.getElementById('map-placeholder');
         if (!ph || !p || !p.total) return;
-        var pct = Math.min(99, Math.round(p.loaded / p.total * 100));
-        ph.innerHTML = '<span style="font-size:2rem;">⏳</span><span>' + L('טוען את המפה… ', 'Loading the map… ')
-          + pct + '%</span>';
+        var pct = Math.round(p.loaded / p.total * 100);
+        // all of it here: what is left is drawing it, not downloading
+        ph.innerHTML = '<span style="font-size:2rem;">⏳</span><span>' + (pct >= 100 ? L('מציג את המפה…', 'Drawing the map…')
+          : L('טוען את המפה… ', 'Loading the map… ') + pct + '%') + '</span>';
       };
       task.promise.then(function(pdf) {
+          clearTimeout(slow);
           if (_mapTask !== task) return;        // the reader moved on
           _mapTask = null;
           _mapCurrentPdf = pdf;
@@ -8034,6 +8049,7 @@ function loadMap(type) {
           _mapZoomLevel = 1;
           _renderPdfPage(1);
         }).catch(function(e) {
+          clearTimeout(slow);
           if (_mapTask !== task) return;        // cancelled on purpose, not a failure
           _mapTask = null;
           var ph = document.getElementById('map-placeholder');

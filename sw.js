@@ -132,6 +132,10 @@ function networkFirst(req, key, wait) {
 self.addEventListener('fetch', function (e) {
   const req = e.request;
   if (req.method !== 'GET') return;
+  // A request for a piece of a file (Range) goes to the network as it is:
+  // a saved copy is the whole file, and answering a piece with the whole
+  // can stall a PDF reader (a map stuck at 99%, 30.11).
+  if (req.headers.has('range')) return;
   let url = null;
   try { url = new URL(req.url); } catch (err) { return; }
   const same = url.origin === self.location.origin;
