@@ -540,6 +540,8 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
               box-shadow 0.15s, opacity 0.15s;
 }
 .peek-arrow svg { width: 17px; height: 17px; display: block; }
+/* the runs we draw ourselves sit in their own map pane: the page's svg { max-width } must not shrink it (Leaflet frees only its overlay pane) */
+.leaflet-container .leaflet-skiExtra-pane svg { max-width: none !important; max-height: none !important; }
 .peek-arrow.prev { inset-inline-end: 0; }
 .peek-arrow.next { inset-inline-start: 0; }
 .peek-arrow:hover:not(:disabled) {
@@ -1765,7 +1767,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.48';
+  var v='v19.49';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -5576,6 +5578,10 @@ In January Shabbat begins in the village after four in the afternoon, and it is 
               <input type="checkbox" id="map-geo-warm" onchange="geoWarm(this.checked)">
               <span data-en="💬 Personal messages">💬 הודעות אישיות</span>
             </label>
+            <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;" title="צללים שמראים את צורת ההר: רכסים, עמקים ומדרונות תלולים." data-en-title="Shading that shows the shape of the mountain: ridges, valleys and steep slopes.">
+              <input type="checkbox" id="map-geo-relief" onchange="geoRelief(this.checked)">
+              <span data-en="⛰️ Relief">⛰️ תבליט ההר</span>
+            </label>
             <button type="button" onclick="skiDaysOpen()" style="padding:3px 10px;border-radius:14px;border:1px solid #c9d6e3;background:#fff;cursor:pointer;font-family:inherit;font-size:0.78rem;color:#16314f;" data-en="📊 My ski days">📊 ימי הגלישה שלי</button>
             </div>
           </div>
@@ -8178,12 +8184,14 @@ function geoOpen() {
         attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'
       }).addTo(GEO.map);
       lf.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png', {
-        maxZoom: 18, referrerPolicy: 'strict-origin-when-cross-origin',
+        maxZoom: 18, referrerPolicy: 'strict-origin-when-cross-origin', zIndex: 3,
         attribution: '<a href="https://www.opensnowmap.org" target="_blank">OpenSnowMap</a> CC-BY-SA'
       }).addTo(GEO.map);
       GEO.map.attributionControl.setPrefix(false);
       _navMapEvents();
+      if (_geoReliefOn()) geoRelief(true);
     }
+    _skiExtraPaint();
     _navPoiLoad();
     try { fetchAlerts(true); } catch (e) {}
     setTimeout(function () { if (GEO.map) GEO.map.invalidateSize(); }, 60);
@@ -8859,6 +8867,8 @@ function _geoDestPaint0() {
   if (ec) ec.checked = _geoEco();
   var as = document.getElementById('map-geo-autostop');
   if (as) as.checked = _geoAutoStop();
+  var rl = document.getElementById('map-geo-relief');
+  if (rl) rl.checked = _geoReliefOn();
   if (x) x.style.display = d ? '' : 'none';
   // shown from the start, destination or not: level, snowboard and riding
   // down are chosen before "where to" (Yossi, 27.11); during navigation the
@@ -10489,6 +10499,7 @@ function _skiUse(g) {
   g.out = out;
   g.open = open;
   SKI.graph = g;
+  try { _skiExtraPaint(); } catch (e) {}
   return g;
 }
 
@@ -11186,6 +11197,86 @@ function geoOpts(open) {
   if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 // the closed line says what is chosen: the level, then a mark for each option on
+// ── relief: the shape of the mountain, shaded from the north-west ─────────
+// An option, off unless chosen (Yossi, 30.11: useful to some, not to all).
+// Heights: AWS Terrain Tiles (terrarium, open data), shaded in the browser.
+function _geoReliefOn() { try { return localStorage.getItem('navRelief') === '1'; } catch (e) { return false; } }
+function geoRelief(on) {
+  try { localStorage.setItem('navRelief', on ? '1' : ''); } catch (e) {}
+  var c = document.getElementById('map-geo-relief'); if (c) c.checked = !!on;
+  var lf = window.Leaflet;
+  if (!lf || !GEO.map) return;
+  if (on) { GEO.relief = GEO.relief || _hillLayer(lf); if (!GEO.map.hasLayer(GEO.relief)) GEO.relief.addTo(GEO.map); }
+  else if (GEO.relief && GEO.map.hasLayer(GEO.relief)) GEO.map.removeLayer(GEO.relief);
+}
+function _hillLayer(lf) {
+  var URL_T = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+  var AZ = 315 * Math.PI / 180, ZEN = 45 * Math.PI / 180, K = 0.6;
+  var Hill = lf.GridLayer.extend({
+    createTile: function (c, done) {
+      var cv = document.createElement('canvas'); cv.width = cv.height = 256;
+      var img = new Image(); img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        try {
+          var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0);
+          var d = cx.getImageData(0, 0, 256, 256).data, h = new Float32Array(65536);
+          for (var i = 0; i < 65536; i++) h[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768;
+          var lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (c.y + 0.5) / Math.pow(2, c.z))));
+          var px = 40075016.7 * Math.cos(lat) / Math.pow(2, c.z) / 256;
+          var out = cx.createImageData(256, 256), o = out.data;
+          for (var y = 0; y < 256; y++) for (var x = 0; x < 256; x++) {
+            var xl = x > 0 ? x - 1 : x, xr = x < 255 ? x + 1 : x, yu = y > 0 ? y - 1 : y, yd = y < 255 ? y + 1 : y;
+            var dx = (h[y * 256 + xr] - h[y * 256 + xl]) / ((xr - xl) * px);
+            var dy = (h[yd * 256 + x] - h[yu * 256 + x]) / ((yd - yu) * px);
+            var sl = Math.atan(Math.sqrt(dx * dx + dy * dy)), as = Math.atan2(dy, -dx);
+            var sh = Math.cos(ZEN) * Math.cos(sl) + Math.sin(ZEN) * Math.sin(sl) * Math.cos(AZ - as);
+            var j = (y * 256 + x) * 4;
+            o[j] = o[j + 1] = o[j + 2] = 20;
+            o[j + 3] = Math.max(0, Math.min(255, Math.round(255 * K * (1 - Math.max(0, sh)))));
+          }
+          cx.putImageData(out, 0, 0);
+        } catch (e) {}
+        done(null, cv);
+      };
+      img.onerror = function () { done(null, cv); };
+      img.src = lf.Util.template(URL_T, c);
+      return cv;
+    }
+  });
+  return new Hill({ maxNativeZoom: 15, maxZoom: 18, zIndex: 2,
+    attribution: '<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank">Terrain Tiles</a>' });
+}
+
+// ── the runs we drew ourselves ─────────────────────────────────────────────
+// The run lines on the map are OpenSnowMap's picture of OpenStreetMap. The
+// runs OSM does not have yet (27, 30, 7bis, the lower 29bis, 59's second
+// branch: data/ski-extra-*.json) and the red end of 24bis are drawn here, in
+// the same look, so on the map they are no different (Yossi, 30.11).
+var SKI_EXTRA_COL = { 1: '#2a5bd7', 2: '#e3262f', 3: '#111111' };
+function _skiExtraPaint() {
+  var lf = window.Leaflet, g = SKI.graph;
+  if (!lf || !GEO.map || !g || GEO.extraFor === g) return;
+  if (GEO.extra) GEO.map.removeLayer(GEO.extra);
+  if (!GEO.map.getPane('skiExtra')) { GEO.map.createPane('skiExtra').style.zIndex = 250; GEO.map.getPane('skiExtra').style.pointerEvents = 'none'; }
+  var grp = lf.layerGroup(), longest = {};
+  g.edges.forEach(function (e) {
+    var w = e[2] >= 0 ? g.ways[e[2]] : null;
+    if (!w || w.k !== 'p' || !(w.id < 0) || !e[5]) return;
+    var ll = _skiGeom(e), col = SKI_EXTRA_COL[w.d] || SKI_EXTRA_COL[2];
+    lf.polyline(ll, { pane: 'skiExtra', color: col, opacity: 0.32, weight: 9, interactive: false, lineCap: 'round' }).addTo(grp);
+    lf.polyline(ll, { pane: 'skiExtra', color: col, opacity: 0.95, weight: 1.6, interactive: false }).addTo(grp);
+    if (w.ref && (!longest[e[2]] || longest[e[2]].m < e[3])) longest[e[2]] = { m: e[3], at: ll[ll.length >> 1], ref: w.ref, col: col };
+  });
+  Object.keys(longest).forEach(function (k) {
+    var x = longest[k];
+    lf.marker(x.at, { pane: 'skiExtra', interactive: false, keyboard: false,
+      icon: lf.divIcon({ className: 'ski-extra-lbl', iconSize: null,
+        html: '<span style="color:' + x.col + ';font:600 11px/1 sans-serif;white-space:nowrap;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;">' + esc(x.ref) + '</span>' }) }).addTo(grp);
+  });
+  GEO.extra = grp.addTo(GEO.map);
+  GEO.extraFor = g;
+}
+
 function _geoOptsSum() {
   var el = document.getElementById('map-geo-opts-sum'), lv = document.getElementById('map-geo-level');
   if (!el) return;
