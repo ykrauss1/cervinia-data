@@ -1766,7 +1766,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.49';
+  var v='v19.50';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -8483,6 +8483,7 @@ function _geoFix(pos) {
   if (far) {
     // Away from the mountain the real position says nothing; the demo shows
     // what the navigation does (Yossi, 22.11: "just switch to the demo").
+    GEO.farLL = ll;
     if (!SIM.on) {
       geoStop();
       if (GEO.me) { GEO.map.removeLayer(GEO.me); GEO.map.removeLayer(GEO.acc); GEO.me = GEO.acc = null; }
@@ -8494,7 +8495,8 @@ function _geoFix(pos) {
   _dayLog(ll, c, acc);
   var alt = (c.altitude !== null && c.altitude !== undefined && !isNaN(c.altitude))
     ? ' · ' + L('גובה כ-', 'altitude about ') + (Math.round(c.altitude / 10) * 10).toLocaleString('en-US') + L(' מ\'', ' m') : '';
-  _geoMsg('🔵 <b>' + L('אתה כאן', 'You are here') + '</b> · ' + L('דיוק של כ-', 'accurate to about ') + acc + L(' מ\'', ' m') + alt
+  _geoMsg((LOCAL.on ? '📍 ' + L('בדיקה מקומית', 'Local test') + ' (<a href="#" onclick="location.reload();return false;">' + L('סיום', 'end') + '</a>) · ' : '')
+    + '🔵 <b>' + L('אתה כאן', 'You are here') + '</b> · ' + L('דיוק של כ-', 'accurate to about ') + acc + L(' מ\'', ' m') + alt
     + ' · <a href="#" onclick="GEO.map.setView(GEO.me.getLatLng(), Math.max(GEO.map.getZoom(),15));return false;">' + L('למרכז', 'Centre') + '</a>');
 }
 
@@ -8539,6 +8541,8 @@ var GEO_CATS = [
   ['p', '⛷️ מסלולים', '⛷️ Runs']
 ];
 function _geoDestList() {
+  // the local test knows only the streets: home, a point marked on the map
+  if (LOCAL.on) return { all: {}, groups: [] };
   var p = (window._texts && window._texts.pistes) || {};
   var groups = [], all = {};
   function add(cat, label, items) { if (items.length) groups.push({ cat: cat, label: label, items: items }); }
@@ -8690,7 +8694,7 @@ function geoPickSet(id) {
     var d = GEO.dests[id];
     GEO.viaPick = false;
     GEO.home.shop = { name: String(d.name).replace(/^\S+\s/, '').split(' · ')[0], ll: d.ll };
-    try { localStorage.setItem('geoHome', JSON.stringify(GEO.home)); } catch (e) {}
+    try { localStorage.setItem(_geoHomeKey(), JSON.stringify(GEO.home)); } catch (e) {}
     geoPickOpen(false); geoHomeVia(); return;
   }
   GEO.viaPick = false;
@@ -9045,9 +9049,9 @@ function _geoDestPaint0() {
     + '<ol style="margin:4px 0 2px;padding-inline-start:20px;">'
     + steps.map(function (st) { return '<li style="margin:2px 0;">' + _skiStepHtml(st) + '</li>'; }).join('')
     + '</ol><span style="color:#6b7c8f;font-size:0.72rem;">'
-    + liveNote
-    + L('המסלולים לפי מפת OpenStreetMap. ודא בשילוט ובמפה הרשמית.',
-        'Runs from the OpenStreetMap map. Check the signs and the official map.')
+    + (LOCAL.on ? L('📍 בדיקת ניווט מקומית: הרחובות לפי מפת OpenStreetMap.', '📍 Local navigation test: the streets from the OpenStreetMap map.')
+      : liveNote + L('המסלולים לפי מפת OpenStreetMap. ודא בשילוט ובמפה הרשמית.',
+        'Runs from the OpenStreetMap map. Check the signs and the official map.'))
     + '</span>';
 }
 
@@ -9307,7 +9311,7 @@ function _navMapEvents() {
     if (GEO.pickMap === 'shop' && _geoHome()) {
       GEO.pickMap = false; GEO.pickedAt = Date.now();
       GEO.home.shop = { name: GEO.shopDraft || L('חנות ההשכרה', 'The rental shop'), ll: [+ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6)] };
-      try { localStorage.setItem('geoHome', JSON.stringify(GEO.home)); } catch (e) {}
+      try { localStorage.setItem(_geoHomeKey(), JSON.stringify(GEO.home)); } catch (e) {}
       geoHomeVia(); return;
     }
     GEO.pickMap = false; GEO.pickedAt = Date.now();
@@ -9364,7 +9368,7 @@ function _navPlaceName(ll) {
 // Kept on this device only, like the position itself. It heads the
 // "where to" list, and arriving there closes the day with a few warm words.
 function _geoHome() {
-  if (GEO.home === undefined) { try { GEO.home = JSON.parse(localStorage.getItem('geoHome') || 'null'); } catch (e) { GEO.home = null; } }
+  if (GEO.home === undefined) { try { GEO.home = JSON.parse(localStorage.getItem(_geoHomeKey()) || 'null'); } catch (e) { GEO.home = null; } }
   return GEO.home && GEO.home.ll ? GEO.home : null;
 }
 function _geoHomeDest() {
@@ -9433,7 +9437,7 @@ function geoHomeSave(ll, name) {
   var nm = (name || _geoHomeName() || GEO.homeDraft || '').trim().slice(0, 60);
   GEO.homeDraft = '';
   GEO.home = { ll: [+(+ll[0]).toFixed(6), +(+ll[1]).toFixed(6)], name: nm || L('הבית', 'Home') };
-  try { localStorage.setItem('geoHome', JSON.stringify(GEO.home)); } catch (e) {}
+  try { localStorage.setItem(_geoHomeKey(), JSON.stringify(GEO.home)); } catch (e) {}
   _geoHomeDest();
   GEO.homeSetup = false;
   if (GEO.pickOpen) geoPickOpen(false);
@@ -9443,7 +9447,7 @@ function geoHomeClear() {
   uiConfirm(L('למחוק את הבית?', 'Remove your home?'), L('מחק', 'Remove'), true).then(function (ok) {
     if (!ok) return;
     GEO.home = null;
-    try { localStorage.removeItem('geoHome'); } catch (e) {}
+    try { localStorage.removeItem(_geoHomeKey()); } catch (e) {}
     _geoHomeDest();
     if (GEO.dest && GEO.dest.home) geoDest('');
     GEO.homeSetup = false; _geoPickPaint();
@@ -10169,7 +10173,7 @@ function _navStepHtml(s) {
     return (s.down ? L('ירידה ב', 'Ride down in the ') : L('עלה ב', 'Take the ')) + t + (s.name ? ' <bdi>' + esc(s.name) + '</bdi>' : '')
       + (ls === 'closed' ? ' · ⛔ ' + L('סגורה', 'closed') : '');
   }
-  if (s.kind === 'walk') return s.village ? L('הליכה בכפר', 'Walk through the village') : L('הליכה', 'Walk');
+  if (s.kind === 'walk') return s.village && !LOCAL.on ? L('הליכה בכפר', 'Walk through the village') : L('הליכה', 'Walk');
   var rs = s.way >= 0 ? skiRunState(SKI.graph.ways[s.way], s.way) : 'unknown';
   return L('מסלול', 'Run') + (s.ref ? ' ' + esc(s.ref) : '') + (s.name ? ' <bdi>' + esc(s.name) + '</bdi>' : '') + ' ' + SKI_DOT[s.d]
     + (rs === 'closed' ? ' · ⛔ ' + L('סגור', 'closed') : '');
@@ -11107,7 +11111,7 @@ function _skiStepHtml(s) {
     return '🚡 ' + (s.down ? L('ירידה ב', 'Ride down in the ') : L('עלה ב', 'Take the ')) + t
       + (s.name ? ' <b>' + escHtml(s.name) + '</b>' : '') + tag;
   }
-  if (s.kind === 'walk') return '🚶 ' + (s.village ? L('הליכה בכפר', 'Walk through the village') : L('הליכה', 'Walk')) + ' · ' + dist;
+  if (s.kind === 'walk') return '🚶 ' + (s.village && !LOCAL.on ? L('הליכה בכפר', 'Walk through the village') : L('הליכה', 'Walk')) + ' · ' + dist;
   var label = s.ref ? L('מסלול ', 'Run ') + escHtml(s.ref) : L('מסלול', 'Run');
   var rs = s.way >= 0 ? skiRunState(SKI.graph.ways[s.way], s.way) : 'unknown';
   var rtag = rs === 'closed' ? ' <span style="color:#c5221f;">· ⛔ ' + L('סגור כרגע', 'closed now') + '</span>'
@@ -31006,6 +31010,77 @@ function simOff() {          // the route left on purpose: about 150 m to one si
   if (!SIM.run) simPlay();
 }
 function simSpeed(v) { SIM.f = +v || 5; _simPaint(); }
+// ── local navigation test ─────────────────────────────────────────────────
+// Yossi, 30.11: to see the navigation itself work - the real position, the
+// line, the steps, the voice, the reroute, the arrival - where you are, at
+// home, with the very same tools as on the mountain. The streets around you
+// (about 2 km each way) come from OpenStreetMap on the spot and become the
+// router's graph; there are no runs or lifts, so every route is a walk along
+// the streets. Home and points marked on the map are the destinations; the
+// home kept here is not the one kept for the resort. A reload ends it.
+var LOCAL = { on: false };
+function _geoHomeKey() { return LOCAL.on ? 'geoHomeLocal' : 'geoHome'; }
+function localNavStart() {
+  var at = GEO.farLL;
+  if (!at) {
+    if (!navigator.geolocation) return;
+    _backToast(L('מאתר את המיקום שלך…', 'Finding your position…'));
+    navigator.geolocation.getCurrentPosition(function (p) { GEO.farLL = [p.coords.latitude, p.coords.longitude]; localNavStart(); },
+      function () { _backToast(L('לא הצלחתי לקבל מיקום. בדוק שהמיקום מאושר לאתר.', 'Could not get your position. Check the site may use location.')); },
+      { enableHighAccuracy: true, timeout: 30000, maximumAge: 60000 });
+    return;
+  }
+  _backToast(L('מוריד את הרחובות סביבך…', 'Fetching the streets around you…'));
+  // about 2.6 x 2.4 km: a whole town is several MB, too much for a phone
+  var bb = [at[0] - 0.012, at[1] - 0.016, at[0] + 0.012, at[1] + 0.016].map(function (x) { return x.toFixed(4); }).join(',');
+  var q = '[out:json][timeout:50];way["highway"~"^(footway|pedestrian|residential|living_street|service|unclassified|tertiary|secondary|primary|path|steps|track|cycleway)$"]'
+    + '["access"!~"^(private|no)$"]["foot"!="no"](' + bb + ');out geom;';
+  // the main Overpass server is often busy (502 on 30.11); then the next
+  var MIRRORS = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+                 'https://overpass.kumi.systems/api/interpreter'];
+  function ask(i) {
+    if (i >= MIRRORS.length) return Promise.reject(new Error('overpass'));
+    var ac = window.AbortController ? new AbortController() : null, tm = ac && setTimeout(function () { ac.abort(); }, 25000);
+    return fetch(MIRRORS[i], { method: 'POST', body: 'data=' + encodeURIComponent(q), signal: ac ? ac.signal : undefined,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
+      .then(function (r) { if (tm) clearTimeout(tm); if (!r.ok) throw new Error('overpass ' + r.status); return r.json(); })
+      .catch(function () { if (tm) clearTimeout(tm); return ask(i + 1); });
+  }
+  ask(0)
+    .then(function (osm) {
+      var ways = [];
+      (osm.elements || []).forEach(function (el) {
+        if (!el.geometry || el.geometry.length < 2) return;
+        var w = [], pa = 0, po = 0;
+        el.geometry.forEach(function (p) { var a = Math.round(p.lat * 1e5), o = Math.round(p.lon * 1e5); w.push(a - pa, o - po); pa = a; po = o; });
+        ways.push(w);
+      });
+      if (!ways.length) throw new Error('no streets');
+      var sp = SKI.graph ? SKI.graph.speed : { ski: 7, flat: 3, walk: 1, lift: {}, wait: {} };
+      var g = { v: 1, area: 'local', places: [], speed: sp, nodes: [], ways: [], edges: [] };
+      _skiStreets(g, { ways: ways });
+      simExit();
+      LOCAL.on = true; LOCAL.at = at;
+      GEO_HOME = at;
+      SKI.loading = null; SKI.key = '';
+      _skiUse(g);
+      NAV_POI.items = []; NAV_POI.loading = false;
+      GEO.home = undefined; GEO.dest = null; GEO.far = false; GEO.first = true;
+      try { var ds = document.getElementById('map-geo-dest'); if (ds) ds.value = ''; } catch (e) {}
+      try { _geoDestPaint(); } catch (e) {}
+      _geoDestFill();
+      GEO.map.setView(at, 16);
+      _localNote();
+      geoLocate();
+    })
+    .catch(function () { _backToast(L('לא הצלחתי להוריד את הרחובות סביבך. נסה שוב בעוד רגע.', 'Could not fetch the streets around you. Try again in a moment.')); });
+}
+function _localNote() {
+  _geoMsg('📍 <b>' + L('בדיקת ניווט מקומית', 'Local navigation test') + '</b> · '
+    + L('הניווט עובד ברחובות סביבך, עם אותם כלים כמו על ההר. לחיצה ארוכה על המפה ← "נווט לכאן", או קבע "בית" ונווט הביתה. ',
+        'The navigation runs on the streets around you, with the same tools as on the mountain. Long-press the map → "Go here", or set "home" and go home. ')
+    + '<a href="#" onclick="location.reload();return false;">' + L('סיום הבדיקה', 'End the test') + '</a>');
+}
 function simExit() {
   SIM.farNote = '';
   SIM.on = false; SIM.run = false; SIM.ll = null; SIM.sig = null; SIM.path = null;
@@ -31031,6 +31106,7 @@ function _simPaint(note) {
     + '<label>' + L('מהירות', 'Speed') + ' <select onchange="simSpeed(this.value)" style="font-family:inherit;font-size:0.76rem;">' + sp + '</select></label>'
     + '<button type="button" style="' + b + '" onclick="simOff()">↪ ' + L('צא מהמסלול', 'Leave the route') + '</button>'
     + '<button type="button" style="' + b + '" onclick="simExit()">✕ ' + L('סיום הדמיה', 'End simulation') + '</button>'
+    + '<button type="button" style="' + b + 'border-color:#1a73e8;color:#1a73e8;font-weight:700;" onclick="localNavStart()">📍 ' + L('בדיקת ניווט מקומית', 'Local navigation test') + '</button>'
     + '</div>' + (note ? '<div style="margin-top:3px;">' + note + '</div>' : '');
 }
 function _simStart() {
