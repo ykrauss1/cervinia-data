@@ -64,7 +64,7 @@ const STATIC = ['./index.html', './manifest.json', './icon-192.png',
 // the same file the network would send.
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/(flatpickr|@supabase\/supabase-js|@emailjs\/browser|leaflet)|cdnjs\.cloudflare\.com\/ajax\/libs\/(pdf\.js|cropperjs))\//;
 // The two live answers worth keeping for a day without signal.
-const TILE = /^https:\/\/(tile\.openstreetmap\.org|tiles\.opensnowmap\.org\/pistes)\/\d+\/\d+\/\d+\.png$/;
+const TILE = /^https:\/\/(tile\.openstreetmap\.org|tiles\.opensnowmap\.org\/pistes|s3\.amazonaws\.com\/elevation-tiles-prod\/terrarium)\/\d+\/\d+\/\d+\.png$/;
 const LIVE = /^https:\/\/(api\.open-meteo\.com\/v1\/forecast|[a-z0-9]+\.supabase\.co\/rest\/v1\/ski_status_history\?)/;
 
 self.addEventListener('install', function (e) {
