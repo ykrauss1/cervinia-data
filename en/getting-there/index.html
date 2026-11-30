@@ -1767,7 +1767,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.50';
+  var v='v19.51';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -31031,23 +31031,32 @@ function localNavStart() {
       { enableHighAccuracy: true, timeout: 30000, maximumAge: 60000 });
     return;
   }
-  _backToast(L('מוריד את הרחובות סביבך…', 'Fetching the streets around you…'));
-  // about 2.6 x 2.4 km: a whole town is several MB, too much for a phone
-  var bb = [at[0] - 0.012, at[1] - 0.016, at[0] + 0.012, at[1] + 0.016].map(function (x) { return x.toFixed(4); }).join(',');
+  // the streets of the last test, kept on the phone: the same place again
+  // starts at once (Overpass takes 10-30 s, and its main server is often busy)
+  var kept = null;
+  try { kept = JSON.parse(localStorage.getItem('localStreets') || 'null'); } catch (e) {}
+  if (kept && kept.at && Array.isArray(kept.ways) && _skiDist(kept.at, at) < 600) { _localGo(at, kept.ways); return; }
+  _backToast(L('מוריד את הרחובות סביבך… זה יכול לקחת עד חצי דקה.', 'Fetching the streets around you… this can take up to half a minute.'));
+  // about 2 x 1.7 km, bare geometry: a whole town is several MB
+  var bb = [at[0] - 0.009, at[1] - 0.011, at[0] + 0.009, at[1] + 0.011].map(function (x) { return x.toFixed(4); }).join(',');
   var q = '[out:json][timeout:50];way["highway"~"^(footway|pedestrian|residential|living_street|service|unclassified|tertiary|secondary|primary|path|steps|track|cycleway)$"]'
-    + '["access"!~"^(private|no)$"]["foot"!="no"](' + bb + ');out geom;';
-  // the main Overpass server is often busy (502 on 30.11); then the next
-  var MIRRORS = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-                 'https://overpass.kumi.systems/api/interpreter'];
-  function ask(i) {
-    if (i >= MIRRORS.length) return Promise.reject(new Error('overpass'));
-    var ac = window.AbortController ? new AbortController() : null, tm = ac && setTimeout(function () { ac.abort(); }, 25000);
-    return fetch(MIRRORS[i], { method: 'POST', body: 'data=' + encodeURIComponent(q), signal: ac ? ac.signal : undefined,
+    + '["access"!~"^(private|no)$"]["foot"!="no"](' + bb + ');out skel geom;';
+  // two Overpass servers at once, the first good answer wins (30.11: the
+  // main one answered 502, the next took 10 s - one after the other was
+  // too slow on a phone)
+  var MIRRORS = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'], got = false;
+  var slow = setTimeout(function () { _backToast(L('עדיין מוריד… שרתי המפה איטיים כרגע.', 'Still fetching… the map servers are slow right now.')); }, 15000);
+  var ask = function (u) {
+    var ac = window.AbortController ? new AbortController() : null, tm = ac && setTimeout(function () { ac.abort(); }, 70000);
+    return fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), signal: ac ? ac.signal : undefined,
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
-      .then(function (r) { if (tm) clearTimeout(tm); if (!r.ok) throw new Error('overpass ' + r.status); return r.json(); })
-      .catch(function () { if (tm) clearTimeout(tm); return ask(i + 1); });
-  }
-  ask(0)
+      .then(function (r) { if (tm) clearTimeout(tm); if (!r.ok) throw new Error('overpass ' + r.status); return r.json(); },
+            function (e) { if (tm) clearTimeout(tm); throw e; });
+  };
+  new Promise(function (ok, no) {
+    var left = MIRRORS.length;
+    MIRRORS.forEach(function (u) { ask(u).then(ok, function () { if (--left === 0) no(new Error('overpass')); }); });
+  })
     .then(function (osm) {
       var ways = [];
       (osm.elements || []).forEach(function (el) {
@@ -31056,25 +31065,34 @@ function localNavStart() {
         el.geometry.forEach(function (p) { var a = Math.round(p.lat * 1e5), o = Math.round(p.lon * 1e5); w.push(a - pa, o - po); pa = a; po = o; });
         ways.push(w);
       });
+      clearTimeout(slow);
       if (!ways.length) throw new Error('no streets');
-      var sp = SKI.graph ? SKI.graph.speed : { ski: 7, flat: 3, walk: 1, lift: {}, wait: {} };
-      var g = { v: 1, area: 'local', places: [], speed: sp, nodes: [], ways: [], edges: [] };
-      _skiStreets(g, { ways: ways });
-      simExit();
-      LOCAL.on = true; LOCAL.at = at;
-      GEO_HOME = at;
-      SKI.loading = null; SKI.key = '';
-      _skiUse(g);
-      NAV_POI.items = []; NAV_POI.loading = false;
-      GEO.home = undefined; GEO.dest = null; GEO.far = false; GEO.first = true;
-      try { var ds = document.getElementById('map-geo-dest'); if (ds) ds.value = ''; } catch (e) {}
-      try { _geoDestPaint(); } catch (e) {}
-      _geoDestFill();
-      GEO.map.setView(at, 16);
-      _localNote();
-      geoLocate();
+      try { localStorage.setItem('localStreets', JSON.stringify({ at: at, ways: ways })); } catch (e) {}
+      got = true;
+      _localGo(at, ways);
     })
-    .catch(function () { _backToast(L('לא הצלחתי להוריד את הרחובות סביבך. נסה שוב בעוד רגע.', 'Could not fetch the streets around you. Try again in a moment.')); });
+    .catch(function (e) {
+      clearTimeout(slow);
+      if (got) { _backToast(L('קיבלתי את הרחובות, אבל משהו נכשל בהפעלת הניווט: ', 'The streets came, but starting the navigation failed: ') + (e && e.message)); return; }
+      _backToast(L('לא הצלחתי להוריד את הרחובות סביבך: שרתי המפה לא ענו. נסה שוב בעוד כמה דקות.', 'Could not fetch the streets around you: the map servers did not answer. Try again in a few minutes.')); });
+}
+function _localGo(at, ways) {
+  var sp = SKI.graph ? SKI.graph.speed : { ski: 7, flat: 3, walk: 1, lift: {}, wait: {} };
+  var g = { v: 1, area: 'local', places: [], speed: sp, nodes: [], ways: [], edges: [] };
+  _skiStreets(g, { ways: ways });
+  simExit();
+  LOCAL.on = true; LOCAL.at = at;
+  GEO_HOME = at;
+  SKI.loading = null; SKI.key = '';
+  _skiUse(g);
+  NAV_POI.items = []; NAV_POI.loading = false;
+  GEO.home = undefined; GEO.dest = null; GEO.far = false; GEO.first = true;
+  try { var ds = document.getElementById('map-geo-dest'); if (ds) ds.value = ''; } catch (e) {}
+  try { _geoDestPaint(); } catch (e) {}
+  _geoDestFill();
+  GEO.map.setView(at, 16);
+  _localNote();
+  geoLocate();
 }
 function _localNote() {
   _geoMsg('📍 <b>' + L('בדיקת ניווט מקומית', 'Local navigation test') + '</b> · '
