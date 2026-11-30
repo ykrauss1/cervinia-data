@@ -58,11 +58,14 @@ def main():
     if not osm:
         sys.exit('no Overpass mirror answered: ' + last)
 
-    ways = []
+    ways, names = [], []
     for el in osm['elements']:
         g = el.get('geometry') or []
         if len(g) < 2:
             continue
+        # the street's name, for the walk told street by street and for the
+        # names on our map (30.11); '' when it has none
+        names.append((el.get('tags') or {}).get('name', ''))
         pts = [(round(p['lat'] * 1e5), round(p['lon'] * 1e5)) for p in g]
         flat, pa, po = [], 0, 0
         for a, o in pts:
@@ -74,6 +77,7 @@ def main():
         'fetched': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
         'license': 'Map data © OpenStreetMap contributors, ODbL.',
         'ways': ways,
+        'names': names,
     }
     with open(f'data/streets-{area}.json', 'w', encoding='utf-8') as f:
         json.dump(out, f, separators=(',', ':'))

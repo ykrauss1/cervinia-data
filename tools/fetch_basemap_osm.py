@@ -175,6 +175,21 @@ def main():
         'rock': post(q(f'way["natural"~"^(bare_rock|scree)$"]({B});relation["natural"~"^(bare_rock|scree)$"]({B});')),
         'buildings': post(q(''.join(f'way["building"]({b[0]},{b[1]},{b[2]},{b[3]});' for b in vb))),
     }
+    # the lift stations' buildings out on the mountain (30.11): the buildings
+    # within about 60 m of every lift end, from the router's raw data
+    ends = set()
+    try:
+        for el in json.load(open(f'data/ski-raw-{area}.json', encoding='utf-8'))['elements']:
+            g = el.get('geometry') or []
+            if el.get('type') == 'way' and (el.get('tags') or {}).get('aerialway') and len(g) > 1:
+                for p in (g[0], g[-1]):
+                    ends.add((round(p['lat'], 4), round(p['lon'], 4)))
+    except FileNotFoundError:
+        pass
+    d = 0.0007
+    raw['stations'] = post(q(''.join(f'way["building"]({a - d:.4f},{b - d * 1.4:.4f},{a + d:.4f},{b + d * 1.4:.4f});'
+                                     for a, b in sorted(ends)))) if ends else []
+    raw['stations'] = [el for el in raw['stations'] if center(el) and not in_v(*center(el))]
     pts, seen = [], set()
 
     def add(k, t, la, lo):
@@ -223,6 +238,7 @@ def main():
                   'forest': polys(raw['forest'], 6, 2500), 'rock': polys(raw['rock'], 8, 8000)},
         'lines': lines,
         'buildings': [p[0] for p in polys(raw['buildings'], 1.5, 12)],
+        'stations': [p[0] for p in polys(raw['stations'], 1.0, 4)],
     }
     with open(f'data/basemap-{area}.json', 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
