@@ -1764,7 +1764,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.46';
+  var v='v19.48';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -8984,6 +8984,11 @@ function _geoDestPaint0() {
             'There is no way there on the runs and lifts from here - it is a separate area. Go by car or bus.') + lineNote;
       return;
     }
+    // Say what does lead there, not only what does not (30.11: from the top
+    // of Cieloalto only the blacks 21 and 22 go down, and a chairlift is
+    // not ridden down - "tick ride down in cabins" would not help)
+    var why2 = GEO.level < 3 ? _skiNoRouteWhy(here, d.ll) : '';
+    if (why2) { info.innerHTML = '🎯 ' + name + ' · ' + crow + '<br>⚠️ ' + why2 + lineNote; return; }
     info.innerHTML = '🎯 ' + name + ' · ' + crow + '<br>⚠️ '
       + (GEO.level < 3 ? L('לא מצאתי מסלול בגלישה ברמה הזאת. אפשר לבחור רמה גבוהה יותר'
                              + (GEO.rideDown ? '.' : ', או לסמן "לרדת גם בקבינות".'),
@@ -10908,7 +10913,7 @@ function skiRoute(fromLL, toLL, level) {
   var r = _skiRoute1(fromLL, toLL, level, 150);
   // a long flat walk is the village streets, which the map does not draw -
   // fine; climbing more than 20 m with no path is the snow of a slope
-  if (!r) { r = _skiRoute1(fromLL, toLL, level, 400); if (r) r.offPath = (r.climbIn + r.climbOut) / SKI_CLIMB_S > 20; }
+  if (!r) { r = _skiRoute1(fromLL, toLL, level, 400); if (r) r.offPath = (r.climbIn + r.climbOut) / SKI_CLIMB_S > 20 || _skiOffDrop(r, fromLL, toLL) > 20; }
   // A place further than that from any run it can be reached by
   // (the test of 23.11: Gandegghütte, whose own short paths on the map
   // are marked freeride; toilets 500 m from the nearest run) got "no
@@ -10923,7 +10928,46 @@ function skiRoute(fromLL, toLL, level) {
   return r;
 }
 var SKI_OFF_F = 2.5, SKI_OFF_CLIMB = 2;
+// metres down on foot off the marked network, at either end. Going down a
+// slope with no run is no more a path than climbing it (30.11: from the
+// middle of black 62, 418 m across the snow to blue 5, unflagged).
+function _skiOffDrop(r, fromLL, toLL) {
+  var g = SKI.graph, a = _skiAltAt(g, fromLL), b = _skiAltAt(g, toLL);
+  var n0 = g.nodes[r.from][2], n1 = g.nodes[r.to][2], d = 0;
+  if (r.walkIn > 150 && a != null && n0 != null) d = Math.max(d, a - n0);
+  if (r.walkOut > 150 && b != null && n1 != null) d = Math.max(d, n1 - b);
+  return d;
+}
 // true when no level and no cabin down reaches the place from here
+// No route at the level chosen: what does lead there - a cabin down, the
+// reds, or only blacks (and which). '' when none of these is the answer.
+function _skiNoRouteWhy(fromLL, toLL) {
+  var keep = GEO.rideDown, out = '';
+  try {
+    if (!keep) {
+      GEO.rideDown = true;
+      var rc = skiRoute(fromLL, toLL, GEO.level);
+      GEO.rideDown = keep;
+      if (rc && !rc.offPath) return L('בגלישה ברמה הזאת אין לשם דרך, אבל אפשר לרדת חלק מהדרך בקבינה: סמן "לרדת גם בקבינות".',
+                                      'No way there on skis at this level, but you can ride part of the way down in a cabin: tick "Ride down in cabins too".');
+    }
+    if (GEO.level < 2) {
+      var r2 = skiRoute(fromLL, toLL, 2);
+      if (r2 && !r2.offPath) return L('אין לשם דרך במסלולים כחולים מכאן. יש דרך שעוברת במסלולים אדומים: בחר רמה "עד אדומים".',
+                                      'There is no way there on blue runs from here. There is one over red runs: choose the red level.');
+    }
+    var r3 = skiRoute(fromLL, toLL, 3), g = SKI.graph;
+    if (r3 && !r3.offPath) {
+      var refs = [];
+      r3.edges.forEach(function (i) { var e = g.edges[i], w = e[2] >= 0 ? g.ways[e[2]] : null;
+        if (w && w.k === 'p' && w.d === 3 && w.ref && refs.indexOf(w.ref) < 0 && refs.length < 3) refs.push(w.ref); });
+      var rs = refs.length ? ' (<bdi dir="ltr">' + esc(refs.join(', ')) + '</bdi>)' : '';
+      return L('מכאן אפשר להגיע לשם רק דרך מסלולים שחורים' + rs + '.',
+               'From here the only way there is over black runs' + rs + '.');
+    }
+  } catch (e) {} finally { GEO.rideDown = keep; }
+  return out;
+}
 function _skiCut(fromLL, toLL) {
   var keepR = GEO.rideDown, keepL = SKI.ignoreLive;
   GEO.rideDown = true; SKI.ignoreLive = true;
@@ -10936,10 +10980,19 @@ function _skiRoute1(fromLL, toLL, level, maxWalk, many) {
   var g = SKI.graph;
   if (!g) return null;
   var WALK_IN = maxWalk, WALK_OUT = maxWalk;
-  var starts = _skiNear(g, fromLL, WALK_IN, true).slice(0, many || 12);
-  if (!starts.length && maxWalk >= 400) starts = _skiNear(g, fromLL, 1500, true).slice(0, 3);
+  // A village street is joined on foot from close by only. From further, the
+  // straight line to it crosses the snow of a slope, and a street point has
+  // no height to show the drop: from the top of Cieloalto a blue skier was
+  // sent 268 m on foot down a black slope to a street (30.11). Beyond 150 m,
+  // the runs and lifts only - for a point on the mountain. A place in a
+  // village far from any run (toilets in Valtournenche) still walks to its
+  // streets.
+  var onMtFrom = _skiAltAt(g, fromLL) != null, onMtTo = _skiAltAt(g, toLL) != null;
+  var onFoot = function (mt) { return function (h) { return !mt || h[0] <= 150 || g.nodes[h[1]][2] != null; }; };
+  var starts = _skiNear(g, fromLL, WALK_IN, true).filter(onFoot(onMtFrom)).slice(0, many || 12);
+  if (!starts.length && maxWalk >= 400) starts = _skiNear(g, fromLL, 1500, true).filter(onFoot(onMtFrom)).slice(0, 3);
   var ends = {};
-  _skiNear(g, toLL, WALK_OUT, false).slice(0, many || 12).forEach(function (h) { ends[h[1]] = h[0]; });
+  _skiNear(g, toLL, WALK_OUT, false).filter(onFoot(onMtTo)).slice(0, many || 12).forEach(function (h) { ends[h[1]] = h[0]; });
   if (!starts.length || !Object.keys(ends).length) return null;
   var NW = g.ways.length + 1;
   var best = {}, prev = {}, heap = new _SkiHeap();
