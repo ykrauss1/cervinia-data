@@ -1766,7 +1766,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.55';
+  var v='v19.56';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -11384,6 +11384,10 @@ function _omBuild() {
   (d.lines.stream || []).forEach(function (l) { add('stream', [_omRing(l)]); });
   (d.lines.river || []).forEach(function (l) { add('river', [_omRing(l)]); });
   (d.buildings || []).forEach(function (r) { add('bld', [_omRing(r)]); });
+  // the lift stations' buildings, out on the mountain (Yossi, 30.11: at Plan
+  // Maison the lifts seemed to end in the open, apart - they enter one long
+  // station at its two ends)
+  (d.stations || []).forEach(function (r) { add('stn', [_omRing(r)]); });
   if (g) {
     var seen = {}, best = {};
     g.edges.forEach(function (e, ei) {
@@ -11485,6 +11489,7 @@ function _omDraw(map, ctx, b) {
   if (z >= 13) lines('stream', null, 'rgba(84,150,215,0.85)', 0.8 * k);
   lines('river', null, 'rgba(70,140,210,0.95)', 2.2 * k);
   if (z >= 15) { areas('bld', 'rgba(205,193,180,0.95)', 'rgba(150,138,124,0.9)', 0.5); }
+  if (z >= 13) { areas('stn', 'rgba(176,165,152,0.97)', 'rgba(96,86,74,0.95)', z >= 15 ? 1 : 0.7); }
   if (z >= 14) { lines('street', null, 'rgba(150,150,150,0.9)', 4 * k + 1); lines('street', null, '#ffffff', 4 * k - 0.6); }
   // runs: a soft band of the colour under a firm line (the OpenSnowMap look).
   // With the resort's live state: a closed run grey and dashed, one opening
