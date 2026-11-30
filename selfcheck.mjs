@@ -2789,6 +2789,46 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
   else ok();
 }
 
+// ── our map shows what is closed, and its huts, runs and lifts open cards ──
+// With the live feed in, a closed run or lift is drawn grey (30.11); a tap
+// on a hut, a run's number or a lift's mark opens its card.
+{
+  const T = 'our map greys what is closed, and its marks open cards';
+  const dir = path.dirname(PAGE);
+  const r = await page.evaluate(async ([graph, base]) => {
+    const realGraph = SKI.graph, realRow = window._liveRow, g = JSON.parse(JSON.stringify(graph));
+    try {
+      _skiUse(g); OURMAP.data = base; _omBuild();
+      const now = new Date().toISOString();
+      window._liveRow = { updated_at: now, lifts_detail: { at: now,
+        lifts: [['CERVINIA', 'Pancheron', 'F'], ['CERVINIA', 'Plan Maison', 'O'], ['CERVINIA', 'Plateau Rosa', 'O'], ['CERVINIA', 'Cime Bianche Laghi', 'O']],
+        pistes: [['CERVINIA PISTE', '29 Rocce Bianche', 'O', ''], ['CERVINIA PISTE', '26 Rocce Nere 1', 'O', ''], ['CERVINIA PISTE', '4 Plan Torrette', 'O', '']] } };
+      const st = {};
+      OURMAP.feats.forEach(f => { if (f.k === 'lift' && f.wi !== undefined) { const w = g.ways[f.wi]; if (w.name === 'Pancheron' || w.name === 'Plan Maison') st[w.name + ':' + w.lt] = _omState(f); } });
+      const run29 = OURMAP.feats.find(f => f.k === 'run' && g.ways[f.wi].ref === '29' && g.ways[f.wi].name === 'Rocce Bianche'), run30 = OURMAP.feats.find(f => f.k === 'run' && g.ways[f.wi].ref === '30');
+      // draw, so the marks are laid out and can be hit
+      const z = 15, s = Math.pow(2, z), cx = _omX(7.660) * s, cy = _omY(45.9445) * s, W = 800, H = 800;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const o = { x: cx - W / 2, y: cy - H / 2 };
+      _omDraw({ getZoom: () => z, getPixelOrigin: () => o }, c.getContext('2d'), { min: { x: 0, y: 0 }, max: { x: W, y: H } });
+      const kinds = {}; OURMAP.hits.forEach(h => { kinds[h.l.k] = (kinds[h.l.k] || 0) + 1; });
+      const ref = OURMAP.hits.find(h => h.l.k === 'ref' && h.l.t === '29');
+      const chair = OURMAP.hits.find(h => h.l.k === 'lifti' && h.l.lt === 'chair_lift');
+      const hut = { k: 'r', t: 'Rifugio Guide del Cervino', ll: [45.93389, 7.70811] };
+      return { st, s29: _omState(run29), s30: _omState(run30), kinds,
+        runCard: ref ? _omRunCard(ref.l) : '', liftCard: chair ? _omLiftCard(chair.l) : '', hutCard: _omHutCard(hut) };
+    } finally { window._liveRow = realRow; if (realGraph) _skiUse(realGraph); }
+  }, [JSON.parse(fs.readFileSync(path.join(dir, 'data', 'ski-graph-cervinia.json'), 'utf8')),
+      JSON.parse(fs.readFileSync(path.join(dir, 'data', 'basemap-cervinia.json'), 'utf8'))]);
+  if (r.st['Pancheron:chair_lift'] !== 'closed' || r.st['Plan Maison:chair_lift'] !== 'open') fail(T, 'lift states ' + JSON.stringify(r.st));
+  else if (r.s29 !== 'open' || r.s30 !== 'closed') fail(T, 'run states 29=' + r.s29 + ' 30=' + r.s30);
+  else if (!r.kinds.ref || !r.kinds.lifti) fail(T, 'nothing to tap: ' + JSON.stringify(r.kinds));
+  else if (!/Rocce Bianche|29/.test(r.runCard) || !/פתוח/.test(r.runCard)) fail(T, 'the run card: ' + r.runCard.slice(0, 120));
+  else if (!/lift-chair-128\.png/.test(r.liftCard) || !/נווט לתחנה התחתונה/.test(r.liftCard)) fail(T, 'the lift card: ' + r.liftCard.slice(0, 120));
+  else if (!/Rifugio Guide del Cervino/.test(r.hutCard) || !/Plateau/.test(r.hutCard)) fail(T, 'the hut card: ' + r.hutCard.slice(0, 120));
+  else ok();
+}
+
 // ── no walk down a slope to a village street ─────────────────────────────
 // From the top of the Cieloalto chair only the blacks 21 and 22 go down. A
 // blue skier was sent 268 m on foot across the slope to a street (30.11):
