@@ -68,31 +68,74 @@ def point_in_poly(pt, poly):
     return inside
 
 
+def _seg_dist(p, a, b):
+    """metres from p to the segment a-b (small distances, flat earth)"""
+    k = math.cos(math.radians(p[0]))
+    ax, ay = (a[1] - p[1]) * k * 111320, (a[0] - p[0]) * 110540
+    bx, by = (b[1] - p[1]) * k * 111320, (b[0] - p[0]) * 110540
+    dx, dy = bx - ax, by - ay
+    t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, -(ax * dx + ay * dy) / (dx * dx + dy * dy)))
+    return math.hypot(ax + t * dx, ay + t * dy)
+
+
 def add_missing_runs(area, raw):
-    """Runs on the official map that OpenStreetMap does not have yet, from
-    data/ski-extra-AREA.json. Each joins the network at OSM vertices. One is
-    left out as soon as OSM has a run with the same number near it - drawn
-    there properly, it wins."""
+    """What the official map has and OpenStreetMap does not, from
+    data/ski-extra-AREA.json:
+
+    "elements" - runs or stretches of a run that OSM lacks. Each joins the
+    network at OSM vertices. One is left out as soon as OSM has a run with
+    the same number along most of it - drawn there properly, it wins.
+
+    "overrides" - a tag of an OSM run that the official map gives otherwise:
+    {"way": OSM id, "from_vertex": [lat, lon] (optional), "set": {tag: value},
+     "why": "..."}. With from_vertex the way is cut there and only the part
+    after it changes (24bis turns red half way down). Skipped, and said so,
+    when the way is gone or OSM already has the value."""
     try:
         extra = json.load(open(f'data/ski-extra-{area}.json', encoding='utf-8'))
     except FileNotFoundError:
         return
-    have = defaultdict(list)       # run number -> its OSM vertices
+    lines = defaultdict(list)      # run number -> its OSM lines
     for el in raw['elements']:
         t = el.get('tags', {})
         ref = t.get('piste:ref') or t.get('ref')
-        if el['type'] == 'way' and ref and t.get('piste:type') == 'downhill':
-            have[ref.replace(' ', '').lower()] += [(p['lat'], p['lon']) for p in el.get('geometry') or ()]
-    for el in extra['elements']:
+        if el['type'] == 'way' and ref and t.get('piste:type') == 'downhill' and el.get('geometry'):
+            lines[ref.replace(' ', '').lower()].append([(p['lat'], p['lon']) for p in el['geometry']])
+    for el in extra.get('elements', ()):
         t = el['tags']
         g = [(p['lat'], p['lon']) for p in el['geometry']]
-        mid = g[len(g) // 2]
         ref = (t.get('piste:ref') or '').replace(' ', '').lower()
-        if any(dist(mid, q) < 120 for q in have.get(ref, ())):
+        inner = g[1:-1] or g
+        near = sum(1 for q in inner if any(_seg_dist(q, ln[i], ln[i + 1]) < 30
+                                           for ln in lines.get(ref, ()) for i in range(len(ln) - 1)))
+        if near >= 0.6 * len(inner):
             print(f"  extra run {t.get('piste:ref')}: OSM has it now - not added")
             continue
         raw['elements'].append(el)
         print(f"  extra run {t.get('piste:ref')}: added from the official map ({len(g)} points)")
+    byid = {el['id']: el for el in raw['elements'] if el['type'] == 'way'}
+    for ov in extra.get('overrides', ()):
+        el = byid.get(ov['way'])
+        if not el or not el.get('geometry'):
+            print(f"  override on way {ov['way']}: the way is gone - skipped"); continue
+        geo = el['geometry']
+        i = 0
+        if ov.get('from_vertex'):
+            fv = tuple(round(x, 7) for x in ov['from_vertex'])
+            hits = [j for j, p in enumerate(geo) if (round(p['lat'], 7), round(p['lon'], 7)) == fv]
+            if not hits or hits[0] in (0, len(geo) - 1):
+                print(f"  override on way {ov['way']}: vertex {list(fv)} not inside it - skipped"); continue
+            i = hits[0]
+        if all(el['tags'].get(k) == v for k, v in ov['set'].items()):
+            print(f"  override on way {ov['way']}: OSM has it already - skipped"); continue
+        if i:
+            part = {'type': 'way', 'id': -ov['way'], 'tags': dict(el['tags']), 'geometry': geo[i:]}
+            el['geometry'] = geo[:i + 1]
+            raw['elements'].append(part)
+        else:
+            part = el
+        part['tags'].update(ov['set'])
+        print(f"  override on way {ov['way']}: {ov['set']} from point {i} of {len(geo) - 1}")
 
 
 def main():

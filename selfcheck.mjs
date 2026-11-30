@@ -2795,6 +2795,9 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
   const missing = MAP.filter(r => !have[r]);
   if (missing.length) fail(T, 'not in the graph: ' + missing.join(', '));
   else if (have['29bis'].size < 2) fail(T, '29bis is only its upper half');
+  // 24bis turns red where it splits; 59 splits at its foot, one branch to 9bis
+  else if (![...have['24bis']].some(i => g.ways[i].d === 2)) fail(T, '24bis is black all the way');
+  else if (have['59'].size < 3) fail(T, '59 has no second branch at its foot');
   else ok();
 }
 
