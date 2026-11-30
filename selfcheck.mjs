@@ -2753,6 +2753,28 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
   if (r.onStreet < 4 || r.off > 40) fail(T, `the route took ${r.onStreet} street pieces and walked ${r.off} m straight`); else ok();
 }
 
+// ── no walk down a slope to a village street ─────────────────────────────
+// From the top of the Cieloalto chair only the blacks 21 and 22 go down. A
+// blue skier was sent 268 m on foot across the slope to a street (30.11):
+// he must hear that only blacks lead down, not get a walk.
+{
+  const r = await page.evaluate(async (graph) => {
+    const realGraph = SKI.graph, g = JSON.parse(JSON.stringify(graph));
+    try {
+      _skiUse(g); SKI.prof = 'fast'; const keep = GEO.rideDown; GEO.rideDown = false;
+      const top = [45.92223, 7.6415], breuil = [45.93428, 7.63366];
+      const r1 = skiRoute(top, breuil, 1), r3 = skiRoute(top, breuil, 3);
+      const why = _skiNoRouteWhy(top, breuil); GEO.rideDown = keep;
+      return { blue: !!r1, black: !!(r3 && !r3.offPath), why };
+    } finally { if (realGraph) _skiUse(realGraph); }
+  }, JSON.parse(fs.readFileSync(path.join(path.dirname(PAGE), 'data', 'ski-graph-cervinia.json'), 'utf8')));
+  const T = 'from the top of Cieloalto a blue skier is told only blacks go down';
+  if (r.blue) fail(T, 'a blue route was found');
+  else if (!r.black) fail(T, 'no black route either');
+  else if (!/21|22/.test(r.why)) fail(T, 'the message: ' + r.why);
+  else ok();
+}
+
 // ── every numbered run on the official Cervinia map is in the router ─────
 // Checked run by run against the 2026/27 map (30.11). 27, 30, 7bis and the
 // lower half of 29bis are not in OpenStreetMap; they come from
