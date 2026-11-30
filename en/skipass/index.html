@@ -1765,7 +1765,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.42';
+  var v='v19.43';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -23097,6 +23097,9 @@ function _groupsHtml(tr, opt) {
     if (g.lead) h += '<div style="font-size:0.8rem;color:#555;line-height:1.8;margin-bottom:9px;">'
                    + _fixNums(_aEsc(g.lead)) + '</div>';
 
+    // a week's lodging, town against town, with the reader's own choices
+    if (g.stay_prices) h += _stayPricesHtml(g);
+
     // One or more small tables - distances, fares, a timetable in each
     // direction. A group written the old way, with cols/rows at its top
     // level, is read as a single unnamed table.
@@ -23150,6 +23153,94 @@ function _groupsHtml(tr, opt) {
 
   if (tr.footer) h += '<div style="font-size:0.74rem;color:#888;line-height:1.75;margin-top:4px;">'
                     + _fixNums(_aEsc(tr.footer)) + '</div>';
+  return h;
+}
+
+// What a week's lodging costs in Cervinia and in the towns down the valley
+// (Yossi, 30.11): sampled by hand on Booking for three fixed weeks, a couple
+// and a family of four, and by kind of place - all, hotels, apartments, with
+// a kitchen. The reader picks who is travelling and what kind of place, and
+// may add the six-day ski pass. The numbers sit in texts.json
+// (lodging_guide, group "prices") as key -> [places found, cheapest, the
+// price a quarter of the places are under]; a re-sample changes the data and
+// not this code. With fewer than eight places the cheapest is shown: in a
+// handful of places the second cheapest can cost twice the first.
+var _spData = {};
+function _stayPricesHtml(g) {
+  var sp = g.stay_prices, lb = sp.labels || {};
+  _spData[g.id] = sp;
+  var row = function (name, q, opts) {
+    var r = '<div style="font-size:0.76rem;color:#556;margin:0 0 4px;">' + _aEsc(q) + '</div>'
+          + '<div data-row="' + name + '" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px;">';
+    opts.forEach(function (o, i) {
+      var on = i === 0;
+      r += '<button type="button" class="sp-opt" data-k="' + _aEsc(o[0]) + '" aria-pressed="' + on + '" '
+         + 'onclick="_spPick(this)" style="' + _spChipStyle(on) + '">' + _aEsc(o[1]) + '</button>';
+    });
+    return r + '</div>';
+  };
+  return '<div class="sp-pick" data-gid="' + _aEsc(g.id) + '" style="border:1px solid #dbe4f0;border-radius:9px;'
+       + 'background:#fff;padding:10px 11px;margin:2px 0 10px;">'
+       + row('party', lb.party_q, sp.party) + row('kind', lb.kind_q, sp.kinds) + row('pass', lb.pass_q, sp.pass_opts)
+       + '<div class="sp-out" aria-live="polite">' + _spTable(sp, { party: sp.party[0][0], kind: sp.kinds[0][0], pass: sp.pass_opts[0][0] }) + '</div>'
+       + '</div>';
+}
+function _spChipStyle(on) {
+  return 'padding:5px 10px;border-radius:16px;border:1.5px solid ' + (on ? '#1a73e8' : '#c9d6e8') + ';background:'
+       + (on ? '#1a73e8' : '#f5f8fc') + ';color:' + (on ? '#fff' : '#234') + ';font-size:0.76rem;cursor:pointer;font-family:inherit;';
+}
+function _spPick(btn) {
+  var rowEl = btn.parentNode, box = btn.closest('.sp-pick');
+  Array.prototype.forEach.call(rowEl.querySelectorAll('.sp-opt'), function (b) {
+    var on = b === btn;
+    b.setAttribute('aria-pressed', on);
+    b.style.cssText = _spChipStyle(on);
+  });
+  var s = {};
+  Array.prototype.forEach.call(box.querySelectorAll('[data-row]'), function (r) {
+    var b = r.querySelector('.sp-opt[aria-pressed="true"]');
+    s[r.getAttribute('data-row')] = b ? b.getAttribute('data-k') : '';
+  });
+  box.querySelector('.sp-out').innerHTML = _spTable(_spData[box.getAttribute('data-gid')], s);
+}
+function _spEuro(n) {
+  return '<span dir="ltr" style="white-space:nowrap;">€' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '</span>';
+}
+function _spTable(sp, s) {
+  var lb = sp.labels || {}, withPass = s.pass === 'pass';
+  var h = '<div style="overflow-x:auto;max-width:100%;"><table style="width:100%;border-collapse:separate;border-spacing:0;'
+        + 'border:1px solid #dbe4f0;border-radius:9px;overflow:hidden;font-size:0.79rem;margin-bottom:6px;">'
+        + '<thead><tr style="background:#eaf1fb;color:#1a3a6c;font-size:0.75rem;"><th style="text-align:start;padding:7px 6px;">' + _aEsc(lb.town) + '</th>';
+  sp.weeks.forEach(function (w) {
+    h += '<th style="text-align:center;padding:7px 4px;"><span dir="ltr" style="white-space:nowrap;">' + _aEsc(w.label) + '</span></th>';
+  });
+  h += '</tr></thead><tbody>';
+  sp.towns.forEach(function (t, ti) {
+    h += '<tr' + (ti % 2 ? ' style="background:#f8fafd;"' : '') + '><td style="padding:7px 6px;font-weight:bold;color:#333;border-bottom:1px solid #f0f3f7;">'
+       + _aEsc(t.name) + '</td>';
+    sp.weeks.forEach(function (w) {
+      var d = sp.data[[t.id, w.id, s.party, s.kind].join('.')] || [0];
+      var cell;
+      if (!d[0]) {
+        cell = '<span style="color:#999;">' + _aEsc(lb.none) + '</span>';
+      } else {
+        var add = 0;
+        if (withPass) {
+          var p = sp.pass[t.id]; p = Array.isArray(p) ? p : p[w.id];
+          add = 2 * p[0] + (s.party === 'fam' ? p[1] : 0);
+        }
+        var few = d[0] < 8;
+        cell = '<div style="font-weight:bold;color:#1a4b8c;">' + _spEuro((few ? d[1] : d[2]) + add) + '</div>'
+             + '<div style="font-size:0.68rem;color:#889;line-height:1.5;">' + d[0] + ' ' + _aEsc(lb.places)
+             + (few ? '' : '<br>' + _aEsc(lb.from) + _spEuro(d[1] + add)) + '</div>';
+      }
+      h += '<td style="padding:7px 4px;text-align:center;border-bottom:1px solid #f0f3f7;">' + cell + '</td>';
+    });
+    h += '</tr>';
+  });
+  h += '</tbody></table></div>'
+     + '<div style="font-size:0.72rem;color:#778;line-height:1.7;margin-bottom:4px;">'
+     + _aEsc(withPass ? (s.party === 'fam' ? lb.foot_pass_fam : lb.foot_pass_cpl) : lb.foot) + '</div>';
   return h;
 }
 
