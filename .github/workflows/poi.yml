@@ -49,6 +49,14 @@ jobs:
           AREA: ${{ inputs.area }}
         run: python3 tools/fetch_streets_osm.py "$AREA"
 
+      # the landscape of our own map (peaks, glaciers, lakes, forest, houses),
+      # drawn when the map's picture cannot load
+      - name: Download the background of our own map
+        continue-on-error: true
+        env:
+          AREA: ${{ inputs.area }}
+        run: python3 tools/fetch_basemap_osm.py "$AREA"
+
       - name: Commit them
         env:
           AREA: ${{ inputs.area }}
@@ -56,7 +64,7 @@ jobs:
           set -e
           git config user.name  "cervinia-bot"
           git config user.email "cervinia-bot@users.noreply.github.com"
-          for f in "data/poi-$AREA.json" "data/streets-$AREA.json"; do [ -f "$f" ] && git add "$f"; done
+          for f in "data/poi-$AREA.json" "data/streets-$AREA.json" "data/basemap-$AREA.json"; do [ -f "$f" ] && git add "$f"; done
           if git diff --cached --quiet; then
             echo "unchanged — nothing to commit"; exit 0
           fi

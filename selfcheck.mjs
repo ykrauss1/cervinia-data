@@ -2753,6 +2753,42 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
   if (r.onStreet < 4 || r.off > 40) fail(T, `the route took ${r.onStreet} street pieces and walked ${r.off} m straight`); else ok();
 }
 
+// ── our own map draws the runs and the lifts with no tiles at all ─────────
+// With no signal the map's pictures do not load; the navigation draws its own
+// map from the graph and data/basemap-*.json (30.11). Drawn here onto a bare
+// canvas around Breuil and Plan Maison: red, blue and black runs, black lifts
+// and the glaciers must all be there.
+{
+  const T = 'our own map draws runs, lifts and the landscape with no tiles';
+  const dir = path.dirname(PAGE);
+  const r = await page.evaluate(async ([graph, base]) => {
+    const realGraph = SKI.graph, g = JSON.parse(JSON.stringify(graph));
+    try {
+      _skiUse(g); OURMAP.data = base; _omBuild();
+      const z = 13, s = Math.pow(2, z), cx = _omX(7.66) * s, cy = _omY(45.935) * s, W = 700, H = 700;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#f3f6f9'; ctx.fillRect(0, 0, W, H);
+      const o = { x: cx - W / 2, y: cy - H / 2 };
+      const map = { getZoom: () => z, getPixelOrigin: () => o };
+      _omDraw(map, ctx, { min: { x: 0, y: 0 }, max: { x: W, y: H } });
+      const d = ctx.getImageData(0, 0, W, H).data, n = { red: 0, blue: 0, black: 0, glacier: 0 };
+      for (let i = 0; i < d.length; i += 4) {
+        const R = d[i], G = d[i + 1], B = d[i + 2];
+        if (R > 200 && G < 70 && B < 80) n.red++;
+        else if (R < 70 && G < 110 && B > 190) n.blue++;
+        else if (R < 40 && G < 40 && B < 40) n.black++;
+        else if (R > 200 && G > 225 && B > 240 && !(R > 240 && G > 244)) n.glacier++;
+      }
+      return { n, feats: OURMAP.feats.length, labels: OURMAP.labels.length };
+    } finally { if (realGraph) _skiUse(realGraph); }
+  }, [JSON.parse(fs.readFileSync(path.join(dir, 'data', 'ski-graph-cervinia.json'), 'utf8')),
+      JSON.parse(fs.readFileSync(path.join(dir, 'data', 'basemap-cervinia.json'), 'utf8'))]);
+  const miss = Object.keys(r.n).filter(k => r.n[k] < 200);
+  if (miss.length) fail(T, 'too little of: ' + miss.join(', ') + ' ' + JSON.stringify(r.n));
+  else if (r.labels < 300) fail(T, 'only ' + r.labels + ' labels');
+  else ok();
+}
+
 // ── no walk down a slope to a village street ─────────────────────────────
 // From the top of the Cieloalto chair only the blacks 21 and 22 go down. A
 // blue skier was sent 268 m on foot across the slope to a street (30.11):

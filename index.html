@@ -1719,7 +1719,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.51';
+  var v='v19.52';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -5530,6 +5530,15 @@ In January Shabbat begins in the village after four in the afternoon, and it is 
               <input type="checkbox" id="map-geo-warm" onchange="geoWarm(this.checked)">
               <span data-en="💬 Personal messages">💬 הודעות אישיות</span>
             </label>
+            <label style="display:inline-flex;align-items:center;gap:4px;" title="המפה של צ'רוויניה לייב נשמרת בטלפון ועובדת גם בלי קליטה." data-en-title="The CerviniaLive map is kept on the phone and works with no signal.">
+              <span data-en="🗺️ Map:">🗺️ המפה:</span>
+              <select id="map-geo-base" onchange="geoMapMode(this.value)"
+                style="padding:4px 6px;border-radius:7px;border:1px solid #c9d6e3;background:#fff;font-family:inherit;font-size:0.78rem;color:#16314f;">
+                <option value="auto" data-en="Automatic">אוטומטית</option>
+                <option value="osm" data-en="Regular">רגילה</option>
+                <option value="ours" data-en="Ours (no signal needed)">שלנו (בלי קליטה)</option>
+              </select>
+            </label>
             <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;" title="צללים שמראים את צורת ההר: רכסים, עמקים ומדרונות תלולים." data-en-title="Shading that shows the shape of the mountain: ridges, valleys and steep slopes.">
               <input type="checkbox" id="map-geo-relief" onchange="geoRelief(this.checked)">
               <span data-en="⛰️ Relief">⛰️ תבליט ההר</span>
@@ -5542,6 +5551,8 @@ In January Shabbat begins in the village after four in the afternoon, and it is 
           <div id="map-geo-sim" style="display:none;margin-top:6px;padding:6px 8px;border:1px dashed #b06000;border-radius:9px;background:#fff8ef;line-height:1.6;"></div>
         </div>
         <div id="map-geo" dir="ltr" style="flex:1;min-height:0;"></div>
+        <!-- automatic map: shown while our own map stands in for the regular one -->
+        <div id="map-geo-offline" role="status" style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:24px;z-index:1100;max-width:62%;text-align:center;padding:4px 9px;border-radius:12px;background:rgba(255,255,255,0.94);border:1px solid #c9d6e3;box-shadow:0 1px 4px rgba(0,0,0,0.15);font-size:0.74rem;color:#16314f;pointer-events:none;" data-en="📡 No signal: showing the CerviniaLive map">📡 אין קליטה: מוצגת המפה של צ'רוויניה לייב</div>
         <!-- full screen only: what to do now, the round buttons, and the sheet
              for reports, help and a run's card -->
         <div id="nav-step" role="status" aria-live="polite" style="display:none;position:absolute;top:8px;left:8px;right:8px;z-index:1200;
@@ -8131,17 +8142,22 @@ function geoOpen() {
     if (wrap) wrap.style.display = 'flex';
     if (!GEO.map) {
       GEO.map = lf.map('map-geo', { zoomControl: true, attributionControl: true }).setView(GEO_HOME, 14);
-      lf.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18, referrerPolicy: 'strict-origin-when-cross-origin',
-        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'
-      }).addTo(GEO.map);
-      lf.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png', {
-        maxZoom: 18, referrerPolicy: 'strict-origin-when-cross-origin', zIndex: 3,
-        attribution: '<a href="https://www.opensnowmap.org" target="_blank">OpenSnowMap</a> CC-BY-SA'
-      }).addTo(GEO.map);
+      GEO.base = [
+        lf.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 18, referrerPolicy: 'strict-origin-when-cross-origin',
+          attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'
+        }).addTo(GEO.map),
+        lf.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png', {
+          maxZoom: 18, referrerPolicy: 'strict-origin-when-cross-origin', zIndex: 3,
+          attribution: '<a href="https://www.opensnowmap.org" target="_blank">OpenSnowMap</a> CC-BY-SA'
+        }).addTo(GEO.map)];
       GEO.map.attributionControl.setPrefix(false);
       _navMapEvents();
       if (_geoReliefOn()) geoRelief(true);
+      _omWatch();
+      _omApply();
+      // the background of our map and the relief, kept for a day with no signal
+      setTimeout(function () { _omLoad(); _omKeepRelief(); }, 4000);
     }
     _skiExtraPaint();
     _navPoiLoad();
@@ -8825,6 +8841,8 @@ function _geoDestPaint0() {
   if (as) as.checked = _geoAutoStop();
   var rl = document.getElementById('map-geo-relief');
   if (rl) rl.checked = _geoReliefOn();
+  var bm = document.getElementById('map-geo-base');
+  if (bm) bm.value = _omMode();
   if (x) x.style.display = d ? '' : 'none';
   // shown from the start, destination or not: level, snowboard and riding
   // down are chosen before "where to" (Yossi, 27.11); during navigation the
@@ -11162,10 +11180,10 @@ function geoRelief(on) {
   var c = document.getElementById('map-geo-relief'); if (c) c.checked = !!on;
   var lf = window.Leaflet;
   if (!lf || !GEO.map) return;
-  if (on) { GEO.relief = GEO.relief || _hillLayer(lf); if (!GEO.map.hasLayer(GEO.relief)) GEO.relief.addTo(GEO.map); }
+  if (on) { GEO.relief = GEO.relief || _hillLayer(lf); if (!_omWantOurs() && !GEO.map.hasLayer(GEO.relief)) GEO.relief.addTo(GEO.map); }
   else if (GEO.relief && GEO.map.hasLayer(GEO.relief)) GEO.map.removeLayer(GEO.relief);
 }
-function _hillLayer(lf) {
+function _hillLayer(lf, nativeZ) {
   var URL_T = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
   var AZ = 315 * Math.PI / 180, ZEN = 45 * Math.PI / 180, K = 0.6;
   var Hill = lf.GridLayer.extend({
@@ -11199,8 +11217,291 @@ function _hillLayer(lf) {
       return cv;
     }
   });
-  return new Hill({ maxNativeZoom: 15, maxZoom: 18, zIndex: 2,
+  return new Hill({ maxNativeZoom: nativeZ || 15, maxZoom: 18, zIndex: 2,
     attribution: '<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank">Terrain Tiles</a>' });
+}
+
+// ── our own map ───────────────────────────────────────────────────────────
+// Yossi, 30.11: the map's picture (OpenStreetMap and OpenSnowMap tiles) needs
+// signal; their rules forbid saving whole areas ahead. So the navigation
+// draws its own map from what the site already keeps on the phone: the
+// router's graph (every run by colour, every lift, the village streets), the
+// landscape in data/basemap-*.json (glaciers, lakes, forest, rock, streams,
+// houses, peaks with their heights, villages, huts) and the relief. Three
+// choices: automatic (the regular map while it loads, ours when it does not),
+// the regular one, or ours.
+var OURMAP = { data: null, loading: null, feats: null, labels: null, layer: null, hill: null, mode: null,
+  errs: 0, oks: 0, auto: false, ready: false };
+var OM_RUN = { 1: '#2a5bd7', 2: '#e3262f', 3: '#1b1b1b', 4: '#f08a00' };
+function _omMode() {
+  if (OURMAP.mode === null) { try { OURMAP.mode = localStorage.getItem('navMap') || 'auto'; } catch (e) { OURMAP.mode = 'auto'; } }
+  return OURMAP.mode;
+}
+function geoMapMode(m) {
+  OURMAP.mode = m;
+  try { localStorage.setItem('navMap', m === 'auto' ? '' : m); } catch (e) {}
+  var s = document.getElementById('map-geo-base'); if (s && s.value !== m) s.value = m;
+  _omApply();
+}
+// Web Mercator at zoom 0, as Leaflet's project() with 256-pixel tiles
+function _omX(lo) { return 256 * (lo + 180) / 360; }
+function _omY(la) { var s = Math.sin(la * Math.PI / 180); return 256 * (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)); }
+function _omRing(enc) {
+  var out = new Float64Array(enc.length), la = 0, lo = 0;
+  for (var i = 0; i + 1 < enc.length; i += 2) { la += enc[i]; lo += enc[i + 1]; out[i] = _omX(lo / 1e5); out[i + 1] = _omY(la / 1e5); }
+  return out;
+}
+function _omBox(rings) {
+  var b = [Infinity, Infinity, -Infinity, -Infinity];
+  rings.forEach(function (r) { for (var i = 0; i < r.length; i += 2) {
+    if (r[i] < b[0]) b[0] = r[i]; if (r[i] > b[2]) b[2] = r[i];
+    if (r[i + 1] < b[1]) b[1] = r[i + 1]; if (r[i + 1] > b[3]) b[3] = r[i + 1]; } });
+  return b;
+}
+function _omLL(ll) { var a = new Float64Array(ll.length * 2); ll.forEach(function (p, i) { a[2 * i] = _omX(p[1]); a[2 * i + 1] = _omY(p[0]); }); return a; }
+// everything drawn, in order, worked out once
+function _omBuild() {
+  var g = SKI.graph, d = OURMAP.data || { areas: {}, lines: {}, buildings: [], points: [] }, F = [], L2 = [];
+  function add(kind, rings, extra) { var f = { k: kind, r: rings, b: _omBox(rings) }; if (extra) for (var x in extra) f[x] = extra[x]; F.push(f); return f; }
+  ['rock', 'forest', 'glacier', 'water'].forEach(function (k) { (d.areas[k] || []).forEach(function (p) { add(k, p.map(_omRing)); }); });
+  (d.lines.stream || []).forEach(function (l) { add('stream', [_omRing(l)]); });
+  (d.lines.river || []).forEach(function (l) { add('river', [_omRing(l)]); });
+  (d.buildings || []).forEach(function (r) { add('bld', [_omRing(r)]); });
+  if (g) {
+    var seen = {}, best = {};
+    g.edges.forEach(function (e, ei) {
+      if (!e[5]) return;
+      var w = e[2] >= 0 ? g.ways[e[2]] : null;
+      if (e[6]) { var key = Math.min(e[0], e[1]) + ',' + Math.max(e[0], e[1]); if (seen[key]) return; seen[key] = 1; add('street', [_omLL(_skiGeom(e))]); return; }
+      if (!w) return;
+      if (w.k === 'p') {
+        var f = add('run', [_omLL(_skiGeom(e))], { d: w.d || 2 });
+        if (w.ref) { var bk = e[2]; if (!best[bk] || best[bk].m < e[3]) best[bk] = { m: e[3], f: f, ref: w.ref, d: w.d || 2 }; }
+      } else if (e[4] === 'u' || e[4] === 'r') {
+        var ln = w.ln !== undefined ? 'l' + w.ln : e[2], k2 = ln + ':' + Math.min(e[0], e[1]) + ',' + Math.max(e[0], e[1]);
+        if (seen[k2]) return; seen[k2] = 1;
+        var lf2 = add('lift', [_omLL(_skiGeom(e))], { lt: w.lt });
+        if (w.name && w.lt !== 'rack' && w.lt !== 'magic_carpet' && (!best['L' + e[2]] || best['L' + e[2]].m < e[3])) best['L' + e[2]] = { m: e[3], f: lf2, name: w.name };
+      }
+    });
+    Object.keys(best).forEach(function (k) {
+      var x = best[k], r = x.f.r[0], n = r.length / 2, i = (n >> 1) * 2;
+      if (x.ref) L2.push({ k: 'ref', t: x.ref, x: r[i], y: r[i + 1], d: x.d, pr: 3, z: 14 });
+      else L2.push({ k: 'lift', t: x.name, x: r[i], y: r[i + 1], pr: 5, z: 15 });
+    });
+  }
+  // the named places
+  var PR = { v: 0, p: 1, hut: 2, s: 4, r: 4, h: 6, st: 7 };
+  (d.points || []).forEach(function (p) {
+    var z = p[0] === 'v' ? 11 : p[0] === 'p' ? (p[2] >= 4000 ? 11 : p[2] >= 3300 ? 12 : 13) : p[0] === 'hut' || p[0] === 'r' ? 14 : p[0] === 's' ? 14 : p[0] === 'h' ? 15 : 16;
+    if (p[0] === 'st') return;    // the lift's own name is drawn on the lift
+    L2.push({ k: p[0], t: p[1], e: p[2], x: _omX(p[4]), y: _omY(p[3]), pr: PR[p[0]] || 8, z: z });
+  });
+  (NAV_POI.items || []).forEach(function (it) {
+    var ico = { wc: '🚻', aid: '➕', ticket: '🎫', rental: '🎿', atm: '🏧', pharm: '💊' }[it[0]];
+    if (ico) L2.push({ k: 'poi', t: ico, x: _omX(it[3]), y: _omY(it[2]), pr: 9, z: 16 });
+  });
+  L2.sort(function (a, b) { return a.pr - b.pr || (b.e || 0) - (a.e || 0); });
+  OURMAP.feats = F; OURMAP.labels = L2; OURMAP.built = g;
+}
+function _omLayerClass(lf) {
+  return lf.Renderer.extend({
+    options: { padding: 0.25, pane: 'ourMap', attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' },
+    _initContainer: function () { this._container = document.createElement('canvas'); this._ctx = this._container.getContext('2d'); },
+    _destroyContainer: function () { lf.DomUtil.remove(this._container); },
+    _update: function () {
+      if (this._map._animatingZoom && this._bounds) return;
+      lf.Renderer.prototype._update.call(this);
+      var b = this._bounds, size = b.getSize(), m = window.devicePixelRatio > 1 ? 2 : 1, c = this._container;
+      lf.DomUtil.setPosition(c, b.min);
+      c.width = m * size.x; c.height = m * size.y; c.style.width = size.x + 'px'; c.style.height = size.y + 'px';
+      var ctx = this._ctx; ctx.setTransform(m, 0, 0, m, 0, 0); ctx.translate(-b.min.x, -b.min.y);
+      _omDraw(this._map, ctx, b);
+    }
+  });
+}
+function _omDraw(map, ctx, b) {
+  if (!OURMAP.feats) return;
+  var z = map.getZoom(), s = Math.pow(2, z), o = map.getPixelOrigin();
+  var x0 = (b.min.x + o.x) / s, y0 = (b.min.y + o.y) / s, x1 = (b.max.x + o.x) / s, y1 = (b.max.y + o.y) / s;
+  function vis(f) { return !(f.b[2] < x0 || f.b[0] > x1 || f.b[3] < y0 || f.b[1] > y1); }
+  function path(r, close) {
+    ctx.moveTo(r[0] * s - o.x, r[1] * s - o.y);
+    for (var i = 2; i < r.length; i += 2) ctx.lineTo(r[i] * s - o.x, r[i + 1] * s - o.y);
+    if (close) ctx.closePath();
+  }
+  function areas(kind, fill, stroke, lw) {
+    ctx.beginPath();
+    OURMAP.feats.forEach(function (f) { if (f.k === kind && vis(f)) f.r.forEach(function (r) { path(r, true); }); });
+    ctx.fillStyle = fill; ctx.fill('evenodd');
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+  function lines(kind, test, color, lw, dash, cap) {
+    ctx.beginPath();
+    OURMAP.feats.forEach(function (f) { if (f.k === kind && (!test || test(f)) && vis(f)) path(f.r[0], false); });
+    ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash || []); ctx.lineCap = cap || 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.setLineDash([]);
+  }
+  var k = Math.max(0.7, Math.min(1.8, (z - 11) / 4));      // line widths grow with the zoom
+  if (z >= 12) areas('rock', 'rgba(150,140,128,0.16)');
+  areas('forest', 'rgba(96,150,86,0.42)', 'rgba(70,120,60,0.45)', 0.6);
+  areas('glacier', 'rgba(214,236,252,0.85)', 'rgba(120,170,215,0.8)', 0.9);
+  areas('water', 'rgba(120,184,234,0.95)', 'rgba(60,130,200,0.9)', 0.8);
+  if (z >= 13) lines('stream', null, 'rgba(84,150,215,0.85)', 0.8 * k);
+  lines('river', null, 'rgba(70,140,210,0.95)', 2.2 * k);
+  if (z >= 15) { areas('bld', 'rgba(205,193,180,0.95)', 'rgba(150,138,124,0.9)', 0.5); }
+  if (z >= 14) { lines('street', null, 'rgba(150,150,150,0.9)', 4 * k + 1); lines('street', null, '#ffffff', 4 * k - 0.6); }
+  // runs: a soft band of the colour under a firm line (the OpenSnowMap look)
+  [1, 2, 3].forEach(function (d) { lines('run', function (f) { return f.d === d; }, _omAlpha(OM_RUN[d], 0.28), 5 * k + 3); });
+  lines('run', function (f) { return f.d >= 4; }, OM_RUN[4], 1.4 * k, [5, 4]);
+  [1, 2, 3].forEach(function (d) { lines('run', function (f) { return f.d === d; }, OM_RUN[d], 1.9 * k + 0.4); });
+  // lifts: black, the cabins thicker, the stations as rings
+  lines('lift', function (f) { return f.lt !== 'rack'; }, '#111', 1.6 * k + 0.4, null, 'butt');
+  lines('lift', function (f) { return f.lt === 'rack'; }, '#444', 2.2 * k, [6, 3], 'butt');
+  if (z >= 13) {
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+    OURMAP.feats.forEach(function (f) {
+      if (f.k !== 'lift' || f.lt === 'rack' || !vis(f)) return;
+      var r = f.r[0], n = r.length;
+      [[r[0], r[1]], [r[n - 2], r[n - 1]]].forEach(function (p) { ctx.beginPath(); ctx.arc(p[0] * s - o.x, p[1] * s - o.y, 2.6 + k, 0, 7); ctx.fill(); ctx.stroke(); });
+    });
+  }
+  _omLabels(ctx, z, s, o, x0, y0, x1, y1);
+}
+function _omAlpha(hex, a) {
+  var n = parseInt(hex.slice(1), 16);
+  return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function _omLabels(ctx, z, s, o, x0, y0, x1, y1) {
+  var taken = [], FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+  function free(r) { for (var i = 0; i < taken.length; i++) { var t = taken[i]; if (r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]) return false; } taken.push(r); return true; }
+  function halo(t, x, y, font, color, align) {
+    ctx.font = font; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineJoin = 'round'; ctx.strokeText(t, x, y);
+    ctx.fillStyle = color; ctx.fillText(t, x, y);
+  }
+  OURMAP.labels.forEach(function (l) {
+    if (z < l.z || l.x < x0 || l.x > x1 || l.y < y0 || l.y > y1) return;
+    var x = l.x * s - o.x, y = l.y * s - o.y, w, h, f;
+    if (l.k === 'ref') {
+      f = '700 11px ' + FONT; ctx.font = f; w = ctx.measureText(l.t).width + 9; h = 15;
+      if (!free([x - w / 2 - 2, y - h / 2 - 2, x + w / 2 + 2, y + h / 2 + 2])) return;
+      ctx.fillStyle = OM_RUN[l.d] || OM_RUN[2]; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h / 2, w, h, 7); else ctx.rect(x - w / 2, y - h / 2, w, h); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(l.t, x, y + 0.5);
+      return;
+    }
+    if (l.k === 'poi') {
+      if (!free([x - 9, y - 9, x + 9, y + 9])) return;
+      ctx.font = '14px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(l.t, x, y);
+      return;
+    }
+    var t = l.t, sub = '', col = '#2b3440', mark = '';
+    if (l.k === 'v') f = '700 ' + (z >= 14 ? 15 : 13) + 'px ' + FONT, col = '#1c2733';
+    else if (l.k === 'p') { f = '600 11px ' + FONT; col = '#5a4630'; mark = '▲'; if (l.e) sub = l.e.toLocaleString('en-US') + ' m'; }
+    else if (l.k === 's') { f = 'italic 600 10.5px ' + FONT; col = '#5a4630'; mark = '◆'; if (l.e) sub = l.e.toLocaleString('en-US') + ' m'; }
+    else if (l.k === 'hut' || l.k === 'r') { f = '600 11px ' + FONT; col = '#7a3d12'; mark = '☕'; }
+    else if (l.k === 'lift') { f = 'italic 10.5px ' + FONT; col = '#111'; }
+    else { f = 'italic 10.5px ' + FONT; col = '#4b5866'; }
+    ctx.font = f; w = ctx.measureText(t).width; h = 13;
+    var dy = mark ? 11 : 0, sw = 0;
+    if (sub) { ctx.font = '10px ' + FONT; sw = ctx.measureText(sub).width; ctx.font = f; }
+    var ww = Math.max(w, sw);
+    if (!free([x - ww / 2 - 3, y - 8, x + ww / 2 + 3, y + dy + h + (sub ? 11 : 0)])) return;
+    if (mark === '▲') { ctx.fillStyle = '#6b4f30'; ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 5, y + 4); ctx.lineTo(x - 5, y + 4); ctx.closePath(); ctx.fill(); }
+    else if (mark === '◆') { ctx.fillStyle = '#6b4f30'; ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x + 4, y); ctx.lineTo(x, y + 4); ctx.lineTo(x - 4, y); ctx.closePath(); ctx.fill(); }
+    else if (mark) { ctx.font = '12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(mark, x, y); }
+    halo(t, x, y + dy, f, col);
+    if (sub) halo(sub, x, y + dy + 11, '10px ' + FONT, '#6b5a46');
+  });
+}
+// the data, once; the map is drawn as soon as the graph is in
+function _omLoad() {
+  if (OURMAP.loading) return OURMAP.loading;
+  var url = SKI_URL.replace('ski-graph-', 'basemap-');
+  OURMAP.loading = Promise.all([
+    fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+    _skiLoad().catch(function () { return null; })
+  ]).then(function (x) { OURMAP.data = x[0]; _omBuild(); OURMAP.ready = true; if (OURMAP.layer && GEO.map && GEO.map.hasLayer(OURMAP.layer)) OURMAP.layer._update(); });
+  return OURMAP.loading;
+}
+// which map is shown now
+function _omWantOurs() {
+  var m = _omMode();
+  return m === 'ours' || (m === 'auto' && OURMAP.auto);
+}
+function _omApply() {
+  var lf = window.Leaflet, map = GEO.map;
+  if (!lf || !map || !GEO.base) return;
+  var ours = _omWantOurs();
+  if (!map.getPane('ourMap')) { map.createPane('ourMap').style.zIndex = 240; map.getPane('ourMap').style.pointerEvents = 'none'; }
+  if (ours) {
+    if (!OURMAP.layer) OURMAP.layer = new (_omLayerClass(lf))();
+    if (!OURMAP.hill) OURMAP.hill = _hillLayer(lf, 14);
+    // the regular map stays under it, invisible, in automatic mode: its
+    // tiles loading again is how the signal is seen to be back
+    GEO.base.forEach(function (t) { if (_omMode() === 'auto') { if (!map.hasLayer(t)) t.addTo(map); t.setOpacity(0); } else if (map.hasLayer(t)) map.removeLayer(t); });
+    if (GEO.relief && map.hasLayer(GEO.relief)) map.removeLayer(GEO.relief);
+    if (GEO.extra && map.hasLayer(GEO.extra)) map.removeLayer(GEO.extra);
+    if (!map.hasLayer(OURMAP.hill)) OURMAP.hill.addTo(map);
+    if (!map.hasLayer(OURMAP.layer)) OURMAP.layer.addTo(map);
+    map.getContainer().style.background = '#f3f6f9';
+    _omLoad();
+  } else {
+    if (OURMAP.layer && map.hasLayer(OURMAP.layer)) map.removeLayer(OURMAP.layer);
+    if (OURMAP.hill && map.hasLayer(OURMAP.hill)) map.removeLayer(OURMAP.hill);
+    GEO.base.forEach(function (t) { t.setOpacity(1); if (!map.hasLayer(t)) t.addTo(map); });
+    if (_geoReliefOn() && GEO.relief && !map.hasLayer(GEO.relief)) GEO.relief.addTo(map);
+    if (GEO.extra && !map.hasLayer(GEO.extra)) GEO.extra.addTo(map);
+    map.getContainer().style.background = '';
+  }
+  _omNote();
+}
+function _omNote() {
+  var n = document.getElementById('map-geo-offline');
+  if (!n) return;
+  var show = _omMode() === 'auto' && OURMAP.auto;
+  n.style.display = show ? '' : 'none';
+}
+// automatic: no signal - the regular tiles fail - our map; they load again - back
+function _omWatch() {
+  if (!GEO.base || OURMAP.watching) return;
+  OURMAP.watching = true;
+  GEO.base.forEach(function (t) {
+    t.on('tileerror', function () {
+      OURMAP.oks = 0;
+      if (++OURMAP.errs >= 3 && !OURMAP.auto) { OURMAP.auto = true; if (_omMode() === 'auto') _omApply(); }
+    });
+    t.on('tileload', function () {
+      OURMAP.errs = 0;
+      if (++OURMAP.oks >= 4 && OURMAP.auto && navigator.onLine !== false) { OURMAP.auto = false; if (_omMode() === 'auto') _omApply(); }
+    });
+  });
+  window.addEventListener('offline', function () { OURMAP.auto = true; if (_omMode() === 'auto') _omApply(); });
+  window.addEventListener('online', function () { OURMAP.oks = 0; OURMAP.errs = 0; GEO.base.forEach(function (t) { t.redraw(); }); });
+  if (navigator.onLine === false) OURMAP.auto = true;
+}
+// the relief of the resort kept for a day with no signal: AWS Terrain Tiles
+// (open data) z11-13 over the whole area and z14 over the ski area - about a
+// hundred tiles, once, when there is signal and no data saving asked for
+function _omKeepRelief() {
+  try {
+    if (localStorage.getItem('reliefKept') === '1' || navigator.onLine === false) return;
+    var c = navigator.connection; if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
+  } catch (e) { return; }
+  var boxes = [[11, 13, 45.86, 7.58, 46.04, 7.83], [14, 14, 45.90, 7.62, 45.99, 7.79]], urls = [];
+  function tx(lo, z) { return Math.floor((lo + 180) / 360 * Math.pow(2, z)); }
+  function ty(la, z) { var r = la * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * Math.pow(2, z)); }
+  boxes.forEach(function (b) {
+    for (var z = b[0]; z <= b[1]; z++) for (var x = tx(b[3], z); x <= tx(b[5], z); x++) for (var y = ty(b[4], z); y <= ty(b[2], z); y++)
+      urls.push('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/' + z + '/' + x + '/' + y + '.png');
+  });
+  var i = 0, okN = 0;
+  function next() {
+    if (i >= urls.length) { if (okN > urls.length * 0.9) try { localStorage.setItem('reliefKept', '1'); } catch (e) {} return; }
+    fetch(urls[i++], { mode: 'cors' }).then(function (r) { if (r.ok) okN++; }).catch(function () {}).then(function () { setTimeout(next, 120); });
+  }
+  next();
+  return urls.length;
 }
 
 // ── the runs we drew ourselves ─────────────────────────────────────────────
@@ -11229,7 +11530,7 @@ function _skiExtraPaint() {
       icon: lf.divIcon({ className: 'ski-extra-lbl', iconSize: null,
         html: '<span style="color:' + x.col + ';font:600 11px/1 sans-serif;white-space:nowrap;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;">' + esc(x.ref) + '</span>' }) }).addTo(grp);
   });
-  GEO.extra = grp.addTo(GEO.map);
+  GEO.extra = _omWantOurs() ? grp : grp.addTo(GEO.map);
   GEO.extraFor = g;
 }
 

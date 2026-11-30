@@ -32,6 +32,11 @@ const CACHE = 'cervinia-v7';
 // so only tiles the reader actually looked at are ever kept.
 const TILES = 'cervinia-tiles';
 const TILE_MAX = 800;
+// The relief of our own map (AWS Terrain Tiles, open data): about a hundred
+// tiles of the resort saved ahead on purpose, so a cache of its own - the map
+// tiles above must never push them out, nor they the map tiles.
+const RELIEF = 'cervinia-relief';
+const RELIEF_MAX = 600;
 const FALLBACK = './index.html';
 const FALLBACK_EN = './en/index.html';
 const SLOW_MS = 4000;
@@ -48,6 +53,9 @@ const STATIC = ['./index.html', './manifest.json', './icon-192.png',
                 // the ski router's map of runs and lifts: routing is wanted
                 // most exactly where there is no signal
                 './data/ski-graph-cervinia.json',
+                // the landscape of our own map, drawn when the map's
+                // pictures cannot load: no signal is exactly when
+                './data/basemap-cervinia.json',
                 './img/piste-map.jpg', './img/logo.png', './img/cup.png', './img/rental-gear.png', './img/rental-boots.png', './img/montblanc.webp',
                 './hero-cervino.jpg', './mymap.jpg', './town-map.jpg',
                 './maps/route-grand_tour.jpg', './maps/route-ventina.jpg', './maps/route-warmup.jpg',
@@ -64,7 +72,8 @@ const STATIC = ['./index.html', './manifest.json', './icon-192.png',
 // the same file the network would send.
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/(flatpickr|@supabase\/supabase-js|@emailjs\/browser|leaflet)|cdnjs\.cloudflare\.com\/ajax\/libs\/(pdf\.js|cropperjs))\//;
 // The two live answers worth keeping for a day without signal.
-const TILE = /^https:\/\/(tile\.openstreetmap\.org|tiles\.opensnowmap\.org\/pistes|s3\.amazonaws\.com\/elevation-tiles-prod\/terrarium)\/\d+\/\d+\/\d+\.png$/;
+const TILE = /^https:\/\/(tile\.openstreetmap\.org|tiles\.opensnowmap\.org\/pistes)\/\d+\/\d+\/\d+\.png$/;
+const RELIEF_TILE = /^https:\/\/s3\.amazonaws\.com\/elevation-tiles-prod\/terrarium\/\d+\/\d+\/\d+\.png$/;
 const LIVE = /^https:\/\/(api\.open-meteo\.com\/v1\/forecast|[a-z0-9]+\.supabase\.co\/rest\/v1\/ski_status_history\?)/;
 
 self.addEventListener('install', function (e) {
@@ -86,7 +95,7 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys()
-      .then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE && k !== TILES; }).map(function (k) { return caches.delete(k); })); })
+      .then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE && k !== TILES && k !== RELIEF; }).map(function (k) { return caches.delete(k); })); })
       .then(function () { return self.clients.claim(); })
   );
 });
@@ -143,7 +152,7 @@ self.addEventListener('fetch', function (e) {
   const rel = same ? url.pathname.slice(scopePath.length) : '';
 
   // ── the texts: network first, the saved copy when slow or offline ─────
-  if (same && /^(texts\.json|texts\.en\.json|manifest\.json|data\/(ski-graph|poi|streets)-[a-z0-9-]+\.json|resorts\/[a-z0-9-]+\.js)$/.test(rel)) {
+  if (same && /^(texts\.json|texts\.en\.json|manifest\.json|data\/(ski-graph|poi|streets|basemap)-[a-z0-9-]+\.json|resorts\/[a-z0-9-]+\.js)$/.test(rel)) {
     // one key per file, whatever ?query the page added
     e.respondWith(networkFirst(req, './' + rel, SLOW_MS));
     return;
@@ -163,15 +172,16 @@ self.addEventListener('fetch', function (e) {
   }
 
   // ── map tiles: from the cache if seen before, else the network ───────
-  if (TILE.test(req.url)) {
-    e.respondWith(caches.open(TILES).then(function (c) {
+  if (TILE.test(req.url) || RELIEF_TILE.test(req.url)) {
+    const relief = RELIEF_TILE.test(req.url), MAX = relief ? RELIEF_MAX : TILE_MAX;
+    e.respondWith(caches.open(relief ? RELIEF : TILES).then(function (c) {
       return c.match(req.url).then(function (hit) {
         if (hit) return hit;
         return fetch(req).then(function (res) {
           if (res && (res.ok || res.type === 'opaque')) {
             c.put(req.url, res.clone()).then(function () { return c.keys(); }).then(function (ks) {
               // oldest first; drop the surplus
-              if (ks.length > TILE_MAX) return Promise.all(ks.slice(0, ks.length - TILE_MAX).map(function (k) { return c.delete(k); }));
+              if (ks.length > MAX) return Promise.all(ks.slice(0, ks.length - MAX).map(function (k) { return c.delete(k); }));
             }).catch(function () {});
           }
           return res;
