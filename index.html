@@ -1719,7 +1719,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.54';
+  var v='v19.55';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -11364,7 +11364,18 @@ function _omBuild() {
       }
       // the lift's mark a third of the way up, its name at the middle
       var j = (Math.max(0, Math.round(n * 0.33) - 0)) * 2;
-      L2.push({ k: 'lifti', lt: x.lt, t: x.name, x: r[j], y: r[j + 1], wi: x.wi, foot: x.foot, pr: 2.5, z: 14 });
+      var li = { k: 'lifti', lt: x.lt, t: x.name, x: r[j], y: r[j + 1], wi: x.wi, foot: x.foot, pr: 2.5, z: 14 };
+      // a short lift (a carpet, a baby lift): its mark on it would hide it and
+      // sit on the run beside it (Yossi, 30.11: the Plan Maison carpet "on
+      // run 5"). The lift is drawn bold and the mark stands off to its side,
+      // with a thin line to it.
+      if (x.m < 160) {
+        var ax = r[0], ay = r[1], bx = r[r.length - 2], by = r[r.length - 1], ln = Math.hypot(bx - ax, by - ay) || 1;
+        li.short = [ax, ay, bx, by]; li.px = -(by - ay) / ln; li.py = (bx - ax) / ln;
+        if (li.px > 0) { li.px = -li.px; li.py = -li.py; }    // the mark on its west side, away from the runs below the stations
+        li.x = (ax + bx) / 2; li.y = (ay + by) / 2;
+      }
+      L2.push(li);
       if (x.name && x.lt !== 'magic_carpet') L2.push({ k: 'lift', t: x.name, x: r[i], y: r[i + 1], wi: x.wi, foot: x.foot, lt: x.lt, pr: 5, z: 15 });
     });
   }
@@ -11527,7 +11538,7 @@ function _omRunCard(l) {
 function _omLiftCard(l) {
   var g = SKI.graph, w = g && g.ways[l.wi], st = _omState(l);
   var t = L(SKI_LIFT_HE[l.lt] || 'מעלית', SKI_LIFT_EN[l.lt] || 'lift');
-  var pic = l.lt === 'chair_lift' ? 'chair' : OM_DRAG[l.lt] ? 'tbar' : l.lt === 'magic_carpet' ? 'carpet' : (l.lt === 'gondola' || l.lt === 'mixed_lift') ? 'gondola' : l.lt === 'cable_car' ? 'cablecar' : '';
+  var pic = l.lt === 'chair_lift' ? 'chair' : OM_DRAG[l.lt] ? 'tbar' : l.lt === 'magic_carpet' ? 'carpet' : (l.lt === 'gondola' || l.lt === 'mixed_lift') ? 'gondola' : l.lt === 'cable_car' ? 'cablecar' : (l.lt === 'rack' || l.lt === 'funicular') ? 'train' : '';
   return (pic ? '<img src="img/lift-' + pic + '-128.png" alt="" width="56" height="56" style="float:' + L('left', 'right') + ';border-radius:12px;background:#d3e8fb;margin-' + L('right', 'left') + ':10px;">' : '')
     + '<div style="font-weight:800;font-size:1rem;margin-bottom:4px;">' + (l.t ? '<bdi>' + esc(l.t) + '</bdi>' : t) + '</div>'
     + '<div style="font-size:0.8rem;color:#5f6b7a;margin-bottom:6px;">' + t + '</div>'
@@ -11588,6 +11599,9 @@ function _omLiftMark(ctx, x, y, lt, closed, FONT) {
   if ((lt === 'gondola' || lt === 'mixed_lift') && _omIcon('gondola')) {
     // his gondola (30.11), drawn simple in the same family; 🚡 until it loads
     ctx.drawImage(_omIcon('gondola'), x - R + 1.5, y - R + 1.5, 2 * R - 3, 2 * R - 3);
+  } else if ((lt === 'rack' || lt === 'funicular') && _omIcon('train')) {
+    // the railway, after his red train, drawn simple; 🚞 until it loads
+    ctx.drawImage(_omIcon('train'), x - R + 1.5, y - R + 1.5, 2 * R - 3, 2 * R - 3);
   } else if (lt === 'cable_car' && _omIcon('cablecar')) {
     // the big cabin on its ropes, after his blue one; 🚠 until it loads
     ctx.drawImage(_omIcon('cablecar'), x - R + 1.5, y - R + 1.5, 2 * R - 3, 2 * R - 3);
@@ -11637,6 +11651,17 @@ function _omLabels(ctx, z, s, o, x0, y0, x1, y1) {
     if (z < l.z || l.x < x0 || l.x > x1 || l.y < y0 || l.y > y1) return;
     var x = l.x * s - o.x, y = l.y * s - o.y, w, h, f;
     if (l.k === 'lifti') {
+      if (l.short) {
+        var sx0 = l.short[0] * s - o.x, sy0 = l.short[1] * s - o.y, sx1 = l.short[2] * s - o.x, sy1 = l.short[3] * s - o.y;
+        ctx.save(); ctx.lineCap = 'round';
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx1, sy1); ctx.stroke();
+        ctx.strokeStyle = _omState(l) === 'closed' ? '#8a939c' : '#1f2630'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx1, sy1); ctx.stroke();
+        // its mark well off to the west, past what stands beside it (the Plan
+        // Maison restaurant's name, 30.11), with a thin line back to it
+        var bx2 = x - 70, by2 = y + 4;
+        ctx.strokeStyle = '#4f86c6'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(bx2, by2); ctx.stroke(); ctx.restore();
+        x = bx2; y = by2;
+      }
       if (!free([x - 12.5, y - 12.5, x + 12.5, y + 12.5])) return;
       _omLiftMark(ctx, x, y, l.lt, _omState(l) === 'closed', FONT);
       hits.push({ b: [x - 14, y - 14, x + 14, y + 14], l: l });
