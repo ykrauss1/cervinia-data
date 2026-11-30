@@ -1767,7 +1767,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.56';
+  var v='v19.57';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -11523,8 +11523,11 @@ function _omLiveSig() { var d = _skiLive(); return d ? String(d.at || '') + (SKI
 function _omState(f) {
   if (f.wi === undefined || !SKI.graph) return 'unknown';
   var sig = _omLiveSig();
-  if (OURMAP.stSig !== sig) { OURMAP.st = {}; OURMAP.stSig = sig; }
-  if (!sig) return 'unknown';
+  if (OURMAP.stSig !== sig) { OURMAP.st = {}; OURMAP.stSig = sig; OURMAP.allShut = sig ? _omAllShut() : false; }
+  // after hours the operator marks everything closed: a map grey and dashed
+  // from end to end says nothing (Yossi, 30.11, 23:00) - it is drawn as by
+  // day, and the line "every run is closed now" says the rest
+  if (!sig || OURMAP.allShut) return 'unknown';
   var c = OURMAP.st[f.wi];
   if (c === undefined) {
     var w = SKI.graph.ways[f.wi];
@@ -11532,6 +11535,18 @@ function _omState(f) {
     OURMAP.st[f.wi] = c;
   }
   return c;
+}
+function _omAllShut() {
+  var g = SKI.graph, known = 0, shut = 0;
+  try {
+    g.ways.forEach(function (w, wi) {
+      if (!w || w.k !== 'p') return;
+      var st = skiRunState(w, wi);
+      if (st !== 'unknown') known++;
+      if (st === 'closed') shut++;
+    });
+  } catch (e) { return false; }
+  return known > 10 && shut >= known * 0.95;
 }
 // the live feed came in or changed: our map is drawn again
 function _omLiveRepaint() {
