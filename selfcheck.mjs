@@ -2753,6 +2753,29 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
   if (r.onStreet < 4 || r.off > 40) fail(T, `the route took ${r.onStreet} street pieces and walked ${r.off} m straight`); else ok();
 }
 
+// ── every numbered run on the official Cervinia map is in the router ─────
+// Checked run by run against the 2026/27 map (30.11). 27, 30, 7bis and the
+// lower half of 29bis are not in OpenStreetMap; they come from
+// data/ski-extra-cervinia.json until they are drawn there. A new download
+// from OSM must not lose any of them.
+{
+  const T = 'every run on the official Cervinia map is in the router';
+  const g = JSON.parse(fs.readFileSync(path.join(path.dirname(PAGE), 'data', 'ski-graph-cervinia.json'), 'utf8'));
+  const have = {};
+  g.edges.forEach(e => {
+    const w = e[2] >= 0 ? g.ways[e[2]] : null, n = g.nodes[e[0]];
+    if (!w || w.k !== 'p' || !w.ref || !(n[0] < 45.958 && n[1] < 7.725)) return;
+    String(w.ref).toLowerCase().split('/').forEach(r => { r = r.replace(/\s+/g, ''); (have[r] = have[r] || new Set()).add(e[2]); });
+  });
+  const MAP = ['1', '2', '3', '3.0', '3.00', '3bis', '4', '5', '5bis', '6', '6.0', '6.00', '6bis', '7', '7.0', '7.00', '7bis',
+    '8', '8bis', '9bis', '10', '11', '12', '13', '14', '16', '21', '22', '24', '24bis', '26', '27', '29', '29bis', '30',
+    '33', '34', '35', '36', '37', '38', '39', '46', '47', '59', '62', '80', '81', '87', '88'];
+  const missing = MAP.filter(r => !have[r]);
+  if (missing.length) fail(T, 'not in the graph: ' + missing.join(', '));
+  else if (have['29bis'].size < 2) fail(T, '29bis is only its upper half');
+  else ok();
+}
+
 // ── the community links have a standing door ─────────────────────────────
 // The Israeli Facebook group, the video and the Hebrew write-ups lived in a
 // panel reachable from a banner that shows once and never again. A reader

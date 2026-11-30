@@ -68,10 +68,38 @@ def point_in_poly(pt, poly):
     return inside
 
 
+def add_missing_runs(area, raw):
+    """Runs on the official map that OpenStreetMap does not have yet, from
+    data/ski-extra-AREA.json. Each joins the network at OSM vertices. One is
+    left out as soon as OSM has a run with the same number near it - drawn
+    there properly, it wins."""
+    try:
+        extra = json.load(open(f'data/ski-extra-{area}.json', encoding='utf-8'))
+    except FileNotFoundError:
+        return
+    have = defaultdict(list)       # run number -> its OSM vertices
+    for el in raw['elements']:
+        t = el.get('tags', {})
+        ref = t.get('piste:ref') or t.get('ref')
+        if el['type'] == 'way' and ref and t.get('piste:type') == 'downhill':
+            have[ref.replace(' ', '').lower()] += [(p['lat'], p['lon']) for p in el.get('geometry') or ()]
+    for el in extra['elements']:
+        t = el['tags']
+        g = [(p['lat'], p['lon']) for p in el['geometry']]
+        mid = g[len(g) // 2]
+        ref = (t.get('piste:ref') or '').replace(' ', '').lower()
+        if any(dist(mid, q) < 120 for q in have.get(ref, ())):
+            print(f"  extra run {t.get('piste:ref')}: OSM has it now - not added")
+            continue
+        raw['elements'].append(el)
+        print(f"  extra run {t.get('piste:ref')}: added from the official map ({len(g)} points)")
+
+
 def main():
     area = sys.argv[1]
     raw = json.load(open(f'data/ski-raw-{area}.json', encoding='utf-8'))
     elev = raw['elevation']
+    add_missing_runs(area, raw)
 
     ways = []          # {kind, geom, tags, lt}
     racks = []         # rack railway pieces, sorted out below
