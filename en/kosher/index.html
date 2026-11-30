@@ -1765,7 +1765,7 @@ html[data-panel] #kosherModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.43';
+  var v='v19.44';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -5709,6 +5709,12 @@ In January Shabbat begins in the village after four in the afternoon, and it is 
 
             <!-- ══ הודעה לערוץ הוואטסאפ ══ (23.11) -->
             <div id="adtab-content-chan" style="display:none;">
+                <!-- the day's events, each ready to post (CHN, 30.11) -->
+                <div style="background:#f3fbf5;border:1px solid #cfe9d6;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:0.8rem;">
+                    <div style="font-weight:bold;margin-bottom:4px;">⚡ אירועים מהיממה האחרונה</div>
+                    <div style="color:#5f6b7a;font-size:0.74rem;margin-bottom:4px;">כשהאתר מזהה אירוע (המעבר לצרמט, שלג, מעליות), הוא מופיע כאן וגם כפס בתחתית המסך. לחיצה מעתיקה את ההודעה ופותחת את הערוץ: מדביקים ושולחים.</div>
+                    <div id="chn-events" style="color:#444;">…</div>
+                </div>
                 <div style="font-size:0.78rem;color:#666;line-height:1.6;margin-bottom:10px;">הודעה מוכנה לערוץ מהנתונים שהאתר שומר: עומק השלג, מסלולים ומעליות פתוחים בצד של צ'רוויניה, ותחזית. אפשר לערוך את הטקסט לפני ההעתקה.</div>
                 <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
                     <span style="font-size:0.8rem;">השוואה ל-</span>
@@ -21412,6 +21418,7 @@ try {
         if (typeof FR !== 'undefined' && FR.open) setTimeout(function () { FR.groups = null; _frLoadGroups(); }, 900);
         if (event === 'SIGNED_IN' && typeof _frInviteBanner === 'function') setTimeout(_frInviteBanner, 1500);
         if (event === 'SIGNED_IN' && typeof VOTE !== 'undefined') setTimeout(function () { VOTE.followPending(); }, 1200);
+        if (event === 'SIGNED_IN' && typeof CHN !== 'undefined') setTimeout(function () { CHN.bar(); }, 2500);
         if (event === 'PASSWORD_RECOVERY') {
           _CAME_FROM_RECOVERY = true;
           if (typeof openPasswordReset === 'function') openPasswordReset();
@@ -28300,6 +28307,7 @@ function switchAdminTab(tab) {
         if (tab === 'msgs' && typeof CM !== 'undefined') { try { CM.load(); } catch (e) { console.warn(e); } }
         if (tab === 'photos' && typeof AP !== 'undefined') { try { AP.load(); } catch (e) { console.warn(e); } }
         if (tab === 'stats' && typeof VOTE !== 'undefined') { try { VOTE.load(); } catch (e) { console.warn(e); } }
+        if (tab === 'chan' && typeof CHN !== 'undefined') { try { CHN.list(); } catch (e) { console.warn(e); } }
         ['stats','msgs','photos','chan','content','users','system'].forEach(t => {
             const btn = document.getElementById('adtab-' + t);
             const panel = document.getElementById('adtab-content-' + t);
@@ -29334,6 +29342,68 @@ var _alertsHasTextEn = true; // likewise for text_en (English wording of automat
 var _alertsHasPush = true; // likewise for push_requested, added in the push migration
 var _alertsHasGeo = true;  // likewise for lat/lon: where a report from the navigation was made (supabase/sql/cl_alerts_geo.sql)
 
+// ── the WhatsApp channel, kept up to date with one tap (Yossi, 30.11) ──
+// A channel cannot be written to by a program - only its admin, in WhatsApp.
+// So the site does all the rest: when the scraper raises an alert (the link
+// to Zermatt opened or closed, fresh snow, a good ski day...), the admin -
+// who gets the same notification on his phone - opens the site and finds a
+// bar with the post ready. One tap copies it and opens the channel; he
+// pastes and sends. Each alert is offered once on this device.
+var CHN = {
+  key: 'chnPosted',
+  done: function () { try { return JSON.parse(localStorage.getItem(CHN.key) || '[]'); } catch (e) { return []; } },
+  mark: function (id) {
+    var d = CHN.done(); if (d.indexOf(id) < 0) d.push(id);
+    try { localStorage.setItem(CHN.key, JSON.stringify(d.slice(-60))); } catch (e) {}
+  },
+  // the scraper's alerts (no author) of the last day, newest first
+  recent: function () {
+    var since = Date.now() - 864e5;
+    return ((typeof _alerts !== 'undefined' && _alerts) || []).filter(function (a) { return !a.authorId && a.ts >= since; })
+      .sort(function (a, b) { return b.ts - a.ts; });
+  },
+  // the Hebrew wording - the channel is Hebrew - and the site's link under it
+  text: function (a) { return String(a.text || '').trim() + '\n\nמצב מעודכן כל 5 דקות: https://cervinialive.co.il'; },
+  post: function (id) {
+    var a = CHN.recent().filter(function (x) { return x.id === id; })[0]; if (!a) return;
+    var t = CHN.text(a), url = _updatesUrl();
+    // both in the tap itself: a browser blocks a window opened after a wait
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t); } catch (e) {}
+    if (url) window.open(url, '_blank', 'noopener');
+    CHN.mark(id); CHN.bar(); CHN.list();
+    if (typeof _backToast === 'function') _backToast('📋 ההודעה הועתקה. בערוץ: הדבק ושלח.');
+  },
+  skip: function (id) { CHN.mark(id); CHN.bar(); CHN.list(); },
+  // the bar, for the admin only: the newest alert not yet posted
+  bar: function () {
+    var b = document.getElementById('chn-bar');
+    var a = (typeof isAdmin === 'function' && isAdmin()) ? CHN.recent().filter(function (x) { return CHN.done().indexOf(x.id) < 0; })[0] : null;
+    if (!a) { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement('div'); b.id = 'chn-bar'; b.setAttribute('dir', 'rtl');
+      b.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99990;max-width:560px;margin:0 auto;background:#fff;border:1.5px solid #25D366;border-radius:14px;box-shadow:0 8px 26px rgba(0,0,0,0.18);padding:10px 12px;font-size:0.82rem;color:#17324c;line-height:1.5;';
+      document.body.appendChild(b);
+    }
+    var short = String(a.text || '').replace(/\s+/g, ' ');
+    if (short.length > 110) short = short.slice(0, 108) + '…';
+    b.innerHTML = '<div style="font-weight:700;margin-bottom:3px;">📲 לעדכן את ערוץ הווטסאפ</div>'
+      + '<div style="color:#4a5d70;">' + escHtml(short) + '</div>'
+      + '<div style="display:flex;gap:6px;margin-top:8px;">'
+      + '<button type="button" onclick="CHN.post(\'' + escHtml(a.id) + '\')" style="flex:1;padding:8px;border:0;border-radius:10px;background:#25D366;color:#fff;font-weight:700;cursor:pointer;font-family:inherit;">📋 העתק ופתח את הערוץ</button>'
+      + '<button type="button" onclick="CHN.skip(\'' + escHtml(a.id) + '\')" style="padding:8px 12px;border:1px solid #d0d7de;border-radius:10px;background:#fff;color:#4a5d70;cursor:pointer;font-family:inherit;">דלג</button></div>';
+  },
+  // the admin's channel tab: the day's alerts, each ready to post (again)
+  list: function () {
+    var box = document.getElementById('chn-events'); if (!box) return;
+    var rows = CHN.recent(), done = CHN.done();
+    box.innerHTML = rows.length ? rows.map(function (a) {
+      var when = new Date(a.ts).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: RESORT.tz });
+      return '<div style="padding:7px 0;border-bottom:1px solid #f0f0f5;"><div style="color:#888;font-size:0.72rem;"><bdi dir="ltr">' + when + '</bdi>' + (done.indexOf(a.id) >= 0 ? ' · ✓ פורסם' : '') + '</div>'
+        + '<div style="margin:2px 0 5px;">' + escHtml(a.text || '') + '</div>'
+        + '<button type="button" onclick="CHN.post(\'' + escHtml(a.id) + '\')" style="padding:5px 11px;border:0;border-radius:9px;background:#25D366;color:#fff;font-size:0.76rem;cursor:pointer;font-family:inherit;">📋 העתק ופתח את הערוץ</button></div>';
+    }).join('') : '<div style="color:#888;">אין אירועים ביממה האחרונה.</div>';
+  }
+};
 async function fetchAlerts(quiet) {
   if (_alertsFetching) return;
   _alertsFetching = true;
@@ -29374,6 +29444,7 @@ async function fetchAlerts(quiet) {
       _alertsOnline = true;
       _alertsProblem = '';
       _alertsWriteMirror(_alerts);
+      try { CHN.bar(); CHN.list(); } catch (e) {}
     } else {
       _alerts = _alertsReadMirror();
       _alertsOnline = false;
