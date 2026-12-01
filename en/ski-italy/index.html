@@ -1767,7 +1767,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.68';
+  var v='v19.69';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -11024,14 +11024,16 @@ function _skiPlan(here, to) {
   // the quickest is mostly a walk - a steep one, say, in ski boots: the way
   // on skis too, with today's lifts or, failing them, as when they run
   var q = alts.filter(function (a) { return a.ids.indexOf('fast') >= 0; })[0];
-  if (q && (_skiWalked(q.route).m >= 250 || _skiWalked(q.route).up >= 25)) {
+  // also when it walks on the snow at all - from 40 m (Yossi, 1.12: "ask
+  // whether he wants a short walk or to ski")
+  if (q && (_skiWalked(q.route).m >= 250 || _skiWalked(q.route).up >= 25 || _skiSnowWalk(q.route) >= 40)) {
     SKI.prof = 'ski';
     var sk = skiRoute(here, to, GEO.level), skClosed = false;
     if ((!sk || _skiWalked(sk).m >= 250) && _skiLive()) {
       SKI.ignoreLive = true; sk = skiRoute(here, to, GEO.level); SKI.ignoreLive = false; skClosed = true;
     }
     SKI.prof = 'fast';
-    if (sk && _skiWalked(sk).m < _skiWalked(q.route).m * 0.6) add('ski', sk, skClosed);
+    if (sk && (_skiWalked(sk).m < _skiWalked(q.route).m * 0.6 || _skiSnowWalk(sk) + 30 <= _skiSnowWalk(q.route))) add('ski', sk, skClosed);
   }
   if (_skiLive()) {
     SKI.ignoreLive = true;
@@ -11064,6 +11066,14 @@ function _skiFoot(rt) {
   });
   climb = Math.max(climb, rt.climbOut / SKI_CLIMB_S);
   return { snow: snow, climb: climb };
+}
+// metres walked on the snow: the joins between pieces of the network and,
+// when the way ends up on the mountain, the line at the end - the walk with
+// skis in hand that "a short walk or ski?" is about (not the streets)
+function _skiSnowWalk(rt) {
+  var g = SKI.graph, m = rt.mtTo ? rt.walkOut : 0;
+  rt.edges.forEach(function (ei) { var e = g.edges[ei]; if (e[4] === 'w' && !e[6]) m += e[3]; });
+  return m;
 }
 // how far a route goes on foot, and how much of it uphill (in metres)
 function _skiWalked(rt) {
@@ -11105,7 +11115,13 @@ var SKI_ALT_NAME = { fast: ['⚡ הקצרה', '⚡ Quickest'], easy: ['😌 הק
                      open: ['🚡 עם המעליות (סגורות עכשיו)', '🚡 With the lifts (shut now)'] };
 function _skiAltsHtml() {
   if (!SKI.alts || SKI.alts.length < 2) return '';
-  return '<div style="display:flex;flex-direction:column;gap:3px;margin:4px 0;">' + SKI.alts.map(function (a) {
+  // a short walk on the snow against a way all on skis: asked as a question
+  var ski = SKI.alts.filter(function (a) { return a.ids.indexOf('ski') >= 0 && !a.closed; })[0];
+  var walky = SKI.alts.filter(function (a) { return a !== ski && !a.closed && _skiSnowWalk(a.route) >= 40; })[0];
+  var ask = ski && walky ? '<div style="font-size:0.78rem;font-weight:700;color:#16314f;margin:2px 0;">'
+    + L('🚶 הליכה קצרה של כ-' + Math.round(_skiSnowWalk(walky.route) / 10) * 10 + ' מ\' עם המגלשיים, או ⛷️ גלישה בלבד? בחר:',
+        '🚶 A short walk of about ' + Math.round(_skiSnowWalk(walky.route) / 10) * 10 + ' m with skis in hand, or ⛷️ skiing all the way? Choose:') + '</div>' : '';
+  return ask + '<div style="display:flex;flex-direction:column;gap:3px;margin:4px 0;">' + SKI.alts.map(function (a) {
     var on = a.route === SKI.route;
     var nm = a.ids.map(function (id) { return L(SKI_ALT_NAME[id][0], SKI_ALT_NAME[id][1]); }).join(' · ')
       + (a.closed && a.ids[0] !== 'open' ? L(' (המעליות סגורות עכשיו)', ' (lifts shut now)') : '');
