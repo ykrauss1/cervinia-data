@@ -1767,7 +1767,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.67';
+  var v='v19.68';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -32025,10 +32025,20 @@ function _guidePaint() {
 // pretend position goes through the same door as the GPS (_geoFix), so what
 // is tried is the real thing; it is never shared with friends.
 var SIM = { on: false, run: false, ll: null, f: 5, t: null, sig: null, path: null, s: 0, drift: 0, dir: null, ready: false };
+var SIM_HZ = 10;
 var SIM_SPEED = { s: 9, f: 4, w: 1.4, v: 1.4, u: 5, r: 5 };   // metres a second, by kind of edge
 
-function _simFix(ll) {
+// The demo glides (Yossi, 1.12: "the skiing in the demo jumps, not
+// smooth"): the pretend skier moves ten times a second, and the navigation
+// gets a fix once a second, as from a phone's GPS. In between only the
+// marker moves (light).
+function _simFix(ll, light) {
   SIM.ll = ll;
+  if (light && GEO.me) {
+    GEO.me.setLatLng(ll); if (GEO.acc) GEO.acc.setLatLng(ll);
+    try { if (SIM.run && GEO.map && !GEO.map.getBounds().pad(-0.15).contains(ll)) GEO.map.panTo(ll); } catch (e) {}
+    return;
+  }
   _geoFix({ coords: { latitude: ll[0], longitude: ll[1], accuracy: 5, altitude: null } });
   // the map keeps the pretend skier in sight while he moves
   try { if (SIM.run && GEO.map && !GEO.map.getBounds().pad(-0.15).contains(ll)) GEO.map.panTo(ll); } catch (e) {}
@@ -32074,36 +32084,40 @@ function _simStep(ll, to, m) {   // m metres from ll straight towards to
 }
 function _simTick() {
   if (!SIM.on || !SIM.run || !SIM.ll) return;
-  var dt = SIM.f;   // one tick is a second; the speed multiplies the ground covered
+  // a tick is a tenth of a second; the speed multiplies the ground covered.
+  // Every tenth tick is a full fix (light = false), the rest move the marker.
+  var dt = SIM.f / SIM_HZ;
+  SIM.k = (SIM.k || 0) + 1;
+  var light = SIM.k % SIM_HZ !== 0;
   if (!GEO.dest) { simPause(); return; }
   if (_skiDist(SIM.ll, GEO.dest.ll) < 50) { simPause(); _simPaint(L('✅ הגיע ליעד.', '✅ Arrived.')); return; }
   if (SIM.drift > 0) {       // pushed off the route, sideways, until the navigation notices
     SIM.drift--;
-    _simFix(_simStep(SIM.ll, [SIM.ll[0] + SIM.dir[0], SIM.ll[1] + SIM.dir[1]], 6 * dt));
+    _simFix(_simStep(SIM.ll, [SIM.ll[0] + SIM.dir[0], SIM.ll[1] + SIM.dir[1]], 6 * dt), light);
     if (SKI.route && SKI.route.edges.join(',') !== SIM.sig) SIM.drift = 0;
     return;
   }
-  if (!SKI.route) { _simFix(_simStep(SIM.ll, GEO.dest.ll, 6 * dt)); return; }
+  if (!SKI.route) { _simFix(_simStep(SIM.ll, GEO.dest.ll, 6 * dt), light); return; }
   var sig = SKI.route.edges.join(',');
   if (sig !== SIM.sig || !SIM.path) { SIM.sig = sig; SIM.path = _simPath(SKI.route); SIM.s = -1; }
   var P = SIM.path;
-  if (!P.pts.length) { _simFix(_simStep(SIM.ll, GEO.dest.ll, 6 * dt)); return; }
+  if (!P.pts.length) { _simFix(_simStep(SIM.ll, GEO.dest.ll, 6 * dt), light); return; }
   if (SIM.s < 0) {           // straight onto the line: a walk to the first run is no sight to watch
     SIM.s = _simProject(P, SIM.ll).s;
   }
   var here = _simAt(P, SIM.s);
-  if (here.end || SIM.s >= P.cum[P.cum.length - 1] - 0.5) { _simFix(_simStep(SIM.ll, GEO.dest.ll, 6 * dt)); return; }
+  if (here.end || SIM.s >= P.cum[P.cum.length - 1] - 0.5) { _simFix(_simStep(SIM.ll, GEO.dest.ll, 6 * dt), light); return; }
   SIM.s = Math.min(P.cum[P.cum.length - 1], SIM.s + here.v * dt);
-  _simFix(_simAt(P, SIM.s).ll);
+  _simFix(_simAt(P, SIM.s).ll, light);
 }
 function simPlay() {
   if (!SIM.ll) { _simPaint(L('קודם לחץ על המפה כדי לבחור נקודת התחלה.', 'Tap the map first to choose a starting point.')); return; }
   if (!GEO.dest) { _simPaint(L('קודם בחר יעד ב"קח אותי ל…".', 'Choose a destination in "Take me to…" first.')); return; }
   SIM.run = true;
-  if (!SIM.t) SIM.t = setInterval(_simTick, 1000);
+  if (!SIM.t) SIM.t = setInterval(_simTick, 1000 / SIM_HZ);
   _simPaint();
 }
-function simPause() { SIM.run = false; _simPaint(); }
+function simPause() { SIM.run = false; if (SIM.on && SIM.ll && GEO.me) _simFix(SIM.ll); _simPaint(); }
 function simOff() {          // the route left on purpose: about 150 m to one side
   if (!SIM.on || !SIM.ll) return;
   var P = SIM.path, a = SIM.ll, b = SIM.ll;
@@ -32111,7 +32125,7 @@ function simOff() {          // the route left on purpose: about 150 m to one si
   var dx = b[1] - a[1], dy = b[0] - a[0], l = Math.sqrt(dx * dx + dy * dy) || 1;
   SIM.dir = [dx / l * 0.002, -dy / l * 0.002];   // at right angles to the way he was going
   if (!P || SIM.s < 0) SIM.dir = [0.002, 0.002];
-  SIM.drift = Math.ceil(150 / (6 * SIM.f)) + 1;
+  SIM.drift = (Math.ceil(150 / (6 * SIM.f)) + 1) * SIM_HZ;
   if (!SIM.run) simPlay();
 }
 function simSpeed(v) { SIM.f = +v || 5; _simPaint(); }
