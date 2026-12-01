@@ -295,5 +295,18 @@ async function reportCreditOut() {
   process.exitCode = 1;
 }
 
+// ── the morning nudge (1.12): once the lifts are open, the admins' phones
+// are told the day's channel update is ready. cl_morning_nudge rings once a
+// day however many runs call it; before the SQL is run it just is not there.
+async function morningNudge(d) {
+  try {
+    const hour = +new Date().toLocaleString('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', hour12: false });
+    if (!(hour >= 9 && hour < 12) || !(d && d.lifts_open_local > 0)) return;
+    const { data, error } = await supabase.rpc('cl_morning_nudge');
+    if (error) console.warn('Morning nudge unavailable:', error.message);
+    else if (data) console.log('Morning nudge sent to the admins.');
+  } catch (e) { console.warn('Morning nudge failed:', e.message); }
+}
+await morningNudge(data);
 await reportStuckPushes();
 await reportCreditOut();

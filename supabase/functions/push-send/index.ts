@@ -297,6 +297,52 @@ async function sendInvite(
   });
 }
 
+// The morning nudge: the day's update for the WhatsApp channel is ready.
+// Only to the admins' devices (cl_admin_push_targets); the tap opens the
+// site on the channel tab, where the text and picture wait.
+async function sendNudge(
+  rest: (path: string, init?: RequestInit) => Promise<Response>,
+  subject: string, pub: string, priv: string,
+) {
+  const tRes = await rest("rpc/cl_admin_push_targets", { method: "POST", body: "{}" });
+  if (!tRes.ok) return new Response("admin targets failed: " + (await tRes.text()), { status: 500 });
+  const targets: { endpoint: string; p256dh: string; auth: string; lang: string }[] = await tRes.json();
+  const payload = JSON.stringify({
+    title: "📲 עדכון הבוקר לערוץ מוכן",
+    body: "המעליות נפתחו. הטקסט והתמונה מחכים לך באתר: לחיצה, שתף, וואטסאפ.",
+    severity: "info",
+    tag: "cervinia-morning",
+    url: "./index.html?open=chan",
+  });
+  let sent = 0, gone = 0, failed = 0;
+  for (const t of targets) {
+    try {
+      const res = await fetch(t.endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: await vapidHeader(t.endpoint, subject, pub, priv),
+          "Content-Encoding": "aes128gcm",
+          "Content-Type": "application/octet-stream",
+          TTL: "21600",
+          Urgency: "normal",
+        },
+        body: await encryptPayload(payload, t.p256dh, t.auth),
+      });
+      if (res.status === 404 || res.status === 410) {
+        gone++;
+        await rest("push_subs?endpoint=eq." + encodeURIComponent(t.endpoint), { method: "DELETE" });
+      } else if (res.ok) sent++;
+      else { failed++; console.error("nudge push " + res.status + " " + (await res.text()).slice(0, 200)); }
+    } catch (e) {
+      failed++;
+      console.error("nudge push threw: " + (e instanceof Error ? e.message : String(e)));
+    }
+  }
+  return new Response(JSON.stringify({ nudge: "morning", sent, gone, failed }), {
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 /* --------------------------------------------------------------- main -- */
 
 Deno.serve(async (req) => {
@@ -350,6 +396,7 @@ Deno.serve(async (req) => {
   let alertId = "";
   let invite: { group?: string; user?: string } | null = null;
   let reply = "";
+  let nudge = "";
   try {
     const body = await req.json();
     // Supabase's database webhook shape, with a plain {id} accepted too so the
@@ -359,10 +406,16 @@ Deno.serve(async (req) => {
     if (body?.invite) invite = body.invite;
     // A reply in the forum (cl_reply_push): {reply: id}
     if (body?.reply) reply = String(body.reply);
+    // The morning nudge to the admins (cl_morning_nudge): {nudge: "morning"}
+    if (body?.nudge) nudge = String(body.nudge);
   } catch { /* falls through to the check below */ }
 
   if (reply) {
     return await sendReply(rest, reply, SUBJECT, VAPID_PUB, VAPID_PRIV);
+  }
+
+  if (nudge === "morning") {
+    return await sendNudge(rest, SUBJECT, VAPID_PUB, VAPID_PRIV);
   }
 
   if (invite) {
