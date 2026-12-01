@@ -2952,6 +2952,21 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
   else ok();
 }
 
+// ── a short walk on the snow or skiing all the way: he is asked (1.12) ──
+{
+  const T = 'where the quickest way walks on the snow and a way on skis exists, he is asked which';
+  const r = await page.evaluate(async () => {
+    await _skiLoad();
+    const keep = { lv: GEO.level, live: window._liveRow, alts: SKI.alts };
+    window._liveRow = null; GEO.level = 3;
+    SKI.alts = _skiPlan([45.89459, 7.6468], [45.89342, 7.64766]);
+    const html = _skiAltsHtml(), ids = SKI.alts.map(a => a.ids.join('+'));
+    GEO.level = keep.lv; window._liveRow = keep.live; SKI.alts = keep.alts;
+    return { html, ids };
+  });
+  if (!/הליכה קצרה/.test(r.html) || !r.ids.some(x => /ski/.test(x))) fail(T, 'the choices: ' + r.ids.join(', ')); else ok();
+}
+
 // ── every Breuil lift the resort reports is ours, and its hours are read ──
 // Cretaz, Campetto, Baby La Vieille and the Cretaz carpet joined the feed
 // after the lift list was made, so a running Cretaz read as closed (1.12).
