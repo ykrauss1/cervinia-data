@@ -9229,7 +9229,7 @@ function _navParkItems() {
 var NAV_EXTRA = [
   // Valle Ski Service, 20 m from the Cielo Alto chairlift, also sells ski
   // passes (its own description) - so it is a ticket office too (Yossi, 23.11)
-  ['ticket', 'Valle Ski Service · Cielo Alto', 45.92934, 7.63326],
+  ['ticket', 'Valle Ski Service · Cielo Alto', 45.92989, 7.63306],
   // the main ticket office is on the lower floor of the Breuil valley station
   // of the Plan Maison gondola and cable car (Yossi, 1.12) - between the
   // bottoms of the two lifts, which OSM puts 15 m apart in the one building
@@ -11998,6 +11998,7 @@ var OM_PLACE = {
   ticket: { pr: 6.4, z: 16, col: '#7b1fa2' },
   aid:    { pr: 6.8, z: 16, col: '#d93025' },
   pharm:  { pr: 7,   z: 16, col: '#188038' },
+  shop:   { pr: 6.6, z: 16, col: '#e37400' },
   atm:    { pr: 8,   z: 17, col: '#5f6b7a' },
   wc:     { pr: 8.5, z: 17, col: '#5f6b7a' }
 };
@@ -12016,6 +12017,7 @@ function _omPlaces() {
   _navParkItems().forEach(function (it) { put('park', it); });
   ['rental', 'ticket', 'aid', 'pharm', 'atm'].forEach(function (k) { _navPoi(k).forEach(function (it) { put(k, it); }); });
   _navPoi('wc').concat(_navWcStations()).forEach(function (it) { put('wc', it); });
+  OM_SHOPS.forEach(function (sh) { put('shop', { name: '🛒 ' + sh.name, en: sh.name, ll: sh.ll, q: sh.q, shop: sh }); });
   // a place alone in its kind may step aside to be seen at any zoom; in a
   // street of rental shops only from 17, or 16 is a tangle of lines
   out.forEach(function (a) { a.lone = !out.some(function (b) { return b !== a && b.c === a.c && _skiDist(a.ll, b.ll) < 90; }); });
@@ -12047,7 +12049,7 @@ function _omPlaceMark(ctx, l, x, y, z, FONT, free) {
   else { ctx.font = '12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText(l.img === 'boots' ? '🎿' : l.t, x, y + 0.5); }
   ctx.restore();
   // the name: a car park from 16, a shop or an office from 17
-  if (l.nm && z >= (l.c === 'park' ? 16 : 17) && /^(park|rental|ticket)$/.test(l.c)) {
+  if (l.nm && z >= (l.c === 'park' ? 16 : 17) && /^(park|rental|ticket|shop)$/.test(l.c)) {
     var f = '600 10.5px ' + FONT; ctx.font = f;
     var w = ctx.measureText(l.nm).width, tx = x + r + 3;
     if (free([tx - 1, y - 7, tx + w + 2, y + 7])) {
@@ -12061,8 +12063,21 @@ var OM_PLACE_SPOTS = [[0, 0], [26, 0], [-26, 0], [0, 26], [0, -26], [24, 22], [-
 // a place's card: what the site says of it, the phone, the way there
 var OM_PLACE_KIND = {
   park: ['חניון', 'Car park'], rental: ['השכרת ציוד', 'Ski rental'], ticket: ['קופת סקי פס / כרטיסים', 'Ski pass / ticket office'],
-  aid: ['שירות רפואי', 'Medical'], pharm: ['בית מרקחת', 'Pharmacy'], atm: ['כספומט', 'Cash machine'], wc: ['שירותים', 'Toilets']
+  aid: ['שירות רפואי', 'Medical'], pharm: ['בית מרקחת', 'Pharmacy'], atm: ['כספומט', 'Cash machine'], wc: ['שירותים', 'Toilets'],
+  shop: ['מכולת / סופרמרקט', 'Grocery']
 };
+// The village's grocery shops (Yossi, 1.12), placed and timed by their
+// Google Maps pages (1.12.2026); the hours are said as Google's, to check.
+// What they sell, in general words; from the Hebrew card a link to the
+// kashrut section's "what there is in the village" (not in English).
+var OM_SHOPS = [
+  { name: 'Crai', addr: 'Via A. Carrel', ll: [45.93594, 7.63016], q: 'CRAI Via A. Carrel Breuil-Cervinia',
+    hours: ['כל יום 08:00–13:00, 15:00–19:30', 'Daily 08:00–13:00, 15:00–19:30'],
+    what: ['סופרמרקט קטן, מצרכים בסיסיים.', 'A small supermarket: the basics.'] },
+  { name: 'Cidac Supermercato', addr: 'Breuil-Cervinia', ll: [45.93384, 7.63094], q: 'Cidac Supermercato Cervinia',
+    hours: ['כל יום 08:00–13:00, 15:00–20:00', 'Daily 08:00–13:00, 15:00–20:00'],
+    what: ['סופרמרקט.', 'A supermarket.'] }
+];
 function _omPlaceCard(l) {
   var it = l.it || {}, k = l.c, kind = OM_PLACE_KIND[k] || ['', ''];
   var btn = 'display:inline-flex;align-items:center;gap:4px;margin:8px 6px 0 0;padding:7px 13px;border-radius:18px;border:1px solid #c9d6e3;background:#fff;color:#1a5fb4;font-family:inherit;font-size:0.82rem;font-weight:700;text-decoration:none;cursor:pointer;';
@@ -12081,13 +12096,30 @@ function _omPlaceCard(l) {
     h += '<div style="font-size:0.8rem;color:#5f6b7a;">' + L(kind[0], kind[1]) + ' · <bdi>' + esc(shop[1]) + '</bdi></div>';
     if (RENT_HOURS[shop[0]]) h += '<div style="font-size:0.8rem;color:#33475b;margin-top:4px;">🕐 ' + _rentHours(shop[0]) + '</div>';
   }
+  // a rental shop that also sells ski passes (Valle Ski Service at Cielo
+  // Alto, Yossi 1.12: "important to say")
+  if (k === 'rental' && NAV_EXTRA.some(function (x) { return x[0] === 'ticket' && _skiDist([x[2], x[3]], it.ll) < 40; }))
+    h += '<div style="font-size:0.82rem;color:#7b1fa2;font-weight:700;margin-top:4px;">🎫 ' + L('אפשר לקנות כאן גם סקיפס', 'Ski passes are sold here too') + '</div>';
+  var gs = k === 'shop' && it.shop;
+  if (gs) {
+    h += '<div style="font-size:0.8rem;color:#5f6b7a;">' + L(kind[0], kind[1]) + ' · <bdi>' + esc(gs.addr) + '</bdi></div>'
+      + '<div style="font-size:0.82rem;color:#33475b;margin-top:4px;">' + L(gs.what[0], gs.what[1]) + '</div>'
+      + '<div style="font-size:0.8rem;color:#33475b;margin-top:4px;">🕐 <bdi>' + L(gs.hours[0], gs.hours[1]) + '</bdi> '
+      + '<span style="color:#7b8798;">' + L('(לפי Google Maps, כדאי לוודא)', '(per Google Maps, worth checking)') + '</span></div>';
+  }
   h += '<div>';
   if (it.tel) h += '<a href="tel:' + esc(it.tel) + '" style="' + btn + '">📞 <bdi dir="ltr">' + esc(_rentTelShow(it.tel)) + '</bdi></a>';
   if (lot && lot.info_url) h += '<a href="' + esc(lot.info_url) + '" target="_blank" rel="noopener" style="' + btn + '">🌐 ' + L('מידע', 'Info') + '</a>';
   if (it.site) h += '<button type="button" onclick="navPanel(\'\');_omSite(\'' + it.site + '\')" style="' + btn + '">📖 ' + L('מה כתוב באתר', 'What the site says') + '</button>';
+  if (gs && L('he', 'en') === 'he') h += '<button type="button" onclick="navPanel(\'\');_omKosher()" style="' + btn + '">✡️ כשרות: מה יש בכפר</button>';
   if (it.q) h += '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.q) + '" target="_blank" rel="noopener" style="' + btn + '">ℹ️ ' + L('שעות ופרטים', 'Hours and details') + '</a>';
   h += '</div>';
   return h + _omGo(it.ll) + '🎯 ' + L('נווט לכאן', 'Go here') + '</button>';
+}
+// the kashrut section, at "what there is in the village"
+function _omKosher() {
+  try { openM('kosherModal'); } catch (e) { return; }
+  setTimeout(function () { var el = document.getElementById('kosher-cervinia-title'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 300);
 }
 // the site's page for it, at the right tab
 function _omSite(id) {

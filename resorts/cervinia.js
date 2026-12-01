@@ -97,7 +97,8 @@ var RENT_SHOPS = [
   // its own site (cerviniaski.com) places it on its map, Via Cristallo 2 (Yossi, 27.11)
   ['Corradi Nicola', 'Via Cristallo 2', '+393713705176', [45.93310, 7.62862]],
   ['Adriano Sport', 'Plan Maison', '+390166949220', [45.9408, 7.65418]],
-  ['Valle Ski Service', 'Cielo Alto', '+390166545917', [45.92934, 7.63326]],
+  // its Google Maps pin, "GYAN ski rent - Valle Ski Service", Via Piolet 16 (1.12)
+  ['Valle Ski Service', 'Cielo Alto', '+390166545917', [45.92989, 7.63306]],
   ['GalSport', 'Valtournenche, at the gondola', '', [45.88823, 7.62400], 1],
   // on the SR46 in the village, Capoluogo 20 (Yossi's map, 23.11)
   ['Pellissier Sport', 'Valtournenche', '', [45.87520, 7.62260], 1]
