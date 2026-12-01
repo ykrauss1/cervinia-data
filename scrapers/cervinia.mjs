@@ -249,6 +249,14 @@ async function scrape() {
     }).catch(() => null);
     if (lifts_detail) {
       lifts_detail.at = new Date().toISOString();
+      // today's hours of each lift, as the page prints them under SKI LIFTS
+      // ("Breuil-Plan Maison / 08:30 - 4:50"), keyed by the feed's own name
+      try {
+        const text = await page.evaluate(() => document.body.innerText || '');
+        const hours = liftHours(text, lifts_detail.lifts);
+        if (Object.keys(hours).length) { lifts_detail.hours = hours; console.log('Lift hours:', JSON.stringify(hours)); }
+        else console.log('LIFT HOURS NOT FOUND');
+      } catch (e) { console.log('Lift hours error:', e.message); }
       console.log('Lifts one by one:', lifts_detail.lifts.map(l => l[1] + '=' + l[2]).join(', '));
       // the runs too: the router closes a run by these (26.11), and the log is
       // where to check that a name on the map still matches a name here
@@ -598,6 +606,35 @@ async function scrape() {
   };
 
   return result;
+}
+
+// The page lists the lifts of the shown area (Breuil-Cervinia) with their
+// hours, in the feed's order, under "SKI LIFTS" and before "SLOPES". The
+// afternoon is written on a 12-hour clock ("4:50" is 16:50). The same name
+// can come twice (the Breuil-Plan Maison cable car and gondola): the n-th
+// time a name appears is the n-th lift of that name in the feed, whose names
+// carry the kind ("FU ...", "TC ...").
+export function liftHours(text, lifts) {
+  const lines = String(text || '').split(/\n/).map(l => l.trim()).filter(Boolean);
+  const a = lines.findIndex(l => /^ski lifts$/i.test(l)), b = lines.findIndex((l, i) => i > a && /^slopes$/i.test(l));
+  if (a < 0) return {};
+  const part = lines.slice(a + 1, b > a ? b : undefined);
+  const T = /^(\d{1,2}):(\d\d)\s*-\s*(\d{1,2}):(\d\d)/;
+  const two = n => String(n).padStart(2, '0');
+  const bare = n => String(n || '').toLowerCase().replace(/^(fu|tc|ts|tsd|tph|sk|tr|tk)\s+/, '').trim();
+  const pool = (lifts || []).filter(l => /cervinia/i.test(l[0])), used = new Set(), out = {};
+  for (let i = 0; i + 1 < part.length; i++) {
+    const m = part[i + 1].match(T);
+    if (!m || T.test(part[i])) continue;
+    let h1 = +m[1], h2 = +m[3];
+    if (h1 < 7) h1 += 12;
+    if (h2 < 8) h2 += 12;
+    const k = pool.findIndex((l, j) => !used.has(j) && bare(l[1]) === part[i].toLowerCase());
+    if (k < 0) continue;
+    used.add(k);
+    out[pool[k][1]] = two(h1) + ':' + m[2] + '-' + two(h2) + ':' + m[4];
+  }
+  return out;
 }
 
 export { scrape };

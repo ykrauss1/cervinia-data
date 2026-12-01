@@ -2427,8 +2427,9 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     _skiUse(graph);
     const g = SKI.graph;
     const names = (rt) => rt ? rt.edges.map(i => g.edges[i]).filter(e => e[4] === 'u' || e[4] === 'r').map(e => g.ways[e[2]].feed || g.ways[e[2]].name) : null;
-    // every lift the feed reports on, open
-    const allOpen = [...new Set(g.ways.filter(w => w.feed).map(w => w.feed))].map(n => ['CERVINIA', n, 'O', 'X']);
+    // every lift the feed reports on, open - but the Cretaz chair, left out
+    // of today's feed, to show that a covered lift missing from it is closed
+    const allOpen = [...new Set(g.ways.filter(w => w.feed).map(w => w.feed))].filter(n => n !== 'Cretaz').map(n => ['CERVINIA', n, 'O', 'X']);
     const feed = (closed, ageMin) => ({ updated_at: new Date().toISOString(), lifts_detail: {
       at: new Date(Date.now() - ageMin * 60000).toISOString(),
       lifts: allOpen.map(l => closed.includes(l[1]) ? [l[0], l[1], 'F', l[3]] : l), pistes: [] } });
@@ -2939,6 +2940,29 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
   else if (!r.ahead) fail(T, 'the bearing ahead along the route');
   else if (r.rideFace !== '1,-1,-1,1,1') fail(T, 'the recommended-route rider faces ' + r.rideFace);
   else if (!r.fastSvg || !r.heading || !r.west || !r.boardSvg) fail(T, 'the picture: ' + JSON.stringify(r));
+  else ok();
+}
+
+// ── every Breuil lift the resort reports is ours, and its hours are read ──
+// Cretaz, Campetto, Baby La Vieille and the Cretaz carpet joined the feed
+// after the lift list was made, so a running Cretaz read as closed (1.12).
+// The scraper reads each lift's hours off the same page for the lift card.
+{
+  const T = 'the Breuil lifts in the live feed are known, and their hours are read';
+  const g = JSON.parse(fs.readFileSync(path.join(path.dirname(PAGE), 'data', 'ski-graph-cervinia.json'), 'utf8'));
+  const by = {}; g.ways.forEach(w => { if (w.k === 'l' && w.feed) by[w.feed] = 1; });
+  const need = ['FU Breuil-Plan Maison', 'TC Breuil-Plan Maison', 'Plateau Rosa', 'Cime Bianche Laghi', 'Bontadini', 'Cretaz', 'Fornet', 'Pancheron',
+    'Plan Maison', 'Campetto', 'Goillet', 'Baby La Vieille', 'Tappeto Cretaz', 'Tappeto Plan Maison'];
+  const miss = need.filter(n => !by[n]);
+  let hrs = null;
+  try {
+    const { liftHours } = await import(path.join(path.dirname(PAGE), 'scrapers', 'cervinia.mjs'));
+    const C = 'CERVINIA IMPIANTI';
+    hrs = liftHours('SKI LIFTS\nCervinia\nBreuil-Plan Maison\n08:30 - 4:50\nCretaz\n09:00 - 4:00\nBreuil-Plan Maison\n08:45 - 4:00\nSLOPES\n5 Bassa',
+      [[C, 'CERVINIA', 'F', 'TPH'], [C, 'FU Breuil-Plan Maison', 'O', 'TPH'], [C, 'TC Breuil-Plan Maison', 'O', 'TC'], [C, 'Cretaz', 'O', 'TSD']]);
+  } catch (e) { hrs = { error: e.message }; }
+  if (miss.length) fail(T, 'not tied to a lift on the map: ' + miss.join(', '));
+  else if (!hrs || hrs['FU Breuil-Plan Maison'] !== '08:30-16:50' || hrs['TC Breuil-Plan Maison'] !== '08:45-16:00' || hrs['Cretaz'] !== '09:00-16:00') fail(T, 'the hours read: ' + JSON.stringify(hrs));
   else ok();
 }
 
