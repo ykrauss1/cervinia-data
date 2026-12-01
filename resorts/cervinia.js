@@ -79,8 +79,9 @@ var SKI_RUN_BOX = [45.86, 7.58, 45.965, 7.700];
 // and not on the map.
 var RENT_SHOPS = [
   // name, address, phone, [lat, lng] or null, in Valtournenche
-  // on Via Funivie, about 50 m before the lift station - not in it (Yossi, 1.12)
-  ['Genzianella Sport', 'Piazzale Funivie 14', '+390166550102', [45.93387, 7.63305]],
+  // on Via Funivie, before the lift station - not in it; the spot is Google
+  // Maps' pin for the shop, which Yossi pointed to (1.12)
+  ['Genzianella Sport', 'Piazzale Funivie 14', '+390166550102', [45.93364, 7.63259]],
   ['Ski 2.0', 'Via Carrel 2', '+390166691210', [45.93475, 7.63042]],
   ['Cervinia 2001', 'Via Carrel 11', '+390166948713', [45.93510, 7.63050]],
   ['Uainot (snowboard)', 'Via Carrel 10', '+390166940231', [45.93502, 7.63046]],
