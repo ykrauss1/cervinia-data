@@ -14,7 +14,7 @@ the map, not the code, has to be checked.
 
 Nothing in here knows about Cervinia: another resort is another raw file.
 """
-import json, math, re, sys
+import json, math, sys
 from collections import defaultdict
 
 R = 6371000.0
@@ -98,7 +98,7 @@ def add_missing_runs(area, raw):
     lines = defaultdict(list)      # run number -> its OSM lines
     for el in raw['elements']:
         t = el.get('tags', {})
-        ref = re.sub(r'^(\d+)\.0+$', r'\1', (t.get('piste:ref') or t.get('ref') or '').strip()) or None
+        ref = t.get('piste:ref') or t.get('ref')
         if el['type'] == 'way' and ref and t.get('piste:type') == 'downhill' and el.get('geometry'):
             lines[ref.replace(' ', '').lower()].append([(p['lat'], p['lon']) for p in el['geometry']])
     for el in extra.get('elements', ()):
@@ -372,7 +372,7 @@ def main():
         total = sum(dist(g[i], g[i + 1]) for i in range(len(g) - 1)) or 1
         t = w['tags']
         info = {'k': w['kind'], 'id': w['id']}
-        ref = re.sub(r'^(\d+)\.0+$', r'\1', (t.get('piste:ref') or t.get('ref') or '').strip()) or None
+        ref = t.get('piste:ref') or t.get('ref')
         name = t.get('piste:name') or t.get('name')
         if ref: info['ref'] = ref
         if name: info['name'] = name

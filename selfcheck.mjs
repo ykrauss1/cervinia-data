@@ -2978,7 +2978,7 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     if (!w || w.k !== 'p' || !w.ref || !(n[0] < 45.958 && n[1] < 7.725)) return;
     String(w.ref).toLowerCase().split('/').forEach(r => { r = r.replace(/\s+/g, ''); (have[r] = have[r] || new Set()).add(e[2]); });
   });
-  const MAP = ['1', '2', '3', '3bis', '4', '5', '5bis', '6', '6bis', '7', '7bis',
+  const MAP = ['1', '2', '3', '3.0', '3.00', '3bis', '4', '5', '5bis', '6', '6.0', '6.00', '6bis', '7', '7.0', '7.00', '7bis',
     '8', '8bis', '9bis', '10', '11', '12', '13', '14', '16', '21', '22', '24', '24bis', '26', '27', '29', '29bis', '30',
     '33', '34', '35', '36', '37', '38', '39', '46', '47', '59', '62', '80', '81', '87', '88'];
   const missing = MAP.filter(r => !have[r]);
