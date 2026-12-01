@@ -2829,6 +2829,119 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
   else ok();
 }
 
+// ── our map shows the village's places, each with a card ─────────────────
+// Every rental shop the site knows (with the rental page's boots), the car
+// parks with their guide's words, ski pass offices, medical places,
+// pharmacies, cash machines and toilets (Yossi, 1.12). A tap opens a card
+// that leads to the site's page and navigates there.
+{
+  const T = 'our map shows every rental shop, the car parks and the other places, with cards';
+  const dir = path.dirname(PAGE);
+  const r = await page.evaluate(async ([graph, base, poi]) => {
+    const realGraph = SKI.graph, realPoi = NAV_POI.items, g = JSON.parse(JSON.stringify(graph));
+    try {
+      _skiUse(g); NAV_POI.items = poi.items; OURMAP.data = base; _omBuild();
+      const P = OURMAP.labels.filter(l => l.k === 'place'), by = {};
+      P.forEach(l => { by[l.c] = (by[l.c] || 0) + 1; });
+      const shops = RENT_SHOPS.filter(x => x[3]), lost = shops.filter(x => !P.some(l => l.c === 'rental' && l.it.en === x[0] + ' · ' + x[1])).map(x => x[0]);
+      const lots = (window._texts.parking.lots || []).filter(x => _geoLL(x.latlon)).length;
+      const z = 17, s = Math.pow(2, z), cx = _omX(7.6315) * s, cy = _omY(45.9355) * s, W = 900, H = 900;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const o = { x: cx - W / 2, y: cy - H / 2 };
+      _omDraw({ getZoom: () => z, getPixelOrigin: () => o }, c.getContext('2d'), { min: { x: 0, y: 0 }, max: { x: W, y: H } });
+      const hit = {}; OURMAP.hits.forEach(h => { if (h.l.k === 'place') hit[h.l.c] = hit[h.l.c] || h.l; });
+      const z16 = P.filter(l => l.z <= 16).map(l => l.c), z17only = P.filter(l => l.z === 17).map(l => l.c);
+      return { by, lost, lots, boots: P.filter(l => l.c === 'rental').every(l => l.img === 'boots'), drawn: Object.keys(hit),
+        z16: [...new Set(z16)], z17only: [...new Set(z17only)],
+        rentCard: hit.rental ? _omPlaceCard(hit.rental) : '', parkCard: hit.park ? _omPlaceCard(hit.park) : '',
+        ticketCard: P.filter(l => l.c === 'ticket').map(_omPlaceCard)[0] || '' };
+    } finally { NAV_POI.items = realPoi; if (realGraph) _skiUse(realGraph); }
+  }, [JSON.parse(fs.readFileSync(path.join(dir, 'data', 'ski-graph-cervinia.json'), 'utf8')),
+      JSON.parse(fs.readFileSync(path.join(dir, 'data', 'basemap-cervinia.json'), 'utf8')),
+      JSON.parse(fs.readFileSync(path.join(dir, 'data', 'poi-cervinia.json'), 'utf8'))]);
+  const kinds = ['park', 'rental', 'ticket', 'aid', 'pharm', 'atm', 'wc'], none = kinds.filter(k => !r.by[k]);
+  if (none.length) fail(T, 'no ' + none.join(', ') + ' on the map: ' + JSON.stringify(r.by));
+  else if (r.lost.length) fail(T, 'rental shops missing: ' + r.lost.join(', '));
+  else if (r.by.park !== r.lots) fail(T, r.by.park + ' car parks of ' + r.lots);
+  else if (!r.boots) fail(T, 'a rental shop without the rental boots');
+  else if (r.z16.some(k => k === 'atm' || k === 'wc') || r.z17only.some(k => k === 'park' || k === 'rental')) fail(T, 'the zooms: ' + JSON.stringify(r));
+  else if (r.drawn.indexOf('rental') < 0 || r.drawn.indexOf('park') < 0) fail(T, 'nothing drawn in Breuil at 17: ' + r.drawn.join(','));
+  else if (!/rental-boots\.png/.test(r.rentCard) || !/rentalModal/.test(r.rentCard) || !/נווט לכאן/.test(r.rentCard) || !/tel:/.test(r.rentCard)) fail(T, 'the rental card: ' + r.rentCard.slice(0, 160));
+  else if (!/parkingModal/.test(r.parkCard) || !/📍/.test(r.parkCard) || !/נווט לכאן/.test(r.parkCard)) fail(T, 'the car park card: ' + r.parkCard.slice(0, 160));
+  else if (!/skipassModal/.test(r.ticketCard)) fail(T, 'the ticket office card: ' + r.ticketCard.slice(0, 160));
+  else ok();
+}
+
+// ── where I am: the skier in the circle takes the guidance's state ────────
+// Upright walking, in a cabin or on a chair on a lift, leaning on a run by
+// its colour, a snowboarder when the board is on, and the speed hint where
+// the step says to keep speed (Yossi, 1.12).
+{
+  const T = 'the position marker shows walking, lifts, the run\'s lean, the board and the speed hint';
+  const dir = path.dirname(PAGE);
+  const r = await page.evaluate(async (graph) => {
+    const realGraph = SKI.graph, g = JSON.parse(JSON.stringify(graph));
+    const keep = { me: GEO.me, dest: GEO.dest, route: SKI.route, board: GEO.board, local: LOCAL.on, prof: SKI.prof };
+    const out = {};
+    try {
+      _skiUse(g);
+      let at = null; GEO.me = { getLatLng: () => ({ lat: at[0], lng: at[1] }) }; GEO.dest = { id: 't', ll: [0, 0] };
+      // the state at the middle of each step of the route from a to b
+      const walk = (a, b, board) => {
+        GEO.board = board; const alts = _skiPlan(a, b); SKI.route = alts[0] && alts[0].route; ME.rt = null;
+        if (!SKI.route) return [];
+        return skiSteps(SKI.route).map(s => { const geom = _skiGeom(g.edges[SKI.route.edges[s.i]]); at = geom[Math.floor(geom.length / 2)]; const st = _meState(); return st.k + (st.d || '') + (st.fast ? 'f' : '') + (st.board ? 'b' : ''); });
+      };
+      out.down = walk([45.9411, 7.6560], [45.9346, 7.6312], false);
+      out.up = walk([45.9346, 7.6330], [45.9411, 7.6560], false);
+      out.chair = walk([45.9411, 7.6560], [45.94488, 7.70848], false);
+      out.board = walk([45.9411, 7.6560], [45.93428, 7.63366], true);
+      SKI.route = null; GEO.board = false; LOCAL.on = true; out.local = _meState().k; LOCAL.on = false; out.idle = _meState().k;
+      const svg = (st, h) => _meSvg(Object.assign({ d: 0, fast: false, board: false }, st), h);
+      out.lean = [1, 2, 3].map(d => (svg({ k: 'run', d }).match(/rotate\((\d+) 24 24\)"><image/) || [])[1]);
+      out.pics = [svg({ k: 'run', d: 2 }), svg({ k: 'run', d: 2, fast: true }), svg({ k: 'run', d: 2, board: true }), svg({ k: 'run', d: 2, board: true, fast: true })].map(x => (x.match(/img\/(me-[a-z-]+)-128\.png/) || [])[1]).join(',');
+      out.ring = [1, 2, 3].map(d => (svg({ k: 'run', d }).match(/r="19" fill="#fff" stroke="([^"]+)"/) || [])[1]);
+      out.fastSvg = /stroke-dasharray/.test(svg({ k: 'run', d: 2, fast: true })) && !/stroke-dasharray/.test(svg({ k: 'run', d: 2 }));
+      out.heading = /rotate\(90 24 24\)"><path d="M24 -3\.2/.test(svg({ k: 'stand' }, 90)) && !/M24 -3\.2/.test(svg({ k: 'stand' }, null));
+      out.west = /scale\(-1 1\)/.test(svg({ k: 'run', d: 1, face: -1 }, 0)) && !/scale\(-1 1\)/.test(svg({ k: 'run', d: 1, face: 1 }, 270));
+      // the facing: east on the screen right, west left; a run straight down
+      // the screen keeps the last; a flip waits 2 s; a turned map counts
+      const kf = { face: ME.face, at: ME.flipAt, rot: GEO.mapRot }, F = [];
+      ME.face = null; ME.flipAt = 0; GEO.mapRot = 0;
+      F.push(_meFacing(100, 0));            // east: right
+      F.push(_meFacing(175, 500));          // almost straight down: stays
+      F.push(_meFacing(260, 1000));         // west, just now: not yet
+      F.push(_meFacing(85, 1500));          // a wiggle back east: cancels
+      F.push(_meFacing(260, 2000)); F.push(_meFacing(255, 3000)); F.push(_meFacing(250, 4100));   // west for 2 s: left
+      GEO.mapRot = 180; F.push(_meFacing(250, 4200)); F.push(_meFacing(250, 6300));               // the map turned round: right
+      out.facing = F.join(',');
+      ME.face = kf.face; ME.flipAt = kf.at; GEO.mapRot = kf.rot;
+      // the bearing ahead along the route, not the GPS's
+      { let a = [45.9411, 7.6560]; GEO.board = false; const alts = _skiPlan(a, [45.9346, 7.6312]); const rt = alts[0] && alts[0].route;
+        const e = g.edges[rt.edges[0]], geom = _skiGeom(e), p0 = geom[0], p1 = geom[Math.min(geom.length - 1, 3)];
+        const b = _meAhead(rt, [p0[0], p0[1]], 0); out.ahead = b != null && Math.abs(((b - _geoBearing([p0[0], p0[1]], [p1[0], p1[1]]) + 540) % 360) - 180) < 60; }
+      out.boardSvg = svg({ k: 'run', d: 1, board: true }) !== svg({ k: 'run', d: 1 });
+      // the rider on the recommended routes faces the way the route goes on the page
+      out.rideFace = [_rideFace(1, 10, 1), _rideFace(1, -10, 1), _rideFace(-1, 1, 10), _rideFace(-1, 10, 2), _rideFace(1, 0, 0)].join(',');
+    } finally { GEO.me = keep.me; GEO.dest = keep.dest; SKI.route = keep.route; GEO.board = keep.board; LOCAL.on = keep.local; ME.rt = null; ME.sig = ''; if (realGraph) _skiUse(realGraph); }
+    return out;
+  }, JSON.parse(fs.readFileSync(path.join(dir, 'data', 'ski-graph-cervinia.json'), 'utf8')));
+  const has = (a, x) => (a || []).indexOf(x) >= 0;
+  if (!r.down.some(x => /^run\d$/.test(x))) fail(T, 'down from Plan Maison: ' + JSON.stringify(r.down));
+  else if (!has(r.up, 'cabin') || !has(r.up, 'walk')) fail(T, 'up to Plan Maison: ' + JSON.stringify(r.up));
+  else if (!has(r.chair, 'chair')) fail(T, 'to Bontadini: ' + JSON.stringify(r.chair));
+  else if (!r.board.some(x => /^run\df?b$/.test(x)) || !r.board.some(x => /f/.test(x))) fail(T, 'on a board, the flat stretch: ' + JSON.stringify(r.board));
+  else if (r.local !== 'walk' || r.idle !== 'stand') fail(T, 'local test ' + r.local + ', idle ' + r.idle);
+  else if (!(+r.lean[0] < +r.lean[1] && +r.lean[1] < +r.lean[2])) fail(T, 'the lean ' + r.lean.join(','));
+  else if (r.ring[0] !== '#1a73e8' || r.ring[1] !== '#d93025' || r.ring[2] !== '#1f2630') fail(T, 'the ring ' + r.ring.join(','));
+  else if (r.pics !== 'me-ski,me-ski-fast,me-board,me-board-fast') fail(T, 'the pictures: ' + r.pics);
+  else if (r.facing !== '1,1,1,1,1,1,-1,-1,1') fail(T, 'the facing ' + r.facing);
+  else if (!r.ahead) fail(T, 'the bearing ahead along the route');
+  else if (r.rideFace !== '1,-1,-1,1,1') fail(T, 'the recommended-route rider faces ' + r.rideFace);
+  else if (!r.fastSvg || !r.heading || !r.west || !r.boardSvg) fail(T, 'the picture: ' + JSON.stringify(r));
+  else ok();
+}
+
 // ── no walk down a slope to a village street ─────────────────────────────
 // From the top of the Cieloalto chair only the blacks 21 and 22 go down. A
 // blue skier was sent 268 m on foot across the slope to a street (30.11):
@@ -2865,7 +2978,7 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     if (!w || w.k !== 'p' || !w.ref || !(n[0] < 45.958 && n[1] < 7.725)) return;
     String(w.ref).toLowerCase().split('/').forEach(r => { r = r.replace(/\s+/g, ''); (have[r] = have[r] || new Set()).add(e[2]); });
   });
-  const MAP = ['1', '2', '3', '3.0', '3.00', '3bis', '4', '5', '5bis', '6', '6.0', '6.00', '6bis', '7', '7.0', '7.00', '7bis',
+  const MAP = ['1', '2', '3', '3bis', '4', '5', '5bis', '6', '6bis', '7', '7bis',
     '8', '8bis', '9bis', '10', '11', '12', '13', '14', '16', '21', '22', '24', '24bis', '26', '27', '29', '29bis', '30',
     '33', '34', '35', '36', '37', '38', '39', '46', '47', '59', '62', '80', '81', '87', '88'];
   const missing = MAP.filter(r => !have[r]);

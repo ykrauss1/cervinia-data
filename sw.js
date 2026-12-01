@@ -59,7 +59,7 @@ const STATIC = ['./index.html', './manifest.json', './icon-192.png',
                 // the chairlift's mark on our map and in a lift's card
                 './img/lift-chair-64.png', './img/lift-chair-128.png', './img/lift-tbar-64.png', './img/lift-tbar-128.png',
                 './img/lift-carpet-64.png', './img/lift-carpet-128.png', './img/lift-gondola-64.png', './img/lift-gondola-128.png', './img/lift-cablecar-64.png', './img/lift-cablecar-128.png', './img/lift-train-64.png', './img/lift-train-128.png',
-                './img/piste-map.jpg', './img/logo.png', './img/cup.png', './img/rental-gear.png', './img/rental-boots.png', './img/montblanc.webp',
+                './img/piste-map.jpg', './img/logo.png', './img/cup.png', './img/rental-gear.png', './img/rental-boots.png', './img/me-ski-128.png', './img/me-ski-fast-128.png', './img/me-board-128.png', './img/me-board-fast-128.png', './img/montblanc.webp',
                 './hero-cervino.jpg', './mymap.jpg', './town-map.jpg',
                 './maps/route-grand_tour.jpg', './maps/route-ventina.jpg', './maps/route-warmup.jpg',
                 './files/packing-list.pdf',

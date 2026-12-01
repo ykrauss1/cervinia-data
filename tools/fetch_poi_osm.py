@@ -32,6 +32,10 @@ KINDS = [
                          or t.get('amenity') == 'ski_rental'),
     ('atm',    lambda t: t.get('amenity') == 'atm' or (t.get('amenity') == 'bank' and t.get('atm') == 'yes')),
     ('pharm',  lambda t: t.get('amenity') == 'pharmacy' or t.get('healthcare') == 'pharmacy'),
+    # added 1.12 for our map; the site does not show these two yet - when the
+    # next run brings them, index.html's OM_PLACE / NAV_NEAR need an entry each
+    ('info',   lambda t: t.get('tourism') == 'information' and t.get('information') in ('office', 'visitor_centre')),
+    ('bus',    lambda t: t.get('highway') == 'bus_stop' or (t.get('public_transport') == 'platform' and t.get('bus') == 'yes')),
 ]
 
 
@@ -75,6 +79,8 @@ def main():
   nwr["healthcare"~"^(first_aid|doctor|clinic|pharmacy|physiotherapist)$"]({bb});
   nwr["shop"~"^(ski|ticket|sports)$"]({bb});
   nwr["rental"]({bb});
+  nwr["tourism"="information"]["information"~"^(office|visitor_centre)$"]({bb});
+  node["highway"="bus_stop"]({bb});
 );
 out tags center;'''
     osm, last = None, ''
