@@ -1767,7 +1767,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.62';
+  var v='v19.65';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -4940,7 +4940,7 @@ A &lt;b&gt;neck gaiter&lt;/b&gt; — a closed tube of fabric pulled over the hea
 
         <div style="padding:10px 13px;border:1.5px solid #d0e8f8;border-radius:10px;background:#f5faff;">
           <div style="font-weight:bold;font-size:0.88rem;margin-bottom:2px;">⛷️ Scuola Sci del Cervino <span style="font-size:0.68rem;background:#1a3a6c;color:white;padding:1px 7px;border-radius:8px;" data-en="since 1936">מאז 1936</span></div>
-          <div style="font-size:0.76rem;color:#555;margin-bottom:5px;">📍 <b>Piazzale Funivie + Chalet Cretaz</b> · ☎ <a href="tel:+390166948744" style="color:#1a73e8;text-decoration:none;"><bdi dir="ltr">+39 0166 948744</bdi></a></div>
+          <div style="font-size:0.76rem;color:#555;margin-bottom:5px;" data-en="📍 Office: &lt;b&gt;Piazza Guido Rey 34&lt;/b&gt; · lessons meet at &lt;b&gt;Chalet Cretaz&lt;/b&gt; · a small office in the Plan Maison top station">📍 משרד: <b>Piazza Guido Rey 34</b> · מפגש לשיעורים: <b>Chalet Cretaz</b> · משרד קטן בתחנה העליונה ב-<bdi>Plan Maison</bdi></div><div style="font-size:0.76rem;color:#555;margin-bottom:5px;">☎ <a href="tel:+390166948744" style="color:#1a73e8;text-decoration:none;"><bdi dir="ltr">+39 0166 948744</bdi></a></div>
           <a href="https://scuolacervino.com/en/" target="_blank" style="font-size:0.76rem;color:#1a73e8;">🌐 scuolacervino.com ↗</a>&nbsp;·&nbsp;<a href="https://www.google.com/maps/search/Scuola%20Sci%20Cervino/@45.9356162,7.6304743,16z" target="_blank" style="font-size:0.76rem;color:#1a73e8;" data-en="🗺️ Map">🗺️ מפה</a>
         </div>
 
@@ -11785,7 +11785,73 @@ function _omLiftCard(l) {
     + '<div style="font-weight:800;font-size:1rem;margin-bottom:4px;">' + (l.t ? '<bdi>' + esc(l.t) + '</bdi>' : t) + '</div>'
     + '<div style="font-size:0.8rem;color:#5f6b7a;margin-bottom:6px;">' + t + '</div>'
     + (w && w.lt !== 'rack' ? _omStateLine(st, true) : '')
+    + _omLiftHours(w)
+    + _omStations(l)
     + (l.foot ? _omGo(l.foot) + '🎯 ' + L('נווט לתחנה התחתונה', 'Go to the bottom station') + '</button>' : '');
+}
+// today's hours of a lift, from the resort's page (lifts_detail.hours, read
+// by the scraper with the states). Only a reading from today counts: the
+// hours change through the season. Always the way to the full timetable.
+function _omLiftHours(w) {
+  var d = window._liveRow && window._liveRow.lifts_detail, h = null;
+  var day = function (t) { try { return new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Rome' }); } catch (e) { return ''; } };
+  if (w && w.feed && d && d.hours && day(d.at || window._liveRow.updated_at) === day(Date.now())) h = d.hours[w.feed] || null;
+  if (!w || !w.feed) return '';
+  return '<div style="font-size:0.85rem;margin:4px 0;">🕐 '
+    + (h ? L('היום: ', 'Today: ') + '<bdi dir="ltr" style="font-weight:700;">' + esc(h.replace('-', '–')) + '</bdi> · ' : '')
+    + '<a href="https://www.cervinia.it/en/impianti" target="_blank" rel="noopener" style="color:#1a73e8;">'
+    + (h ? L('כל השעות באתר האתר', 'All hours on the resort site') : L('שעות הפעילות באתר האתר', 'Opening hours on the resort site')) + '</a></div>';
+}
+// what is at each end of a lift: the huts and restaurants, the shops, ticket
+// offices, toilets and first aid our map knows in the station or at its door,
+// and the few things we know that the open map does not (Yossi, 1.12: "בתחנות
+// גונדולה יש עוד שירותים")
+var OM_STATION_EXTRA = [
+  // our lodging guide: the one hotel on the mountain, right at the top of
+  // the cable car and gondola from Breuil
+  { ll: [45.9407, 7.6540], t: '🏨 Hotel Lo Stambecco', en: '🏨 Hotel Lo Stambecco' },
+  // the ski school keeps a small office in the top station (Yossi, 1.12)
+  { ll: [45.9407, 7.6540], t: '🏫 Scuola di Sci del Cervino · משרד', en: '🏫 Scuola di Sci del Cervino · office' }
+];
+function _omStations(l) {
+  var g = SKI.graph, wi = l.wi;
+  if (!g || wi == null || !OURMAP.labels) return '';
+  var lo = null, hi = null;
+  g.edges.forEach(function (e) {
+    if (e[2] !== wi) return;
+    [g.nodes[e[0]], g.nodes[e[1]]].forEach(function (n) {
+      if (n[2] == null) return;
+      if (!lo || n[2] < lo[2]) lo = n;
+      if (!hi || n[2] > hi[2]) hi = n;
+    });
+  });
+  var near = function (n) {
+    if (!n) return [];
+    var at = [n[0], n[1]], seen = {}, out = [];
+    // "at the station" means in it or at its door: a shop 50 m down the street
+    // is not (Genzianella, 1.12). A hut or restaurant may stand a little apart.
+    var add = function (txt, ll, far) {
+      if (seen[txt] || _skiDist(at, ll) > (far || 45)) return;
+      seen[txt] = 1; out.push(txt);
+    };
+    OURMAP.labels.forEach(function (x) {
+      if (!x.ll) return;
+      if (x.k === 'r' || x.k === 'hut') add('☕ ' + x.t, x.ll, 120);
+      else if (x.k === 'place' && x.c !== 'park' && x.c !== 'atm') {
+        // the name as "the nearest" lists it, without its own emoji; a nameless one by its kind
+        var kind = OM_PLACE_KIND[x.c] || ['', ''], nm = x.c === 'wc' || x.c === 'aid' ? L(kind[0], kind[1]) : (x.nm || L(kind[0], kind[1]));
+        add((x.c === 'rental' ? '🎿' : x.t) + ' ' + nm, x.ll);
+      }
+    });
+    OM_STATION_EXTRA.forEach(function (x) { add(L(x.t, x.en), x.ll); });
+    return out;
+  };
+  var row = function (head, items) {
+    return items.length ? '<div style="font-size:0.82rem;margin-top:6px;line-height:1.7;"><b>' + head + '</b> '
+      + items.map(function (t) { return '<span style="white-space:nowrap;"><bdi>' + esc(t) + '</bdi></span>'; }).join(' · ') + '</div>' : '';
+  };
+  var top = near(hi), bot = lo && hi && _skiDist([lo[0], lo[1]], [hi[0], hi[1]]) > 150 ? near(lo) : [];
+  return row(L('בתחנה העליונה:', 'At the top:'), top) + row(L('בתחנה התחתונה:', 'At the bottom:'), bot);
 }
 // a hut: the guide's card when the site has the hut (by place, or the same
 // first word close by), else its name and the way there
