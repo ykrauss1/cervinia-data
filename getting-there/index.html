@@ -1766,7 +1766,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.66';
+  var v='v19.67';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -9142,8 +9142,8 @@ function _geoDestPaint0() {
     // Say what does lead there, not only what does not (30.11: from the top
     // of Cieloalto only the blacks 21 and 22 go down, and a chairlift is
     // not ridden down - "tick ride down in cabins" would not help)
-    var why2 = GEO.level < 3 ? _skiNoRouteWhy(here, d.ll) : '';
-    if (why2) { info.innerHTML = '🎯 ' + name + ' · ' + crow + '<br>⚠️ ' + why2 + lineNote; return; }
+    var why2 = _skiNoRouteWhy(here, d.ll);
+    if (why2) { info.innerHTML = '🎯 ' + name + ' · ' + crow + '<br>⚠️ ' + why2 + _skiBusHint(d.ll) + lineNote; return; }
     info.innerHTML = '🎯 ' + name + ' · ' + crow + '<br>⚠️ '
       + (GEO.level < 3 ? L('לא מצאתי מסלול בגלישה ברמה הזאת. אפשר לבחור רמה גבוהה יותר'
                              + (GEO.rideDown ? '.' : ', או לסמן "לרדת גם בקבינות".'),
@@ -11041,6 +11041,29 @@ function _skiPlan(here, to) {
   }
   return alts;
 }
+// On foot along a route: metres across the snow - the straight line at the
+// end, when the way ends up on the mountain (not the line from where he
+// stands, which no route can spare him; and not the joins the map builds
+// between pieces of the network, which are mostly the walks between
+// stations and through Zermatt's streets - those are held by the climb) and the most it climbs in one go on
+// foot, streets included (their height is known from the build).
+var SKI_FOOT_SNOW = 150, SKI_FOOT_CLIMB = 40;
+function _skiFoot(rt) {
+  // street points carry no height: the climb is measured between the
+  // points that do, along the walk (2011 m at Cretaz, 2113 m at Cielo Alto)
+  var g = SKI.graph, snow = rt.mtTo ? rt.walkOut : 0, climb = 0, run = 0, at = rt.from, z = g.nodes[rt.from][2];
+  rt.edges.forEach(function (ei) {
+    // an edge may be walked either way: from the node we are at
+    var e = g.edges[ei], n0 = e[0] === at ? e[0] : e[1], n1 = n0 === e[0] ? e[1] : e[0];
+    at = n1;
+    var foot = e[4] === 'w' || e[4] === 'v' || !!e[6];
+    var b = g.nodes[n1][2];
+    if (!foot) { run = 0; if (b != null) z = b; return; }
+    if (b != null) { if (z != null) { run = Math.max(0, run + (b - z)); climb = Math.max(climb, run); } z = b; }
+  });
+  climb = Math.max(climb, rt.climbOut / SKI_CLIMB_S);
+  return { snow: snow, climb: climb };
+}
 // how far a route goes on foot, and how much of it uphill (in metres)
 function _skiWalked(rt) {
   var g = SKI.graph, m = rt.walkIn + rt.walkOut, up = (rt.climbIn + rt.climbOut) / SKI_CLIMB_S;
@@ -11132,7 +11155,34 @@ function _skiNear(g, ll, max, needOut) {
 // 23.11). So: first look for a route that leaves the marked network for at
 // most 150 m at either end; only if there is none, allow 400 m and say so
 // (rt.offPath). Off the network every metre costs more, and climbing more.
+// On foot (Yossi, 1.12): across the snow at most 150 m in all, and no real
+// climb, on the snow or in the streets. Cretaz to Cieloalto with its chair
+// shut came out as 1.5 km up the streets and 765 m up run 16, skis in hand -
+// that is no way. Such a way is not given: the way on skis is looked for
+// instead, and failing that there is none (and the reason is told, with the
+// bus where there is one). Only a place that itself stands off the runs
+// (rt.far) keeps its walk across the snow, with its warning - not a climb.
 function skiRoute(fromLL, toLL, level) {
+  var r = _skiRouteAny(fromLL, toLL, level);
+  // the straight line at the end crosses snow when the way ends on a run or
+  // a lift; one that ends in the streets is in the village (and without the
+  // streets loaded there is no telling, so it is let be)
+  var g0 = SKI.graph, mt = function (rt) {
+    var last = rt.edges.length ? g0.edges[rt.edges[rt.edges.length - 1]] : null;
+    return !!(g0._stNames && last && !last[6]);
+  };
+  if (r) r.mtTo = mt(r);
+  if (!r || !_skiFootBad(r)) return r;
+  if (SKI.prof === 'ski') return null;
+  var keep = SKI.prof; SKI.prof = 'ski';
+  var r2 = null;
+  try { r2 = _skiRouteAny(fromLL, toLL, level); } finally { SKI.prof = keep; }
+  if (r2) r2.mtTo = mt(r2);
+  return r2 && !_skiFootBad(r2) ? r2 : null;
+}
+// a place off the runs keeps its walk across the snow, never a climb
+function _skiFootBad(rt) { var f = _skiFoot(rt); return (!rt.far && f.snow > SKI_FOOT_SNOW) || f.climb > SKI_FOOT_CLIMB; }
+function _skiRouteAny(fromLL, toLL, level) {
   var r = _skiRoute1(fromLL, toLL, level, 150);
   // a long flat walk is the village streets, which the map does not draw -
   // fine; climbing more than 20 m with no path is the snow of a slope
@@ -11188,8 +11238,18 @@ function _skiNoRouteWhy(fromLL, toLL) {
       return L('מכאן אפשר להגיע לשם רק דרך מסלולים שחורים' + rs + '.',
                'From here the only way there is over black runs' + rs + '.');
     }
+    // none of these: say so plainly - on foot it would be a climb
+    out = L('אין לשם דרך בגלישה מכאן, וברגל זו עלייה ארוכה.', 'There is no way there on skis from here, and on foot it is a long climb.');
   } catch (e) {} finally { GEO.rideDown = keep; }
   return out;
+}
+// Cielo Alto is up the hill from the village, twenty minutes' steep climb:
+// the Linea Viola bus goes there (the bus card). Said with "no way there".
+var SKI_BUS_CA = [45.9293, 7.6333];
+function _skiBusHint(toLL) {
+  if (!toLL || _skiDist(toLL, SKI_BUS_CA) > 700) return '';
+  return ' ' + L('לשכונת <bdi>Cielo Alto</bdi> נוסע האוטובוס <bdi>Linea Viola</bdi>: ', 'The <bdi>Linea Viola</bdi> bus goes up to <bdi>Cielo Alto</bdi>: ')
+    + '<span onclick="goGroup(\'bus\')" style="text-decoration:underline;cursor:pointer;">' + L('בכרטיס האוטובוסים', 'see the bus card') + '</span>.';
 }
 function _skiCut(fromLL, toLL) {
   var keepR = GEO.rideDown, keepL = SKI.ignoreLive;
