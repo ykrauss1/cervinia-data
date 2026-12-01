@@ -2448,17 +2448,26 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     const state = skiLiftState(g.ways.find(w => w.feed === 'Cime Bianche Laghi'));
     const cretaz = skiLiftState(g.ways.find(w => w.k === 'l' && w.name === 'Cretaz' && w.lt === 'chair_lift'));
     const zermatt = skiLiftState(g.ways.find(w => w.k === 'l' && /Matterhorn Express 1/.test(w.name || '')));
+    // Cieloalto shut (the resort does not report it): from the Cretaz chair's
+    // bottom to its top, no way that climbs run 16 on foot (1.12)
+    window._liveRow = feed([], 20);
+    const keepLv = GEO.level; GEO.level = 1;
+    const hike = [[45.92223, 7.6415], [45.92934, 7.63326]].map(to => _skiPlan([45.93713, 7.63137], to))
+      .reduce((a, b) => a.concat(b), []).filter(a => _skiFootBad(a.route))
+      .map(a => { const f = _skiFoot(a.route); return Math.round(f.snow) + ' m on the snow, ' + Math.round(f.climb) + ' m up'; });
+    GEO.level = keepLv;
     window._liveRow = feed(['Cime Bianche Laghi'], 600);
     const stale = names(skiRoute(planMaison, plateau, 3));
     const staleState = skiLiftState(g.ways.find(w => w.feed === 'Cime Bianche Laghi'));
     window._liveRow = null;
-    return { noFornet, noCbl, asIfOpen, state, cretaz, zermatt, stale, staleState };
+    return { noFornet, noCbl, asIfOpen, state, cretaz, zermatt, stale, staleState, hike };
   }, JSON.parse(fs.readFileSync(path.join(path.dirname(PAGE), 'data', 'ski-graph-cervinia.json'), 'utf8')));
   const T = 'the ski router does not send anybody to a closed lift';
   if (r.state !== 'closed') fail(T, `a lift the feed calls F reads as ${r.state}`); else ok();
   if (!r.noFornet) fail(T, 'with the Fornet chair closed there was no way to Bontadini'); else ok();
   if (r.noFornet && r.noFornet.includes('Fornet')) fail(T, 'a route used the closed Fornet chair: ' + r.noFornet.join(' > ')); else ok();
   if (r.noCbl) fail(T, 'a way up to Plateau Rosa with the Cime Bianche gondola closed: ' + r.noCbl.join(' > ')); else ok();
+  if (r.hike && r.hike.length) fail(T, 'with Cieloalto shut, a way from Cretaz to Cielo Alto goes on foot: ' + r.hike.join('; ')); else ok();
   if (!r.asIfOpen || !r.asIfOpen.includes('Cime Bianche Laghi')) fail(T,
     'the way as if the lifts ran does not go through the gondola: ' + (r.asIfOpen || []).join(' > ')); else ok();
   if (r.cretaz !== 'closed') fail(T, `a covered lift missing from the feed reads as ${r.cretaz}, not closed`); else ok();
@@ -2961,7 +2970,11 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     hrs = liftHours('SKI LIFTS\nCervinia\nBreuil-Plan Maison\n08:30 - 4:50\nCretaz\n09:00 - 4:00\nBreuil-Plan Maison\n08:45 - 4:00\nSLOPES\n5 Bassa',
       [[C, 'CERVINIA', 'F', 'TPH'], [C, 'FU Breuil-Plan Maison', 'O', 'TPH'], [C, 'TC Breuil-Plan Maison', 'O', 'TC'], [C, 'Cretaz', 'O', 'TSD']]);
   } catch (e) { hrs = { error: e.message }; }
-  if (miss.length) fail(T, 'not tied to a lift on the map: ' + miss.join(', '));
+  // and Cieloalto, which the resort does not report, must stay untied: tied
+  // and missing from the feed it reads as closed (1.12, the walk up run 16)
+  const ciel = g.ways.find(w => w.k === 'l' && /cielo/i.test(w.name || ''));
+  if (ciel && ciel.feed) fail(T, 'Cieloalto is tied to the feed name ' + ciel.feed + ', which the resort does not report');
+  else if (miss.length) fail(T, 'not tied to a lift on the map: ' + miss.join(', '));
   else if (!hrs || hrs['FU Breuil-Plan Maison'] !== '08:30-16:50' || hrs['TC Breuil-Plan Maison'] !== '08:45-16:00' || hrs['Cretaz'] !== '09:00-16:00') fail(T, 'the hours read: ' + JSON.stringify(hrs));
   else ok();
 }
