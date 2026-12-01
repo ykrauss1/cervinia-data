@@ -1766,7 +1766,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.69';
+  var v='v19.70';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -5531,6 +5531,11 @@ In January Shabbat begins in the village after four in the afternoon, and it is 
             <button type="button" id="map-geo-pick" onclick="geoPickOpen()" aria-haspopup="listbox"
               style="flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;border:1.5px solid #1a73e8;background:#fff;font-family:inherit;font-size:0.84rem;color:#16314f;cursor:pointer;text-align:start;">
               <span id="map-geo-pick-t" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;" data-en="🔍 Where to? Search">🔍 לאן? חיפוש מקום</span><span style="color:#1a73e8;">▾</span></button>
+            <!-- a destination of his own, at once: a tap on the map (Yossi, 1.12:
+                 "it hides inside the destination box") -->
+            <button type="button" id="map-geo-pin" onclick="geoPickMap()" aria-label="סמן יעד על המפה" data-en-aria-label="Mark a destination on the map" title="סמן יעד על המפה"
+              style="flex:none;padding:7px 9px;border-radius:10px;border:1.5px solid #1a73e8;background:#fff;color:#1a73e8;cursor:pointer;font-family:inherit;font-size:0.8rem;white-space:nowrap;"
+              data-en="📌 On the map">📌 מהמפה</button>
             <button type="button" id="map-geo-dest-x" onclick="geoDest('')" aria-label="ביטול היעד" data-en-aria-label="Clear the destination"
               style="display:none;padding:5px 10px;border-radius:8px;border:1px solid #c9d6e3;background:#fff;cursor:pointer;font-size:0.8rem;">✕</button>
             <!-- the way out of full screen, at the top where it is seen (Yossi, 22.11) -->
@@ -8935,8 +8940,11 @@ function _geoPickPaint(keepInput) {
     });
   }
   if (keepInput && document.getElementById('map-geo-pick-body')) { document.getElementById('map-geo-pick-body').innerHTML = list; return; }
-  box.innerHTML = '<div style="padding:8px;border-bottom:1px solid #e3e9f1;"><input id="map-geo-pick-q" type="search" oninput="geoPickFilter(this.value)" autocomplete="off" enterkeyhint="search" placeholder="'
-      + L('🔎 חיפוש: בקתה, מסלול, תחנה, חניון…', '🔎 Search: hut, run, station, car park…') + '" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d6e2ef;border-radius:8px;font-family:inherit;font-size:0.86rem;"></div>'
+  // a ✕ beside the search to close the list (Yossi, 1.12: only Escape did);
+  // a tap on the map closes it too
+  box.innerHTML = '<div style="padding:8px;border-bottom:1px solid #e3e9f1;display:flex;gap:6px;align-items:center;position:sticky;top:0;background:#fff;z-index:1;"><input id="map-geo-pick-q" type="search" oninput="geoPickFilter(this.value)" autocomplete="off" enterkeyhint="search" placeholder="'
+      + L('🔎 חיפוש: בקתה, מסלול, תחנה, חניון…', '🔎 Search: hut, run, station, car park…') + '" style="flex:1;min-width:0;box-sizing:border-box;padding:8px 10px;border:1px solid #d6e2ef;border-radius:8px;font-family:inherit;font-size:0.86rem;">'
+      + '<button type="button" onclick="geoPickOpen(false)" aria-label="' + L('סגור', 'Close') + '" style="flex:none;width:36px;height:36px;border-radius:50%;border:1px solid #c9d6e3;background:#fff;color:#16314f;font-size:1rem;cursor:pointer;">✕</button></div>'
     + '<div id="map-geo-pick-body">' + list + '</div>';
 }
 function geoDest(id) {
@@ -9118,6 +9126,11 @@ function _geoDestPaint0() {
   if (fresh || ((off || !SKI.route) && now - SKI.t > 8000)) {
     SKI.alts = _skiPlan(here, d.ll);
     var pick = SKI.alts.filter(function (a) { return a.ids.indexOf(_geoProf()) >= 0; })[0] || SKI.alts[0] || null;
+    // Only a way over shut lifts or runs: no way today, and it is not led
+    // (Yossi, 1.12: "in the given time it will not get him there"). It is
+    // shown, on a tap, as the way when they are open.
+    SKI.shutAlt = null;
+    if (pick && pick.closed && !SKI.alts.some(function (a) { return !a.closed; }) && GEO.showShut !== String(d.ll)) { SKI.shutAlt = pick; pick = null; }
     SKI.route = pick ? pick.route : null;
     SKI.closedRoute = !!(pick && pick.closed);
     SKI.key = key; SKI.at = here; SKI.t = now;
@@ -9142,6 +9155,21 @@ function _geoDestPaint0() {
     // Say what does lead there, not only what does not (30.11: from the top
     // of Cieloalto only the blacks 21 and 22 go down, and a chairlift is
     // not ridden down - "tick ride down in cabins" would not help)
+    if (SKI.shutAlt) {
+      var shutNames = [];
+      skiSteps(SKI.shutAlt.route).forEach(function (st) {
+        var nm = st.kind === 'lift' && /^(closed|later)$/.test(skiLiftState(SKI.graph.ways[st.way])) ? (st.name || '')
+               : st.kind === 'run' && st.way >= 0 && /^(closed|later)$/.test(skiRunState(SKI.graph.ways[st.way], st.way)) ? (L('מסלול ', 'run ') + (st.ref || '') + (st.name ? ' ' + st.name : '')).trim() : '';
+        if (nm && shutNames.indexOf(nm) < 0) shutNames.push(nm);
+      });
+      info.innerHTML = '🎯 ' + name + ' · ' + crow + '<br>⛔ '
+        + L('אין לשם כרגע דרך בגלישה: ', 'No way there on skis right now: ') + '<bdi>' + escHtml(shutNames.join(', ')) + '</bdi> '
+        + L('סגורים עכשיו.', 'closed now.') + _skiBusHint(d.ll)
+        + '<div style="margin-top:6px;"><button type="button" onclick="GEO.showShut=\'' + String(d.ll) + '\';SKI.key=\'\';_geoDestPaint();" '
+        + 'style="padding:6px 10px;border-radius:9px;border:1px solid #c9d6e3;background:#fff;color:#16314f;font-family:inherit;font-size:0.8rem;cursor:pointer;">👁️ '
+        + L('הצג את הדרך כשהם פתוחים', 'Show the way when they are open') + '</button></div>' + lineNote;
+      return;
+    }
     var why2 = _skiNoRouteWhy(here, d.ll);
     if (why2) { info.innerHTML = '🎯 ' + name + ' · ' + crow + '<br>⚠️ ' + why2 + _skiBusHint(d.ll) + lineNote; return; }
     info.innerHTML = '🎯 ' + name + ' · ' + crow + '<br>⚠️ '
@@ -9248,7 +9276,7 @@ function _navParkItems() {
 var NAV_EXTRA = [
   // Valle Ski Service, 20 m from the Cielo Alto chairlift, also sells ski
   // passes (its own description) - so it is a ticket office too (Yossi, 23.11)
-  ['ticket', 'Valle Ski Service · Cielo Alto', 45.92934, 7.63326],
+  ['ticket', 'Valle Ski Service · Cielo Alto', 45.92989, 7.63306],
   // the main ticket office is on the lower floor of the Breuil valley station
   // of the Plan Maison gondola and cable car (Yossi, 1.12) - between the
   // bottoms of the two lifts, which OSM puts 15 m apart in the one building
@@ -9338,6 +9366,10 @@ function _navPoi(k) {
     })) return;
     if (it[0] === 'wc' && k === 'wc' && _navWcStations().some(function (o) { return _skiDist(o.ll, q) < 120; })) return;
     if (it[0] !== k) return;
+    // a ticket office with no name on the open map is not shown: the one in
+    // Breuil stood by the Baselli car park, where there is none (Yossi,
+    // 1.12 - he thinks the ski school is there); the real offices are ours
+    if (k === 'ticket' && !it[1]) return;
     // no name on the map: say where it is instead - "toilets · near Plan Maison"
     var where = '';
     if (!it[1] && SKI.graph) {
@@ -9469,6 +9501,9 @@ function geoPickMap() {
 }
 function _navMapEvents() {
   GEO.map.on('click', function (ev) {
+    // the open list of places closes on a tap on the map (not when the tap
+    // is to mark the destination, which closed it already)
+    if (GEO.pickOpen && !GEO.pickMap) { geoPickOpen(false); return; }
     // our map: a tap on a hut, a run's number or a lift's mark opens its card
     if (!GEO.pickMap && _omTap(ev)) return;
     // in the local test a plain tap offers "go here" (Yossi, 30.11: he
@@ -10335,7 +10370,7 @@ function _navPaint() {
   var tr = _skiTrack(rt, here), cur = 0;
   for (var k = 0; k < steps.length; k++) if (steps[k].i <= tr.j) cur = k;
   var st = steps[cur], nx = steps[cur + 1];
-  var ico = st.kind === 'lift' ? '🚡' : st.kind === 'walk' ? '🚶' : '⛷️';
+  var ico = st.kind === 'lift' ? _liftIcoHtml(st.lt, 34) : st.kind === 'walk' ? '🚶' : '⛷️';
   // how far this step still goes: to where the next one begins
   var g = SKI.graph, left = null;
   if (nx) { var at = g.nodes[g.edges[rt.edges[nx.i]][0]]; left = _skiDist(here, [at[0], at[1]]); }
@@ -10846,7 +10881,9 @@ function _skiClosedDraw() {
     var st = skiRunState(w, e[2]);
     if (st !== 'unknown') known++;
     if (st !== 'closed') return;
-    lf.polyline(_skiGeom(e), { color: '#5f6368', weight: 6, opacity: 0.55, dashArray: '3 7', lineCap: 'butt', interactive: false }).addTo(grp);
+    // grey with white dashes, the run still to be seen (Yossi, 1.12)
+    lf.polyline(_skiGeom(e), { color: '#7d8691', weight: 7, opacity: 0.85, lineCap: 'butt', interactive: false }).addTo(grp);
+    lf.polyline(_skiGeom(e), { color: '#ffffff', weight: 3, opacity: 1, dashArray: '7 7', lineCap: 'butt', interactive: false }).addTo(grp);
     n++;
   });
   // In the evening the operator marks every run closed, and a map dashed
@@ -10860,7 +10897,7 @@ function _skiClosedDraw() {
     el.style.cssText = 'background:rgba(255,255,255,0.92);border:1px solid #c9d6e3;border-radius:8px;padding:4px 8px;font-size:0.7rem;color:#33475b;line-height:1.4;';
     el.innerHTML = allShut
       ? L('🌙 כל המסלולים סגורים עכשיו', '🌙 Every run is closed now')
-      : '<svg width="26" height="8" style="vertical-align:middle;margin-inline-end:5px;"><line x1="0" y1="4" x2="26" y2="4" stroke="#5f6368" stroke-width="5" stroke-dasharray="3 5" opacity="0.7"/></svg>' + L('מסלול סגור כרגע', 'Run closed now');
+      : '<svg width="26" height="8" style="vertical-align:middle;margin-inline-end:5px;"><line x1="0" y1="4" x2="26" y2="4" stroke="#7d8691" stroke-width="6"/><line x1="0" y1="4" x2="26" y2="4" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 5"/></svg>' + L('מסלול סגור כרגע', 'Run closed now');
     return el;
   };
   if (!n) return;
@@ -10897,8 +10934,12 @@ function skiRunState(w, wi) {
   // feed; a stretch of the Ventina numbered 35), and wrongly closing a run
   // shuts a way that is open - so the name gets a hearing before the run is
   // called closed: a feed row sharing a word with it decides.
-  idx._all.forEach(function (r) {
-    if (r.words.some(function (x) { return mine.indexOf(x) >= 0; }) && SKI_RUN_RANK[r.st] > SKI_RUN_RANK[best]) best = r.st;
+  // Every word of this run's name must be in the row's: "Ventina-Cieloalto"
+  // (13) is not "7 Ventina", open while the 13 was shut, which sent a skier
+  // down a closed run to Cielo Alto (Yossi, 1.12); "Ventina - Colle Cime
+  // Bianche" (35, its words: ventina) still hears the 7's row.
+  if (mine.length) idx._all.forEach(function (r) {
+    if (mine.every(function (x) { return r.words.indexOf(x) >= 0; }) && SKI_RUN_RANK[r.st] > SKI_RUN_RANK[best]) best = r.st;
   });
   if (best !== 'unknown') return best;
   return inside ? 'closed' : 'unknown';
@@ -11254,8 +11295,20 @@ function _skiNoRouteWhy(fromLL, toLL) {
       return L('מכאן אפשר להגיע לשם רק דרך מסלולים שחורים' + rs + '.',
                'From here the only way there is over black runs' + rs + '.');
     }
-    // none of these: say so plainly - on foot it would be a climb
-    out = L('אין לשם דרך בגלישה מכאן, וברגל זו עלייה ארוכה.', 'There is no way there on skis from here, and on foot it is a long climb.');
+    // None of these. Say why, and only what is true (Yossi, 1.12: from
+    // Zermatt to the Breuil valley station in the evening it said "a long
+    // climb on foot" - the lifts were shut): the lifts or runs on the way
+    // shut now; or a way only on foot, uphill; or nothing.
+    var ki = SKI.ignoreLive, ro = null;
+    SKI.ignoreLive = true;
+    try { ro = skiRoute(fromLL, toLL, 3); } finally { SKI.ignoreLive = ki; }
+    if (ro && !ro.offPath && _skiLive()) {
+      out = L('אין לשם כרגע דרך פתוחה: מעליות או מסלולים בדרך סגורים עכשיו.', 'No open way there right now: lifts or runs on the way are closed now.');
+    } else {
+      var rf = _skiRouteAny(fromLL, toLL, 3);
+      if (rf && _skiFoot(rf).climb > SKI_FOOT_CLIMB)
+        out = L('אין לשם דרך בגלישה מכאן, וברגל זו עלייה ארוכה.', 'There is no way there on skis from here, and on foot it is a long climb.');
+    }
   } catch (e) {} finally { GEO.rideDown = keep; }
   return out;
 }
@@ -11263,7 +11316,7 @@ function _skiNoRouteWhy(fromLL, toLL) {
 // the Linea Viola bus goes there (the bus card). Said with "no way there".
 var SKI_BUS_CA = [45.9293, 7.6333];
 function _skiBusHint(toLL) {
-  if (!toLL || _skiDist(toLL, SKI_BUS_CA) > 700) return '';
+  if (!toLL || _skiDist(toLL, SKI_BUS_CA) > 300) return '';
   return ' ' + L('לשכונת <bdi>Cielo Alto</bdi> נוסע האוטובוס <bdi>Linea Viola</bdi>: ', 'The <bdi>Linea Viola</bdi> bus goes up to <bdi>Cielo Alto</bdi>: ')
     + '<span onclick="goGroup(\'bus\')" style="text-decoration:underline;cursor:pointer;">' + L('בכרטיס האוטובוסים', 'see the bus card') + '</span>.';
 }
@@ -11393,6 +11446,14 @@ function skiSteps(route) {
   return steps.filter(function (s) { return !(s.kind === 'walk' && s.m < 80 && !s.street); });
 }
 
+// a lift's own icon by its kind, as on our map (Yossi, 1.12: the Cime
+// Bianche gondola's step showed the cable car's 🚡)
+function _liftIcoHtml(lt, px) {
+  var n = lt === 'gondola' || lt === 'mixed_lift' ? 'gondola' : lt === 'cable_car' ? 'cablecar' : lt === 'chair_lift' ? 'chair'
+        : OM_DRAG[lt] ? 'tbar' : lt === 'magic_carpet' ? 'carpet' : lt === 'rack' || lt === 'funicular' ? 'train' : '';
+  if (!n) return '🚡';
+  return '<img src="img/lift-' + n + '-64.png" alt="" width="' + px + '" height="' + px + '" style="vertical-align:middle;">';
+}
 function _skiStepHtml(s) {
   var dist = s.m < 1000 ? Math.round(s.m / 10) * 10 + L(' מ\'', ' m') : (s.m / 1000).toFixed(1) + L(' ק״מ', ' km');
   if (s.kind === 'lift') {
@@ -11402,7 +11463,7 @@ function _skiStepHtml(s) {
             : ls === 'later' ? ' <span style="color:#b06000;">· ' + L('תיפתח בהמשך היום', 'opens later today') + '</span>'
             : ls === 'unknown' && _skiLive() ? ' <span style="color:#7b8798;">· ' + L('מצב לא ידוע', 'state unknown') + '</span>'
             : '';
-    return '🚡 ' + (s.down ? L('ירידה ב', 'Ride down in the ') : L('עלה ב', 'Take the ')) + t
+    return _liftIcoHtml(s.lt, 18) + ' ' + (s.down ? L('ירידה ב', 'Ride down in the ') : L('עלה ב', 'Take the ')) + t
       + (s.name ? ' <b>' + escHtml(s.name) + '</b>' : '') + tag;
   }
   if (s.kind === 'walk') return '🚶 ' + (s.street ? L('הליכה ב־', 'Walk along ') + '<b>' + escHtml(s.street) + '</b>'
@@ -11638,9 +11699,21 @@ function _omBuild() {
         L2.push({ k: 'ref', t: x.ref, x: r[i], y: r[i + 1], d: x.d, wi: x.wi, ll: mid, pr: 3, z: 14 });
         return;
       }
-      // the lift's mark a third of the way up, its name at the middle
-      var j = (Math.max(0, Math.round(n * 0.33) - 0)) * 2;
-      var li = { k: 'lifti', lt: x.lt, t: x.name, x: r[j], y: r[j + 1], wi: x.wi, foot: x.foot, pr: 2.5, z: 14 };
+      // the lift's mark a third of the way along its line, its name at the
+      // middle. Measured along the line: a straight cable has only its two
+      // ends, and "the third point" was its top station (Yossi, 1.12: the
+      // Plateau Rosa cable car's mark hidden at Testa Grigia)
+      var tot = 0, seg = [];
+      for (var q = 2; q < r.length; q += 2) { var dl = Math.hypot(r[q] - r[q - 2], r[q + 1] - r[q - 1]); seg.push(dl); tot += dl; }
+      var want = tot / 3, mx = r[0], my = r[1];
+      for (q = 0; q < seg.length; q++) {
+        if (want <= seg[q]) { var t = seg[q] ? want / seg[q] : 0; mx = r[2 * q] + (r[2 * q + 2] - r[2 * q]) * t; my = r[2 * q + 1] + (r[2 * q + 3] - r[2 * q + 1]) * t; break; }
+        want -= seg[q];
+      }
+      var li = { k: 'lifti', lt: x.lt, t: x.name, x: mx, y: my, wi: x.wi, foot: x.foot, pr: 2.5, z: 14 };
+      // which way the line slopes on the map: the icon's cable is drawn to
+      // slope with it (Yossi, 1.12: the chair "the exact other way")
+      li.sl = (r[r.length - 2] - r[0]) * (r[r.length - 1] - r[1]) > 0 ? 1 : -1;
       // a short lift (a carpet, a baby lift): its mark on it would hide it and
       // sit on the run beside it (Yossi, 30.11: the Plan Maison carpet "on
       // run 5"). The lift is drawn bold and the mark stands off to its side,
@@ -11692,9 +11765,13 @@ function _omBuild() {
   L2.sort(function (a, b) { return a.pr - b.pr || (b.e || 0) - (a.e || 0); });
   OURMAP.feats = F; OURMAP.labels = L2; OURMAP.built = g;
 }
-function _omLayerClass(lf) {
+// Two canvases: the map itself under everything, and its labels (run
+// numbers, lift marks, names) in a pane above the route line, which hid the
+// numbers (Yossi, 1.12)
+function _omLayerClass(lf, top) {
   return lf.Renderer.extend({
-    options: { padding: 0.25, pane: 'ourMap', attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' },
+    options: top ? { padding: 0.25, pane: 'ourMapTop' }
+                 : { padding: 0.25, pane: 'ourMap', attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' },
     _initContainer: function () { this._container = document.createElement('canvas'); this._ctx = this._container.getContext('2d'); },
     _destroyContainer: function () { lf.DomUtil.remove(this._container); },
     _update: function () {
@@ -11704,14 +11781,16 @@ function _omLayerClass(lf) {
       lf.DomUtil.setPosition(c, b.min);
       c.width = m * size.x; c.height = m * size.y; c.style.width = size.x + 'px'; c.style.height = size.y + 'px';
       var ctx = this._ctx; ctx.setTransform(m, 0, 0, m, 0, 0); ctx.translate(-b.min.x, -b.min.y);
-      _omDraw(this._map, ctx, b);
+      _omDraw(this._map, ctx, b, top ? 'top' : (OURMAP.top && this._map.hasLayer(OURMAP.top) ? 'base' : ''));
+      if (!top && OURMAP.top && this._map.hasLayer(OURMAP.top)) OURMAP.top._update();
     }
   });
 }
-function _omDraw(map, ctx, b) {
+function _omDraw(map, ctx, b, part) {
   if (!OURMAP.feats) return;
   var z = map.getZoom(), s = Math.pow(2, z), o = map.getPixelOrigin();
   var x0 = (b.min.x + o.x) / s, y0 = (b.min.y + o.y) / s, x1 = (b.max.x + o.x) / s, y1 = (b.max.y + o.y) / s;
+  if (part === 'top') { _omLabels(ctx, z, s, o, x0, y0, x1, y1); return; }
   function vis(f) { return !(f.b[2] < x0 || f.b[0] > x1 || f.b[3] < y0 || f.b[1] > y1); }
   function path(r, close) {
     ctx.moveTo(r[0] * s - o.x, r[1] * s - o.y);
@@ -11747,14 +11826,19 @@ function _omDraw(map, ctx, b) {
   function open(f) { var t = _omState(f); return t !== 'closed' && t !== 'later'; }
   function later(f) { return _omState(f) === 'later'; }
   function shut(f) { return _omState(f) === 'closed'; }
-  lines('run', shut, 'rgba(120,130,142,0.9)', 1.3 * k + 0.2, [3 + k, 3 + k]);
+  // closed: a grey band with white dashes over it, like a closed road on
+  // Waze but grey (red is a run colour here) - the run still plain to see
+  // (Yossi, 1.12)
+  lines('run', shut, 'rgba(128,137,148,0.95)', 3 * k + 1.5, null, 'butt');
+  lines('run', shut, '#ffffff', 1.6 * k + 0.6, [4 + 2 * k, 4 + 2 * k], 'butt');
   [1, 2, 3].forEach(function (d) { lines('run', function (f) { return f.d === d && later(f); }, _omAlpha(OM_RUN[d], 0.45), 1.5 * k + 0.3, [6, 3]); });
   [1, 2, 3].forEach(function (d) { lines('run', function (f) { return f.d === d && open(f); }, _omAlpha(OM_RUN[d], 0.28), 5 * k + 3); });
   lines('run', function (f) { return f.d >= 4; }, OM_RUN[4], 1.4 * k, [5, 4]);
   [1, 2, 3].forEach(function (d) { lines('run', function (f) { return f.d === d && open(f); }, OM_RUN[d], 1.9 * k + 0.4); });
   // lifts: black, the cabins thicker, the stations as rings; a closed one grey
   lines('lift', function (f) { return f.lt !== 'rack' && !shut(f); }, '#111', 1.6 * k + 0.4, null, 'butt');
-  lines('lift', function (f) { return f.lt !== 'rack' && shut(f); }, 'rgba(120,130,142,0.9)', 1.3 * k + 0.3, [4, 4], 'butt');
+  lines('lift', function (f) { return f.lt !== 'rack' && shut(f); }, 'rgba(128,137,148,0.95)', 2.4 * k + 1, null, 'butt');
+  lines('lift', function (f) { return f.lt !== 'rack' && shut(f); }, '#ffffff', 1.1 * k + 0.3, [4 + 2 * k, 4 + 2 * k], 'butt');
   lines('lift', function (f) { return f.lt === 'rack'; }, '#444', 2.2 * k, [6, 3], 'butt');
   if (z >= 13) {
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
@@ -11764,7 +11848,7 @@ function _omDraw(map, ctx, b) {
       [[r[0], r[1]], [r[n - 2], r[n - 1]]].forEach(function (p) { ctx.beginPath(); ctx.arc(p[0] * s - o.x, p[1] * s - o.y, 2.6 + k, 0, 7); ctx.fill(); ctx.stroke(); });
     });
   }
-  _omLabels(ctx, z, s, o, x0, y0, x1, y1);
+  if (part !== 'base') _omLabels(ctx, z, s, o, x0, y0, x1, y1);
 }
 // a run's or a lift's state from the live feed ('open', 'closed', 'later',
 // 'unknown'), worked out once per reading of the feed
@@ -11961,6 +12045,7 @@ var OM_PLACE = {
   ticket: { pr: 6.4, z: 16, col: '#7b1fa2' },
   aid:    { pr: 6.8, z: 16, col: '#d93025' },
   pharm:  { pr: 7,   z: 16, col: '#188038' },
+  shop:   { pr: 6.6, z: 16, col: '#e37400' },
   atm:    { pr: 8,   z: 17, col: '#5f6b7a' },
   wc:     { pr: 8.5, z: 17, col: '#5f6b7a' }
 };
@@ -11979,6 +12064,7 @@ function _omPlaces() {
   _navParkItems().forEach(function (it) { put('park', it); });
   ['rental', 'ticket', 'aid', 'pharm', 'atm'].forEach(function (k) { _navPoi(k).forEach(function (it) { put(k, it); }); });
   _navPoi('wc').concat(_navWcStations()).forEach(function (it) { put('wc', it); });
+  OM_SHOPS.forEach(function (sh) { put('shop', { name: '🛒 ' + sh.name, en: sh.name, ll: sh.ll, q: sh.q, shop: sh }); });
   // a place alone in its kind may step aside to be seen at any zoom; in a
   // street of rental shops only from 17, or 16 is a tangle of lines
   out.forEach(function (a) { a.lone = !out.some(function (b) { return b !== a && b.c === a.c && _skiDist(a.ll, b.ll) < 90; }); });
@@ -12010,7 +12096,7 @@ function _omPlaceMark(ctx, l, x, y, z, FONT, free) {
   else { ctx.font = '12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText(l.img === 'boots' ? '🎿' : l.t, x, y + 0.5); }
   ctx.restore();
   // the name: a car park from 16, a shop or an office from 17
-  if (l.nm && z >= (l.c === 'park' ? 16 : 17) && /^(park|rental|ticket)$/.test(l.c)) {
+  if (l.nm && z >= (l.c === 'park' ? 16 : 17) && /^(park|rental|ticket|shop)$/.test(l.c)) {
     var f = '600 10.5px ' + FONT; ctx.font = f;
     var w = ctx.measureText(l.nm).width, tx = x + r + 3;
     if (free([tx - 1, y - 7, tx + w + 2, y + 7])) {
@@ -12024,8 +12110,22 @@ var OM_PLACE_SPOTS = [[0, 0], [26, 0], [-26, 0], [0, 26], [0, -26], [24, 22], [-
 // a place's card: what the site says of it, the phone, the way there
 var OM_PLACE_KIND = {
   park: ['חניון', 'Car park'], rental: ['השכרת ציוד', 'Ski rental'], ticket: ['קופת סקי פס / כרטיסים', 'Ski pass / ticket office'],
-  aid: ['שירות רפואי', 'Medical'], pharm: ['בית מרקחת', 'Pharmacy'], atm: ['כספומט', 'Cash machine'], wc: ['שירותים', 'Toilets']
+  aid: ['שירות רפואי', 'Medical'], pharm: ['בית מרקחת', 'Pharmacy'], atm: ['כספומט', 'Cash machine'], wc: ['שירותים', 'Toilets'],
+  shop: ['מכולת / סופרמרקט', 'Grocery']
 };
+// The village's grocery shops (Yossi, 1.12), placed and timed by their
+// Google Maps pages (1.12.2026); the hours are said as Google's, to check.
+// What they sell, in general words; from the Hebrew card a link to the
+// kashrut section's "what there is in the village" (not in English).
+var OM_SHOPS = [
+  { name: 'Crai', addr: 'Via A. Carrel', ll: [45.93594, 7.63016], q: 'CRAI Via A. Carrel Breuil-Cervinia',
+    hours: ['כל יום 08:00–13:00, 15:00–19:30', 'Daily 08:00–13:00, 15:00–19:30'],
+    what: ['סופרמרקט קטן, מצרכים בסיסיים.', 'A small supermarket: the basics.'] },
+  { name: 'Cidac Supermercato', addr: 'Breuil-Cervinia', ll: [45.93384, 7.63094], q: 'Cidac Supermercato Cervinia',
+    hours: ['כל יום 08:00–13:00, 15:00–20:00', 'Daily 08:00–13:00, 15:00–20:00'],
+    // Yossi, 1.12: besides food, a few household goods, toys, small tools
+    what: ['סופרמרקט. חוץ ממזון יש בו גם קצת כלי בית, צעצועים וכלי עבודה קטנים.', 'A supermarket: besides food, some household goods, toys and small tools.'] }
+];
 function _omPlaceCard(l) {
   var it = l.it || {}, k = l.c, kind = OM_PLACE_KIND[k] || ['', ''];
   var btn = 'display:inline-flex;align-items:center;gap:4px;margin:8px 6px 0 0;padding:7px 13px;border-radius:18px;border:1px solid #c9d6e3;background:#fff;color:#1a5fb4;font-family:inherit;font-size:0.82rem;font-weight:700;text-decoration:none;cursor:pointer;';
@@ -12044,13 +12144,30 @@ function _omPlaceCard(l) {
     h += '<div style="font-size:0.8rem;color:#5f6b7a;">' + L(kind[0], kind[1]) + ' · <bdi>' + esc(shop[1]) + '</bdi></div>';
     if (RENT_HOURS[shop[0]]) h += '<div style="font-size:0.8rem;color:#33475b;margin-top:4px;">🕐 ' + _rentHours(shop[0]) + '</div>';
   }
+  // a rental shop that also sells ski passes (Valle Ski Service at Cielo
+  // Alto, Yossi 1.12: "important to say")
+  if (k === 'rental' && NAV_EXTRA.some(function (x) { return x[0] === 'ticket' && _skiDist([x[2], x[3]], it.ll) < 40; }))
+    h += '<div style="font-size:0.82rem;color:#7b1fa2;font-weight:700;margin-top:4px;">🎫 ' + L('אפשר לקנות כאן גם סקיפס', 'Ski passes are sold here too') + '</div>';
+  var gs = k === 'shop' && it.shop;
+  if (gs) {
+    h += '<div style="font-size:0.8rem;color:#5f6b7a;">' + L(kind[0], kind[1]) + ' · <bdi>' + esc(gs.addr) + '</bdi></div>'
+      + '<div style="font-size:0.82rem;color:#33475b;margin-top:4px;">' + L(gs.what[0], gs.what[1]) + '</div>'
+      + '<div style="font-size:0.8rem;color:#33475b;margin-top:4px;">🕐 <bdi>' + L(gs.hours[0], gs.hours[1]) + '</bdi> '
+      + '<span style="color:#7b8798;">' + L('(לפי Google Maps, כדאי לוודא)', '(per Google Maps, worth checking)') + '</span></div>';
+  }
   h += '<div>';
   if (it.tel) h += '<a href="tel:' + esc(it.tel) + '" style="' + btn + '">📞 <bdi dir="ltr">' + esc(_rentTelShow(it.tel)) + '</bdi></a>';
   if (lot && lot.info_url) h += '<a href="' + esc(lot.info_url) + '" target="_blank" rel="noopener" style="' + btn + '">🌐 ' + L('מידע', 'Info') + '</a>';
   if (it.site) h += '<button type="button" onclick="navPanel(\'\');_omSite(\'' + it.site + '\')" style="' + btn + '">📖 ' + L('מה כתוב באתר', 'What the site says') + '</button>';
+  if (gs && L('he', 'en') === 'he') h += '<button type="button" onclick="navPanel(\'\');_omKosher()" style="' + btn + '">✡️ כשרות: מה יש בכפר</button>';
   if (it.q) h += '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.q) + '" target="_blank" rel="noopener" style="' + btn + '">ℹ️ ' + L('שעות ופרטים', 'Hours and details') + '</a>';
   h += '</div>';
   return h + _omGo(it.ll) + '🎯 ' + L('נווט לכאן', 'Go here') + '</button>';
+}
+// the kashrut section, at "what there is in the village"
+function _omKosher() {
+  try { openM('kosherModal'); } catch (e) { return; }
+  setTimeout(function () { var el = document.getElementById('kosher-cervinia-title'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 300);
 }
 // the site's page for it, at the right tab
 function _omSite(id) {
@@ -12073,7 +12190,16 @@ function _omChairImg() { return _omIcon('chair'); }
 // a lift's mark: one family of round badges - his drawn gondola (🚡 until it loads), 🚠 a big
 // cable car, a drawn chair for a chairlift (there is no emoji), T for a drag
 // lift, a belt for a carpet, 🚞 the railway (Yossi, 30.11)
-function _omLiftMark(ctx, x, y, lt, closed, FONT) {
+function _omIconAt(ctx, img, x, y, R, flip) {
+  if (!flip) { ctx.drawImage(img, x - R + 1.5, y - R + 1.5, 2 * R - 3, 2 * R - 3); return; }
+  ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1);
+  ctx.drawImage(img, -R + 1.5, -R + 1.5, 2 * R - 3, 2 * R - 3);
+  ctx.restore();
+}
+// sl: 1 when the lift's line falls to the right on the map, -1 when it
+// rises. The chair's and the T-bar's cables rise to the right, the carpet's
+// belt falls to it: each is mirrored when the lift goes the other way.
+function _omLiftMark(ctx, x, y, lt, closed, FONT, sl) {
   // a rounded square in the light blue of Yossi's chairlift icon, the same
   // for every kind, the kind drawn inside it
   var R = 10.5;
@@ -12098,11 +12224,11 @@ function _omLiftMark(ctx, x, y, lt, closed, FONT) {
     ctx.font = '13px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText(emo, x, y + 1);
   } else if (lt === 'chair_lift' && _omIcon('chair')) {
     // Yossi's own chairlift icon (30.11), cut out, inside the badge
-    ctx.drawImage(_omIcon('chair'), x - R + 1.5, y - R + 1.5, 2 * R - 3, 2 * R - 3);
+    _omIconAt(ctx, _omIcon('chair'), x, y, R, sl > 0);
   } else if (OM_DRAG[lt] && _omIcon('tbar')) {
-    ctx.drawImage(_omIcon('tbar'), x - R + 1.5, y - R + 1.5, 2 * R - 3, 2 * R - 3);
+    _omIconAt(ctx, _omIcon('tbar'), x, y, R, sl > 0);
   } else if (lt === 'magic_carpet' && _omIcon('carpet')) {
-    ctx.drawImage(_omIcon('carpet'), x - R + 1.5, y - R + 1.5, 2 * R - 3, 2 * R - 3);
+    _omIconAt(ctx, _omIcon('carpet'), x, y, R, sl < 0);
   } else if (lt === 'chair_lift') {
     // after his icon: a dark cable across, a grey hanger, a blue seat, a yellow bar
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -12155,7 +12281,7 @@ function _omLabels(ctx, z, s, o, x0, y0, x1, y1) {
         ctx.restore();
         x = spot[0]; y = spot[1];
       } else if (!free([x - 12.5, y - 12.5, x + 12.5, y + 12.5])) return;
-      _omLiftMark(ctx, x, y, l.lt, _omState(l) === 'closed', FONT);
+      _omLiftMark(ctx, x, y, l.lt, _omState(l) === 'closed', FONT, l.sl);
       hits.push({ b: [x - 14, y - 14, x + 14, y + 14], l: l });
       return;
     }
@@ -12223,8 +12349,11 @@ function _omApply() {
   if (!lf || !map || !GEO.base) return;
   var ours = _omWantOurs();
   if (!map.getPane('ourMap')) { map.createPane('ourMap').style.zIndex = 240; map.getPane('ourMap').style.pointerEvents = 'none'; }
+  if (!map.getPane('ourMapTop')) { map.createPane('ourMapTop').style.zIndex = 450; map.getPane('ourMapTop').style.pointerEvents = 'none'; }
   if (ours) {
     if (!OURMAP.layer) OURMAP.layer = new (_omLayerClass(lf))();
+    if (!OURMAP.top) OURMAP.top = new (_omLayerClass(lf, true))();
+    if (!map.hasLayer(OURMAP.top)) OURMAP.top.addTo(map);
     if (!OURMAP.hill) OURMAP.hill = _hillLayer(lf, 15);
     // the regular map stays under it, invisible, in automatic mode: its
     // tiles loading again is how the signal is seen to be back
@@ -12240,6 +12369,7 @@ function _omApply() {
     _omLoad();
   } else {
     if (OURMAP.layer && map.hasLayer(OURMAP.layer)) map.removeLayer(OURMAP.layer);
+    if (OURMAP.top && map.hasLayer(OURMAP.top)) map.removeLayer(OURMAP.top);
     if (OURMAP.hill && map.hasLayer(OURMAP.hill)) map.removeLayer(OURMAP.hill);
     GEO.base.forEach(function (t) { t.setOpacity(1); if (!map.hasLayer(t)) t.addTo(map); });
     if (_geoReliefOn() && GEO.relief && !map.hasLayer(GEO.relief)) GEO.relief.addTo(map);
@@ -32050,6 +32180,9 @@ var SIM_SPEED = { s: 9, f: 4, w: 1.4, v: 1.4, u: 5, r: 5 };   // metres a second
 function _simFix(ll, light) {
   SIM.ll = ll;
   if (light && GEO.me) {
+    // the marker slides between the tenths instead of stepping (1.12: "room
+    // to make the flow smoother")
+    try { if (GEO.me._icon && !GEO.me._icon.style.transition) GEO.me._icon.style.transition = 'transform ' + (1000 / SIM_HZ) + 'ms linear'; } catch (e) {}
     GEO.me.setLatLng(ll); if (GEO.acc) GEO.acc.setLatLng(ll);
     try { if (SIM.run && GEO.map && !GEO.map.getBounds().pad(-0.15).contains(ll)) GEO.map.panTo(ll); } catch (e) {}
     return;
@@ -32127,7 +32260,7 @@ function _simTick() {
 }
 function simPlay() {
   if (!SIM.ll) { _simPaint(L('קודם לחץ על המפה כדי לבחור נקודת התחלה.', 'Tap the map first to choose a starting point.')); return; }
-  if (!GEO.dest) { _simPaint(L('קודם בחר יעד ב"קח אותי ל…".', 'Choose a destination in "Take me to…" first.')); return; }
+  if (!GEO.dest) { _simPaint(L('קודם בחר יעד: "📌 סמן יעד על המפה" ולחיצה על המפה, או מהרשימה "לאן?".', 'Choose a destination first: "📌 Mark the destination" and a tap on the map, or from "Where to?".')); return; }
   SIM.run = true;
   if (!SIM.t) SIM.t = setInterval(_simTick, 1000 / SIM_HZ);
   _simPaint();
@@ -32259,6 +32392,7 @@ function _simPaint(note) {
     + (SIM.run ? '<button type="button" style="' + b + '" onclick="simPause()">⏸ ' + L('עצור', 'Pause') + '</button>'
                : '<button type="button" style="' + b + '" onclick="simPlay()">▶ ' + L('סע', 'Go') + '</button>')
     + '<label>' + L('מהירות', 'Speed') + ' <select onchange="simSpeed(this.value)" style="font-family:inherit;font-size:0.76rem;">' + sp + '</select></label>'
+    + (SIM.ll ? '<button type="button" style="' + b + 'border-color:#1a73e8;color:#1a73e8;" onclick="geoPickMap()">📌 ' + L('סמן יעד על המפה', 'Mark the destination') + '</button>' : '')
     + '<button type="button" style="' + b + '" onclick="simOff()">↪ ' + L('צא מהמסלול', 'Leave the route') + '</button>'
     + '<button type="button" style="' + b + '" onclick="simExit()">✕ ' + L('סיום הדמיה', 'End simulation') + '</button>'
     + '<button type="button" style="' + b + 'border-color:#1a73e8;color:#1a73e8;font-weight:700;" onclick="localNavStart()">📍 ' + L('בדיקת ניווט מקומית', 'Local navigation test') + '</button>'
