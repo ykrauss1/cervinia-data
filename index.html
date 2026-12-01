@@ -1719,7 +1719,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.63';
+  var v='v19.64';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -4892,7 +4892,7 @@ A &lt;b&gt;neck gaiter&lt;/b&gt; — a closed tube of fabric pulled over the hea
 
         <div style="padding:10px 13px;border:1.5px solid #d0e8f8;border-radius:10px;background:#f5faff;">
           <div style="font-weight:bold;font-size:0.88rem;margin-bottom:2px;">⛷️ Scuola Sci del Cervino <span style="font-size:0.68rem;background:#1a3a6c;color:white;padding:1px 7px;border-radius:8px;" data-en="since 1936">מאז 1936</span></div>
-          <div style="font-size:0.76rem;color:#555;margin-bottom:5px;">📍 <b>Piazzale Funivie + Chalet Cretaz</b> · ☎ <a href="tel:+390166948744" style="color:#1a73e8;text-decoration:none;"><bdi dir="ltr">+39 0166 948744</bdi></a></div>
+          <div style="font-size:0.76rem;color:#555;margin-bottom:5px;" data-en="📍 Office: &lt;b&gt;Piazza Guido Rey 34&lt;/b&gt; · lessons meet at &lt;b&gt;Chalet Cretaz&lt;/b&gt; · a small office in the Plan Maison top station">📍 משרד: <b>Piazza Guido Rey 34</b> · מפגש לשיעורים: <b>Chalet Cretaz</b> · משרד קטן בתחנה העליונה ב-<bdi>Plan Maison</bdi></div><div style="font-size:0.76rem;color:#555;margin-bottom:5px;">☎ <a href="tel:+390166948744" style="color:#1a73e8;text-decoration:none;"><bdi dir="ltr">+39 0166 948744</bdi></a></div>
           <a href="https://scuolacervino.com/en/" target="_blank" style="font-size:0.76rem;color:#1a73e8;">🌐 scuolacervino.com ↗</a>&nbsp;·&nbsp;<a href="https://www.google.com/maps/search/Scuola%20Sci%20Cervino/@45.9356162,7.6304743,16z" target="_blank" style="font-size:0.76rem;color:#1a73e8;" data-en="🗺️ Map">🗺️ מפה</a>
         </div>
 
@@ -11755,13 +11755,15 @@ function _omLiftHours(w) {
     + (h ? L('כל השעות באתר האתר', 'All hours on the resort site') : L('שעות הפעילות באתר האתר', 'Opening hours on the resort site')) + '</a></div>';
 }
 // what is at each end of a lift: the huts and restaurants, the shops, ticket
-// offices, toilets and first aid our map knows within 180 m of the station,
+// offices, toilets and first aid our map knows in the station or at its door,
 // and the few things we know that the open map does not (Yossi, 1.12: "בתחנות
 // גונדולה יש עוד שירותים")
 var OM_STATION_EXTRA = [
   // our lodging guide: the one hotel on the mountain, right at the top of
   // the cable car and gondola from Breuil
-  { ll: [45.9407, 7.6540], t: '🏨 Hotel Lo Stambecco', en: '🏨 Hotel Lo Stambecco' }
+  { ll: [45.9407, 7.6540], t: '🏨 Hotel Lo Stambecco', en: '🏨 Hotel Lo Stambecco' },
+  // the ski school keeps a small office in the top station (Yossi, 1.12)
+  { ll: [45.9407, 7.6540], t: '🏫 Scuola di Sci del Cervino · משרד', en: '🏫 Scuola di Sci del Cervino · office' }
 ];
 function _omStations(l) {
   var g = SKI.graph, wi = l.wi;
@@ -11778,13 +11780,15 @@ function _omStations(l) {
   var near = function (n) {
     if (!n) return [];
     var at = [n[0], n[1]], seen = {}, out = [];
-    var add = function (txt, ll) {
-      if (seen[txt] || _skiDist(at, ll) > 180) return;
+    // "at the station" means in it or at its door: a shop 50 m down the street
+    // is not (Genzianella, 1.12). A hut or restaurant may stand a little apart.
+    var add = function (txt, ll, far) {
+      if (seen[txt] || _skiDist(at, ll) > (far || 45)) return;
       seen[txt] = 1; out.push(txt);
     };
     OURMAP.labels.forEach(function (x) {
       if (!x.ll) return;
-      if (x.k === 'r' || x.k === 'hut') add('☕ ' + x.t, x.ll);
+      if (x.k === 'r' || x.k === 'hut') add('☕ ' + x.t, x.ll, 120);
       else if (x.k === 'place' && x.c !== 'park' && x.c !== 'atm') {
         // the name as "the nearest" lists it, without its own emoji; a nameless one by its kind
         var kind = OM_PLACE_KIND[x.c] || ['', ''], nm = x.c === 'wc' || x.c === 'aid' ? L(kind[0], kind[1]) : (x.nm || L(kind[0], kind[1]));
