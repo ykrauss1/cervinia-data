@@ -1767,7 +1767,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.59';
+  var v='v19.62';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -8163,7 +8163,8 @@ function _geoLib() {
     // Half a pixel of overlap closes them.
     var fix = document.createElement('style');
     fix.textContent = '#map-geo .leaflet-tile{width:256.5px!important;height:256.5px!important}'
-      + '.geo-dest-ico{font-size:24px;line-height:28px;text-align:center;text-shadow:0 0 3px #fff,0 0 3px #fff}';
+      + '.geo-dest-ico{font-size:24px;line-height:28px;text-align:center;text-shadow:0 0 3px #fff,0 0 3px #fff}'
+      + '.geo-me{background:none;border:0}.geo-me svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.35));overflow:visible}';
     document.head.appendChild(fix);
     var keep = window.L;
     var sc = document.createElement('script');
@@ -8450,6 +8451,126 @@ function geoEco(on) {
   _geoOptsSum();
 }
 
+// ── where I am: a skier in a circle (Yossi, 1.12) ──
+// The figure says what the guidance says: upright when walking (and in the
+// local test), seated on a chairlift, in a cabin on a gondola or a cable car,
+// and leaning down a run - a little on a blue, more on a red, most on a
+// black. A snowboarder when "snowboard" is ticked. Orange speed lines and a
+// dashed orange ring when the step says to keep or build speed. The ring
+// takes the run's colour; the blue wedge outside is the way he is heading.
+var ME = { sig: '', rt: null, steps: null, face: null, flipAt: 0 };
+// Which way the figure faces (Yossi, 1.12): the way the run goes on the
+// screen. The bearing is taken to a point some 40 m ahead along the route
+// (the GPS heading when there is no route, else the last one). It turns
+// only when the way clearly goes the other way across the screen (the
+// sideways part over a quarter) and has done so for 2 seconds, so a run
+// going straight down the screen does not make it flicker.
+function _meAhead(rt, here, j) {
+  var g = SKI.graph, pts = [];
+  for (var k = j; k < rt.edges.length && k < j + 6; k++) pts = pts.concat(_skiGeom(g.edges[rt.edges[k]]));
+  if (pts.length < 2) return null;
+  var n = 0, nd = Infinity;
+  pts.forEach(function (q, i) { var d = _skiDist(here, q); if (d < nd) { nd = d; n = i; } });
+  var run = 0, to = null;
+  for (var i = n; i + 1 < pts.length; i++) { run += _skiDist(pts[i], pts[i + 1]); to = pts[i + 1]; if (run >= 40) break; }
+  if (!to || _skiDist(here, to) < 5) return null;
+  return _geoBearing(here, [to[0], to[1]]);
+}
+// 1 faces right, -1 left. GEO.mapRot: the map's turn, if it ever turns
+function _meFacing(b, now) {
+  if (b == null) return ME.face || 1;
+  var sx = Math.sin((b - (GEO.mapRot || 0)) * Math.PI / 180);
+  var want = sx > 0.25 ? 1 : sx < -0.25 ? -1 : (ME.face || 1);
+  if (ME.face == null) { ME.face = want; ME.flipAt = 0; return want; }
+  if (want === ME.face) { ME.flipAt = 0; return ME.face; }
+  if (!ME.flipAt) { ME.flipAt = now; return ME.face; }
+  if (now - ME.flipAt >= 2000) { ME.face = want; ME.flipAt = 0; }
+  return ME.face;
+}
+var ME_RUN_COL = ['#1a73e8', '#1a73e8', '#d93025', '#1f2630', '#1f2630'];
+var ME_LEAN = [0, 16, 28, 40];       // degrees, by the run's difficulty
+var ME_LEAN_SKI = [0, 4, 14, 24], ME_LEAN_BOARD = [0, 12, 22, 32];   // the pictures
+function _meState() {
+  var st = { k: LOCAL.on ? 'walk' : 'stand', d: 0, fast: false, board: _geoBoard() };
+  var rt = SKI.route, g = SKI.graph;
+  if (!GEO.me || !rt || !g || !GEO.dest) return st;
+  try {
+    var p = GEO.me.getLatLng(), here = [p.lat, p.lng];
+    if (ME.rt !== rt) { ME.rt = rt; ME.steps = skiSteps(rt); }
+    var steps = ME.steps || [];
+    if (!steps.length) return st;
+    var tr = _skiTrack(rt, here), cur = 0;
+    if (tr.d > 80) return st;                       // off the route: no guess
+    for (var i = 0; i < steps.length; i++) if (steps[i].i <= tr.j) cur = i;
+    st.b = _meAhead(rt, here, tr.j);
+    var s = steps[cur];
+    if (s.kind === 'walk') st.k = 'walk';
+    else if (s.kind === 'lift') st.k = s.lt === 'chair_lift' ? 'chair' : OM_DRAG[s.lt] ? 'drag' : s.lt === 'magic_carpet' ? 'stand' : 'cabin';
+    else { st.k = 'run'; st.d = Math.max(1, Math.min(3, s.d || 1)); st.fast = s.rise >= 5 || s.flat >= 150; }
+  } catch (e) {}
+  return st;
+}
+// the picture, in a 48-unit box; the heading wedge reaches out to -4
+function _meSvg(st, hdg) {
+  var C = '#16314f', JK = '#c5221f', GR = '#5f6b7a', BD = '#1f2630';
+  var ln = function (d, w, col) { return '<path d="' + d + '" fill="none" stroke="' + (col || C) + '" stroke-width="' + (w || 2.6) + '" stroke-linecap="round" stroke-linejoin="round"/>'; };
+  var head = function (x, y) { return '<circle cx="' + x + '" cy="' + y + '" r="2.8" fill="' + C + '"/>'; };
+  var skis = ln('M11.5 35 H34 Q37 35 37.5 32.3', 2.2), board = ln('M13 35.2 H35', 3.4, BD);
+  var fig = '', ring = st.k === 'run' ? ME_RUN_COL[st.d] : '#1a73e8';
+  var stand = st.board
+    ? board + ln('M18.5 34 L21.5 28.5 L24 27', 3) + ln('M29.5 34 L26.5 28.5 L24 27', 3) + ln('M24 27 V19.5', 4, JK) + head(24, 15.4) + ln('M16.5 22.5 L24 20.5 L31.5 22.5', 2.2)
+    : skis + ln('M22.3 34 L23 26', 3) + ln('M25.3 34 L24.6 26', 3) + ln('M23.8 26.5 V18.8', 4, JK) + head(23.8, 14.9) + ln('M23.6 19.8 L19.6 25', 2.2) + ln('M19.6 24 L17.2 34.6', 1.3);
+  // his skier and snowboarder pictures (1.12): on a run and standing; the
+  // fast pictures (a tuck, speed lines) when the step says to keep speed.
+  // The skier's picture already leans a little, so it turns less.
+  if (st.k === 'run' || st.k === 'stand') {
+    var lean = st.k === 'run' ? (st.board ? ME_LEAN_BOARD : ME_LEAN_SKI)[st.d] : 0;
+    var src = 'img/me-' + (st.board ? 'board' : 'ski') + (st.fast && st.k === 'run' ? '-fast' : '') + '-128.png';
+    fig = '<g transform="rotate(' + lean + ' 24 24)"><image href="' + src + '" x="7" y="7" width="34" height="34"/></g>';
+  } else if (st.k === 'run') {
+    var body = st.board
+      ? board + ln('M18 34 L22 29.5 L24.5 27.5', 3) + ln('M30 34 L27 29.5 L24.5 27.5', 3) + ln('M24.5 27.5 L26.5 20.5', 4, JK) + head(27.6, 16.6) + ln('M18 23.5 L26 21.2 L33 21', 2.2)
+      : skis + ln('M20.5 34.5 L25.5 29.5 L21.2 25.6', 3) + ln('M21.2 25.6 L26.2 19.2', 4, JK) + head(28.4, 16.2) + ln('M25.6 20.2 L30.2 23.6', 2.2) + ln('M30.2 22.6 L34.2 33.6', 1.3);
+    var spd = st.fast ? ln('M5.5 24 H12', 2.2, '#f29900') + ln('M7 28.5 H13.5', 2.2, '#f29900') + ln('M8.5 19.5 H14', 2.2, '#f29900') : '';
+    fig = '<g transform="rotate(' + ME_LEAN[st.d] + ' 24 27)">' + spd + body + '</g>';
+  } else if (st.k === 'walk') {
+    fig = ln('M20 34.6 L23.6 27 L27.6 34.6', 3) + ln('M23.6 27.4 L24.2 19.2', 4, JK) + head(24.5, 15.2)
+      + (st.board ? ln('M30 13.5 V33', 3.6, BD) + ln('M24 20.5 L29 24.5', 2.2)
+                  : ln('M14.6 13.4 L35.4 23.4', 1.8) + ln('M14.2 15.6 L35 25.6', 1.8) + ln('M24.2 20.4 L27.8 19.6', 2.2));
+  } else if (st.k === 'chair') {
+    fig = ln('M4.5 10 L43.5 6.6', 1.4, GR) + ln('M26 8.2 V12.6 Q16 12.6 16 18.6 V28.2 H31', 2, GR)
+      + ln('M19.4 27.4 L19.8 19.6', 4, JK) + head(20.4, 15.6) + ln('M19.6 27.4 H27', 3) + ln('M27 27.4 L28 33.4', 3) + ln('M20 20.6 L25 23.6', 2.2)
+      + (st.board ? ln('M23 34.4 H37', 3.2, BD) : ln('M22 34.4 H36 Q38.5 34.4 38.8 32.2', 2.2));
+  } else if (st.k === 'cabin') {
+    fig = ln('M4.5 10 L43.5 6.6', 1.4, GR) + ln('M24 8.4 V13.4', 2, GR)
+      + '<rect x="14.5" y="13.4" width="19" height="21" rx="4.5" fill="#1a73e8"/><rect x="17.5" y="17" width="13" height="8.5" rx="2" fill="#d3e8fb"/>'
+      + head(24, 21.2) + ln('M20.6 25.4 Q24 22.6 27.4 25.4', 2.4) + ln('M14.5 29 H33.5', 1.2, '#fff');
+  } else {
+    fig = stand + (st.k === 'drag' ? ln('M35 5.5 L26.4 25.4', 1.6, GR) + ln('M23.6 26.2 H29', 2.2, GR) : '');
+  }
+  // going left on the screen the figure faces left
+  if (st.face === -1 && st.k !== 'cabin') fig = '<g transform="translate(48 0) scale(-1 1)">' + fig + '</g>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 56 56" width="48" height="48" role="img" aria-label="' + L('אתה כאן', 'You are here') + '">'
+    + (hdg != null ? '<g transform="rotate(' + Math.round(hdg) + ' 24 24)"><path d="M24 -3.2 L18.6 4.6 Q24 2.6 29.4 4.6 Z" fill="#1a73e8" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></g>' : '')
+    + (st.fast ? '<circle cx="24" cy="24" r="22.4" fill="none" stroke="#f29900" stroke-width="2.4" stroke-dasharray="4.2 3"/>' : '')
+    + '<circle cx="24" cy="24" r="19" fill="#fff" stroke="' + ring + '" stroke-width="3.2"/>'
+    + '<clipPath id="me-clip"><circle cx="24" cy="24" r="17.4"/></clipPath><g clip-path="url(#me-clip)">' + fig + '</g></svg>';
+}
+function _meIcon(st, hdg) {
+  return window.Leaflet.divIcon({ className: 'geo-me', html: _meSvg(st, hdg), iconSize: [48, 48], iconAnchor: [24, 24] });
+}
+// after every fix, and when the way or the board changes: a new picture only
+// when something in it changed
+function _meUpdate() {
+  if (!GEO.me || !GEO.me.setIcon) return;
+  var st = _meState(), h = GEO.hdg == null ? null : Math.round(GEO.hdg / 10) * 10 % 360;
+  st.face = _meFacing(st.b != null ? st.b : GEO.hdg, Date.now());
+  var sig = st.k + st.d + (st.fast ? 'f' : '') + (st.board ? 'b' : '') + st.face + '|' + h;
+  GEO.meState = st;
+  if (sig === ME.sig) return;
+  ME.sig = sig;
+  GEO.me.setIcon(_meIcon(st, h));
+}
 function _geoFix(pos) {
   var lf = window.Leaflet;
   if (!lf || !GEO.map) return;
@@ -8482,14 +8603,22 @@ function _geoFix(pos) {
   }
   if (dHome > 25000) GEO.farSure = true;
   GEO.alt = (c.altitude !== null && c.altitude !== undefined && !isNaN(c.altitude)) ? c.altitude : null;
+  // the way he is heading: the GPS's own while he moves, else from the last
+  // fix to this one once he has gone a few metres
+  var hd = (c.heading != null && !isNaN(c.heading) && (c.speed == null || c.speed > 0.6)) ? c.heading : null;
+  if (hd == null && GEO.meLL) { var mv = _skiDist(GEO.meLL, ll); if (mv > 4) hd = _geoBearing(GEO.meLL, ll); else hd = GEO.hdg; }
+  if (!GEO.meLL || _skiDist(GEO.meLL, ll) > 4) GEO.meLL = ll;
+  GEO.hdg = hd == null ? null : (hd + 360) % 360;
   if (!GEO.me) {
     GEO.acc = lf.circle(ll, { radius: acc, color: '#1a73e8', weight: 1, fillColor: '#1a73e8', fillOpacity: 0.12, interactive: false }).addTo(GEO.map);
-    GEO.me = lf.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }).addTo(GEO.map);
+    ME.sig = '';
+    GEO.me = lf.marker(ll, { icon: _meIcon(_meState(), null), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(GEO.map);
   } else {
     GEO.me.setLatLng(ll); GEO.acc.setLatLng(ll); GEO.acc.setRadius(acc);
   }
   var far = GEO.far = GEO.map.distance(ll, GEO_HOME) > 25000;
   _geoDestPaint();
+  _meUpdate();
   frOnFix();
   if (GEO.first) {
     GEO.first = false;
@@ -8504,7 +8633,7 @@ function _geoFix(pos) {
     GEO.farLL = ll;
     if (!SIM.on) {
       geoStop();
-      if (GEO.me) { GEO.map.removeLayer(GEO.me); GEO.map.removeLayer(GEO.acc); GEO.me = GEO.acc = null; }
+      if (GEO.me) { GEO.map.removeLayer(GEO.me); GEO.map.removeLayer(GEO.acc); GEO.me = GEO.acc = null; GEO.meLL = null; ME.face = null; }
       SIM.farNote = RT('geoFix.1');
       setTimeout(_simStart, 200);
     }
@@ -8610,15 +8739,7 @@ function _geoDestList() {
     add('h', L(a[1], a[2]), it);
   });
   // the parking places of the village
-  var pk = [];
-  ((window._texts && window._texts.parking && window._texts.parking.lots) || []).forEach(function (r, i) {
-    var ll = _geoLL(r.latlon); if (!ll) return;
-    // the name and what the lot is - free, paid, the lifts' own (Yossi, 25.11:
-    // a bare "Baselli" said nothing)
-    var parts = String(r.name || '').replace(/^[^A-Za-z\u0590-\u05ff]+/, '').split(/\s+[—-]\s+/);
-    pk.push({ id: 'k:' + i, name: '🅿️ ' + _geoName(parts[0]) + (parts[1] ? ' · ' + parts.slice(1).join(' – ') : ''), en: parts[0], ll: ll, site: 'parkingModal' });
-  });
-  add('v', L('🅿️ חניונים', '🅿️ Car parks'), pk);
+  add('v', L('🅿️ חניונים', '🅿️ Car parks'), _navParkItems());
   // toilets, first aid, rental... (data/poi-*.json, from OpenStreetMap):
   // found by the search and by "the nearest", not a tab of their own
   NAV_NEAR.forEach(function (nk) {
@@ -8835,7 +8956,7 @@ function geoDest(id) {
   if (!d) {
     if (GEO.destMk) { GEO.map.removeLayer(GEO.destMk); GEO.destMk = null; }
     if (GEO.destLn) { GEO.map.removeLayer(GEO.destLn); GEO.destLn = null; }
-    _geoDestPaint();
+    _geoDestPaint(); _meUpdate();
     return;
   }
   if (!lf || !GEO.map) return;
@@ -8846,6 +8967,7 @@ function geoDest(id) {
   if (GEO.me && !GEO.far) GEO.map.fitBounds(lf.latLngBounds([GEO.me.getLatLng(), d.ll]), _navFit(40, 16));
   else GEO.map.setView(d.ll, Math.max(GEO.map.getZoom(), 15));
   _geoDestPaint();
+  _meUpdate();
 }
 var _GEO_DIRS_HE = ['צפון', 'צפון־מזרח', 'מזרח', 'דרום־מזרח', 'דרום', 'דרום־מערב', 'מערב', 'צפון־מערב'];
 var _GEO_DIRS_EN = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
@@ -9108,13 +9230,30 @@ function _navPoiLoad() {
     NAV_POI.items = (j && Array.isArray(j.items)) ? j.items : [];
     NAV_POI.loading = false;
     if (NAV_POI.items.length) _geoDestFill();
+    try { if (typeof OURMAP !== 'undefined' && OURMAP.ready) { _omBuild(); _omLiveRepaint(); } } catch (e) {}
   }).catch(function () { NAV_POI.items = []; NAV_POI.loading = false; });
+}
+// the village's car parks, from texts.json (the parking guide's own list)
+function _navParkItems() {
+  var pk = [];
+  ((window._texts && window._texts.parking && window._texts.parking.lots) || []).forEach(function (r, i) {
+    var ll = _geoLL(r.latlon); if (!ll) return;
+    // the name and what the lot is - free, paid, the lifts' own (Yossi, 25.11:
+    // a bare "Baselli" said nothing)
+    var parts = String(r.name || '').replace(/^[^A-Za-z\u0590-\u05ff]+/, '').split(/\s+[—-]\s+/);
+    pk.push({ id: 'k:' + i, name: '🅿️ ' + _geoName(parts[0]) + (parts[1] ? ' · ' + parts.slice(1).join(' – ') : ''), en: parts[0], ll: ll, site: 'parkingModal', lot: i });
+  });
+  return pk;
 }
 // RENT_SHOPS: in resorts/cervinia.js
 var NAV_EXTRA = [
   // Valle Ski Service, 20 m from the Cielo Alto chairlift, also sells ski
   // passes (its own description) - so it is a ticket office too (Yossi, 23.11)
-  ['ticket', 'Valle Ski Service · Cielo Alto', 45.92934, 7.63326]
+  ['ticket', 'Valle Ski Service · Cielo Alto', 45.92934, 7.63326],
+  // the main ticket office is on the lower floor of the Breuil valley station
+  // of the Plan Maison gondola and cable car (Yossi, 1.12) - between the
+  // bottoms of the two lifts, which OSM puts 15 m apart in the one building
+  ['ticket', 'Biglietteria Breuil · stazione di valle', 45.93420, 7.63365]
 ].concat(RENT_SHOPS.filter(function (r) { return r[3]; }).map(function (r) {
   return ['rental', r[0] + ' · ' + r[1], r[3][0], r[3][1], r[2]];
 }));
@@ -9128,19 +9267,24 @@ function _rentTel(name) {
   });
   return hit;
 }
+// a shop's hours and phone, as the rental page writes them (also our map's card)
+function _rentHours(name) {
+  return (RENT_HOURS[name] || []).map(function (h) {
+    var t = typeof h === 'string' ? h : h[2], w = typeof h === 'string' ? '' : L(h[0], h[1]);
+    return '<span style="white-space:nowrap;">' + (w ? w + (/-$/.test(w) ? '' : ' ') : '') + '<bdi dir="ltr">' + t + '</bdi></span>';
+  }).join(' · ');
+}
+function _rentTelShow(t) { return String(t).replace(/^\+39(3\d\d)(\d{3})(\d+)$/, '$1 $2 $3').replace(/^\+39(0\d{3})(\d+)$/, '$1 $2'); }
 // the card's short list: every shop, a line each - name, address, phone, map
 function renderRentAll() {
   var el = document.getElementById('rental-all-list');
   if (!el) return;
   el.innerHTML = RENT_SHOPS.map(function (r) {
-    var tel = r[2] ? '<a href="tel:' + r[2] + '" style="color:#1a73e8;text-decoration:none;white-space:nowrap;"><bdi dir="ltr">' + r[2].replace(/^\+39(3\d\d)(\d{3})(\d+)$/, '$1 $2 $3').replace(/^\+39(0\d{3})(\d+)$/, '$1 $2') + '</bdi></a>' : '';
+    var tel = r[2] ? '<a href="tel:' + r[2] + '" style="color:#1a73e8;text-decoration:none;white-space:nowrap;"><bdi dir="ltr">' + _rentTelShow(r[2]) + '</bdi></a>' : '';
     var q = encodeURIComponent(r[0].split(' (')[0] + ', ' + r[1] + ', ' + (r[4] ? 'Valtournenche' : 'Breuil-Cervinia'));
     return '<div style="display:flex;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid #f1f4f7;font-size:0.8rem;">'
       + '<span style="flex:1;min-width:0;"><b><bdi>' + escHtml(r[0]) + '</bdi></b> <span style="color:#6b7c8f;"><bdi>' + escHtml(r[1]) + '</bdi></span>'
-      + (RENT_HOURS[r[0]] ? '<span style="display:block;font-size:0.72rem;color:#5f6b7a;">🕐 ' + RENT_HOURS[r[0]].map(function (h) {
-          var t = typeof h === 'string' ? h : h[2], w = typeof h === 'string' ? '' : L(h[0], h[1]);
-          return '<span style="white-space:nowrap;">' + (w ? w + (/-$/.test(w) ? '' : ' ') : '') + '<bdi dir="ltr">' + t + '</bdi></span>';
-        }).join(' · ') + '</span>' : '')
+      + (RENT_HOURS[r[0]] ? '<span style="display:block;font-size:0.72rem;color:#5f6b7a;">🕐 ' + _rentHours(r[0]) + '</span>' : '')
       + '</span>'
       + tel
       + '<a href="https://www.google.com/maps/search/?api=1&query=' + q + '" target="_blank" rel="noopener" style="color:#1a73e8;text-decoration:none;white-space:nowrap;">📍 ' + L('מפה', 'Map') + '</a></div>';
@@ -10048,7 +10192,7 @@ function _navRunShow(d) {
       lf.polyline(_skiGeom(e), { color: '#e8710a', weight: 5, opacity: 0.55, dashArray: '2 7', lineCap: 'round', interactive: false }).addTo(grp);
       n++;
     });
-    if (n) { GEO.navRun = grp.addTo(GEO.map); try { if (SKI.layer) SKI.layer.eachLayer(function (l) { if (l.bringToFront) l.bringToFront(); }); if (GEO.me) GEO.me.bringToFront(); } catch (e) {} }
+    if (n) { GEO.navRun = grp.addTo(GEO.map); try { if (SKI.layer) SKI.layer.eachLayer(function (l) { if (l.bringToFront) l.bringToFront(); }); if (GEO.me && GEO.me.bringToFront) GEO.me.bringToFront(); } catch (e) {} }
   }, function () {});
 }
 // from the piste guide: "navigate here" on a run's card
@@ -11130,7 +11274,8 @@ var SKI_LIFT_EN = { cable_car: 'cable car', gondola: 'gondola', mixed_lift: 'gon
 var SKI_DOT = ['', '🔵', '🔴', '⚫', '⚫'];
 var SKI_COL = ['#888', '#1a73e8', '#d93025', '#111', '#111'];
 
-function _skiRef(r) { return String(r || '').replace(/\.0+$/, ''); }
+// the run's number as the resort writes it: 7, 7.0 and 7.00 are three runs (Yossi, 1.12)
+function _skiRef(r) { return String(r || '').trim(); }
 
 // one line per run or lift, the way a skier would say it
 function skiSteps(route) {
@@ -11464,10 +11609,11 @@ function _omBuild() {
       });
     });
   }
-  (NAV_POI.items || []).forEach(function (it) {
-    var ico = { wc: '🚻', aid: '➕', ticket: '🎫', rental: '🎿', atm: '🏧', pharm: '💊' }[it[0]];
-    if (ico) L2.push({ k: 'poi', t: ico, x: _omX(it[3]), y: _omY(it[2]), pr: 9, z: 16 });
-  });
+  // the places of the village and the mountain (Yossi, 1.12): every rental
+  // shop the site knows, the car parks, the ski pass offices, the medical
+  // places, pharmacies, cash machines and toilets - each with the site's own
+  // mark, and its card on a tap. The same lists "the nearest" searches.
+  _omPlaces().forEach(function (p) { L2.push(p); });
   L2.sort(function (a, b) { return a.pr - b.pr || (b.e || 0) - (a.e || 0); });
   OURMAP.feats = F; OURMAP.labels = L2; OURMAP.built = g;
 }
@@ -11593,7 +11739,7 @@ function _omTap(ev) {
   }
   if (!hit) return false;
   GEO.pickedAt = Date.now();         // the demo's tap-to-start leaves it alone
-  NAV.omHtml = hit.k === 'ref' ? _omRunCard(hit) : (hit.k === 'lifti' || hit.k === 'lift') ? _omLiftCard(hit) : _omHutCard(hit);
+  NAV.omHtml = hit.k === 'place' ? _omPlaceCard(hit) : hit.k === 'ref' ? _omRunCard(hit) : (hit.k === 'lifti' || hit.k === 'lift') ? _omLiftCard(hit) : _omHutCard(hit);
   navPanel('om');
   return true;
 }
@@ -11663,6 +11809,112 @@ function _omHutCard(l) {
   return '<div style="font-weight:800;font-size:1rem;margin-bottom:4px;">☕ <bdi>' + esc(l.t) + '</bdi></div>'
     + '<div style="font-size:0.8rem;color:#5f6b7a;">' + L('מקום אוכל על ההר, לפי המפה הפתוחה. אין לנו עליו עדיין פרטים משלנו.', 'A place to eat on the mountain, from the open map. We have no details of our own on it yet.') + '</div>'
     + (l.ll ? _omGo(l.ll) + '🎯 ' + L('נווט לכאן', 'Go here') + '</button>' : '');
+}
+// ── the places on our map ──
+// pr: which keeps its spot when two meet (lower wins); z: from which zoom.
+// The everyday ones (cash machines, toilets) only close in, so the village
+// is not a carpet of marks at 16.
+var OM_PLACE = {
+  park:   { pr: 6,   z: 15, col: '#1a73e8' },
+  rental: { pr: 6.4, z: 16, col: '#0b8043' },
+  ticket: { pr: 6.4, z: 16, col: '#7b1fa2' },
+  aid:    { pr: 6.8, z: 16, col: '#d93025' },
+  pharm:  { pr: 7,   z: 16, col: '#188038' },
+  atm:    { pr: 8,   z: 17, col: '#5f6b7a' },
+  wc:     { pr: 8.5, z: 17, col: '#5f6b7a' }
+};
+function _omPlaces() {
+  var out = [];
+  if (!NAV_POI.items) _navPoiLoad();
+  function put(k, it) {
+    var o = OM_PLACE[k], ic = String(it.name || '').split(' ')[0];
+    if (!it.ll) return;
+    // the shop's own name, short: "Ski 2.0", not "Ski 2.0 · Via Carrel 2 · ski rental"
+    var nm = String(it.en || '').split(' · ')[0], nk = NAV_NEAR.filter(function (x) { return x.k === k; })[0];
+    if (nk && nm === nk.en) nm = '';             // no name on the map: the mark says what it is
+    out.push({ k: 'place', c: k, t: ic, img: k === 'rental' ? 'boots' : '', nm: nm, it: it, ll: it.ll,
+               x: _omX(it.ll[1]), y: _omY(it.ll[0]), pr: o.pr, z: o.z });
+  }
+  _navParkItems().forEach(function (it) { put('park', it); });
+  ['rental', 'ticket', 'aid', 'pharm', 'atm'].forEach(function (k) { _navPoi(k).forEach(function (it) { put(k, it); }); });
+  _navPoi('wc').concat(_navWcStations()).forEach(function (it) { put('wc', it); });
+  // a place alone in its kind may step aside to be seen at any zoom; in a
+  // street of rental shops only from 17, or 16 is a tangle of lines
+  out.forEach(function (a) { a.lone = !out.some(function (b) { return b !== a && b.c === a.c && _skiDist(a.ll, b.ll) < 90; }); });
+  return out;
+}
+// the boots of "ski rental", the site's own picture, once
+function _omBoots() {
+  var ic = OURMAP.boots;
+  if (!ic) {
+    ic = OURMAP.boots = { img: new Image(), ok: false };
+    ic.img.onload = function () { ic.ok = true; _omLiveRepaint(); };
+    ic.img.src = 'img/rental-boots.png';
+  }
+  return ic.ok ? ic.img : null;
+}
+// a place's mark: a white disc with a ring in its kind's colour, the icon
+// inside; the name beside it for a shop or a car park once there is room
+function _omPlaceMark(ctx, l, x, y, z, FONT, free) {
+  var o = OM_PLACE[l.c] || OM_PLACE.wc, r = 10.5, x0 = x, y0 = y;
+  // its own spot, else just beside it with a thin line back (Adriano Sport
+  // stands where the Plan Maison restaurant's name is)
+  if (!(z >= 17 || l.lone ? OM_PLACE_SPOTS : OM_PLACE_SPOTS.slice(0, 1)).some(function (d) { var bx = x0 + d[0], by = y0 + d[1]; if (free([bx - r - 1, by - r - 1, bx + r + 1, by + r + 1])) { x = bx; y = by; return true; } return false; })) return null;
+  ctx.save();
+  if (x !== x0 || y !== y0) { ctx.strokeStyle = o.col; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke(); ctx.fillStyle = o.col; ctx.beginPath(); ctx.arc(x0, y0, 2.2, 0, 2 * Math.PI); ctx.fill(); }
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = o.col; ctx.stroke();
+  var im = l.img === 'boots' ? _omBoots() : null;
+  if (im) ctx.drawImage(im, x - 7.5, y - 7.5, 15, 15);
+  else { ctx.font = '12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText(l.img === 'boots' ? '🎿' : l.t, x, y + 0.5); }
+  ctx.restore();
+  // the name: a car park from 16, a shop or an office from 17
+  if (l.nm && z >= (l.c === 'park' ? 16 : 17) && /^(park|rental|ticket)$/.test(l.c)) {
+    var f = '600 10.5px ' + FONT; ctx.font = f;
+    var w = ctx.measureText(l.nm).width, tx = x + r + 3;
+    if (free([tx - 1, y - 7, tx + w + 2, y + 7])) {
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineJoin = 'round';
+      ctx.strokeText(l.nm, tx, y); ctx.fillStyle = o.col === '#5f6b7a' ? '#3c4651' : o.col; ctx.fillText(l.nm, tx, y);
+    }
+  }
+  return [x, y];
+}
+var OM_PLACE_SPOTS = [[0, 0], [26, 0], [-26, 0], [0, 26], [0, -26], [24, 22], [-24, 22]];
+// a place's card: what the site says of it, the phone, the way there
+var OM_PLACE_KIND = {
+  park: ['חניון', 'Car park'], rental: ['השכרת ציוד', 'Ski rental'], ticket: ['קופת סקי פס / כרטיסים', 'Ski pass / ticket office'],
+  aid: ['שירות רפואי', 'Medical'], pharm: ['בית מרקחת', 'Pharmacy'], atm: ['כספומט', 'Cash machine'], wc: ['שירותים', 'Toilets']
+};
+function _omPlaceCard(l) {
+  var it = l.it || {}, k = l.c, kind = OM_PLACE_KIND[k] || ['', ''];
+  var btn = 'display:inline-flex;align-items:center;gap:4px;margin:8px 6px 0 0;padding:7px 13px;border-radius:18px;border:1px solid #c9d6e3;background:#fff;color:#1a5fb4;font-family:inherit;font-size:0.82rem;font-weight:700;text-decoration:none;cursor:pointer;';
+  var ico = k === 'rental' ? GEO_BOOTS : esc(l.t);
+  // one of the site's own shops: its name, address and hours as the rental
+  // page has them; else the name as "the nearest" lists it (which already
+  // says what the place is)
+  var shop = k === 'rental' ? RENT_SHOPS.filter(function (r) { return it.en === r[0] + ' · ' + r[1]; })[0] : null;
+  var title = shop ? shop[0] : String(it.name || '').replace(/^\S+\s/, '');
+  var h = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><span style="font-size:1.3rem;">' + ico + '</span>'
+    + '<div style="font-weight:800;font-size:1rem;"><bdi>' + esc(title) + '</bdi></div></div>';
+  // a car park: the parking guide's own words for it
+  var lot = k === 'park' && window._texts && window._texts.parking && (window._texts.parking.lots || [])[it.lot];
+  if (lot) h += '<div style="font-size:0.82rem;color:#444;line-height:1.7;margin-top:4px;">' + _fixPhones(lot.desc || '') + '</div>';
+  if (shop) {
+    h += '<div style="font-size:0.8rem;color:#5f6b7a;">' + L(kind[0], kind[1]) + ' · <bdi>' + esc(shop[1]) + '</bdi></div>';
+    if (RENT_HOURS[shop[0]]) h += '<div style="font-size:0.8rem;color:#33475b;margin-top:4px;">🕐 ' + _rentHours(shop[0]) + '</div>';
+  }
+  h += '<div>';
+  if (it.tel) h += '<a href="tel:' + esc(it.tel) + '" style="' + btn + '">📞 <bdi dir="ltr">' + esc(_rentTelShow(it.tel)) + '</bdi></a>';
+  if (lot && lot.info_url) h += '<a href="' + esc(lot.info_url) + '" target="_blank" rel="noopener" style="' + btn + '">🌐 ' + L('מידע', 'Info') + '</a>';
+  if (it.site) h += '<button type="button" onclick="navPanel(\'\');_omSite(\'' + it.site + '\')" style="' + btn + '">📖 ' + L('מה כתוב באתר', 'What the site says') + '</button>';
+  if (it.q) h += '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.q) + '" target="_blank" rel="noopener" style="' + btn + '">ℹ️ ' + L('שעות ופרטים', 'Hours and details') + '</a>';
+  h += '</div>';
+  return h + _omGo(it.ll) + '🎯 ' + L('נווט לכאן', 'Go here') + '</button>';
+}
+// the site's page for it, at the right tab
+function _omSite(id) {
+  geoSiteOpen(id);
+  if (id === 'parkingModal' && typeof switchParkTab === 'function') switchParkTab('parking');
 }
 // his lift icons (30.11), loaded once; until one is in, a drawn mark stands in
 var OM_DRAG = { 't-bar': 1, 'j-bar': 1, platter: 1, drag_lift: 1, rope_tow: 1 };
@@ -11785,9 +12037,9 @@ function _omLabels(ctx, z, s, o, x0, y0, x1, y1) {
       ctx.restore();
       return;
     }
-    if (l.k === 'poi') {
-      if (!free([x - 9, y - 9, x + 9, y + 9])) return;
-      ctx.font = '14px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(l.t, x, y);
+    if (l.k === 'place') {
+      var at = _omPlaceMark(ctx, l, x, y, z, FONT, free);
+      if (at) hits.push({ b: [at[0] - 15, at[1] - 15, at[0] + 15, at[1] + 15], l: l });
       return;
     }
     var t = l.t, sub = '', col = '#2b3440', mark = '';
@@ -11953,6 +12205,7 @@ function geoBoard(on) {
   try { localStorage.setItem('geoBoard', on ? '1' : ''); } catch (e) {}
   SKI.key = '';
   _geoDestPaint();
+  _meUpdate();
 }
 var SKI_FLAT = 0.05;                 // a fall under 5% is pushed, not ridden
 function _skiGrade(g, e) {
@@ -13484,6 +13737,14 @@ function _mapPaintRoute() {
 // the rider goes up in the lift and skis down, in the route's own order.
 // The alternative exit ('alt') is a variant, not the route, and is left out.
 var _mapRideRaf = 0;
+// which way the rider faces: 1 right, -1 left. It turns only when the way
+// ahead clearly points to the other side (more than a quarter sideways).
+function _rideFace(cur, dx, dy) {
+  var n = Math.hypot(dx, dy);
+  if (!n) return cur;
+  var s = dx / n;
+  return s > 0.25 ? 1 : s < -0.25 ? -1 : cur;
+}
 function _mapRideLegs(route) {
   var legs = [];
   (route.layers || []).forEach(function (l) {
@@ -13559,11 +13820,27 @@ function _mapRideRoute(svg, route) {
   var t = document.createElementNS(NS, 'text');
   t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'central');
   t.setAttribute('font-size', (17 * u).toFixed(2));
-  g.appendChild(halo); g.appendChild(t); svg.appendChild(g);
+  // On the runs the rider is our own skier (or boarder) picture, facing the
+  // way the route goes on the page (Yossi, 1.12): right when it heads right,
+  // mirrored when it heads left. It only turns when the way clearly changes
+  // side, so a run straight down the page does not make it flicker.
+  var im = document.createElementNS(NS, 'image'), S = 24 * u;
+  im.setAttribute('href', GEO.board ? 'img/me-board-128.png' : 'img/me-ski-128.png');
+  im.setAttribute('width', S.toFixed(2)); im.setAttribute('height', S.toFixed(2));
+  im.setAttribute('x', (-S / 2).toFixed(2)); im.setAttribute('y', (-S / 2).toFixed(2));
+  var face = 1;
+  g.appendChild(halo); g.appendChild(t); g.appendChild(im); svg.appendChild(g);
   var place = function (part, at) {
     var q = part.el.getPointAtLength(at);
     g.setAttribute('transform', 'translate(' + q.x.toFixed(1) + ',' + q.y.toFixed(1) + ')');
-    t.textContent = part.kind === 'lift' ? '\ud83d\udea1' : '\u26f7\ufe0f';
+    var lift = part.kind === 'lift';
+    t.textContent = lift ? '\ud83d\udea1' : '';
+    im.style.display = lift ? 'none' : '';
+    if (!lift) {
+      var a = part.el.getPointAtLength(Math.max(0, at - 6 * u)), b = part.el.getPointAtLength(Math.min(part.len, at + 18 * u));
+      face = _rideFace(face, b.x - a.x, b.y - a.y);
+      im.setAttribute('transform', face < 0 ? 'scale(-1,1)' : '');
+    }
   };
   // It rides even where the system asks for less motion (Yossi, 11.11): his
   // own Windows reports that, and a small marker moving slowly is the point.
