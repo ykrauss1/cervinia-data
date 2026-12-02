@@ -1767,7 +1767,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.77';
+  var v='v19.80';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -3617,6 +3617,18 @@ A &lt;b&gt;neck gaiter&lt;/b&gt; — a closed tube of fabric pulled over the hea
            nights in Cervinia, two in Milan. The fields below edit the stay
            picked here. Trip frame only - a search alone is one stay. -->
       <div id="stay-list" style="display:none;margin-bottom:12px;"></div>
+      <!-- Where to search. Cervinia unless the user picks another place: a night
+           in Milan, Valtournenche, Torgnon, or another resort altogether.
+           Three letters bring suggestions (our own list in Hebrew, then
+           Photon/OpenStreetMap for anywhere else). -->
+      <div id="hw-box" style="position:relative;margin-bottom:10px;">
+        <input type="text" id="hotel-where" autocomplete="off" oninput="_hwInput()" onfocus="_hwInput(true)"
+          placeholder="📍 איפה? למשל צ'רוויניה, מילאנו, טורגנון" data-en-placeholder="📍 Where? e.g. Cervinia, Milan, Torgnon"
+          style="width:100%;padding:10px 38px 10px 14px;border:1.5px solid #acd;border-radius:10px;box-sizing:border-box;font-size:0.88rem;font-family:inherit;background:#fff;">
+        <button type="button" onclick="_hwReset()" aria-label="חזרה לצ'רוויניה" data-en-aria-label="Back to Cervinia"
+          style="position:absolute;inset-inline-end:6px;top:6px;border:0;background:#eef3f8;border-radius:50%;width:28px;height:28px;cursor:pointer;font-size:0.85rem;">✕</button>
+        <div id="hw-list" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:60;background:#fff;border:1px solid #cfe0ea;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.12);margin-top:3px;max-height:260px;overflow-y:auto;"></div>
+      </div>
       <input type="text" id="hotel-dates"
         placeholder="בחר תאריכי צ'ק-אין וצ'ק-אאוט"
         style="width:100%;padding:10px 14px;border:1.5px solid #acd;border-radius:10px;box-sizing:border-box;font-size:0.88rem;cursor:pointer;background:#f0fff8;font-family:inherit;direction:rtl;margin-bottom:12px;" readonly data-en-placeholder="Choose check-in and check-out dates">
@@ -14877,6 +14889,7 @@ function switchTripTab(tab) {
   // a reader who picked them first, so hiding it loses nothing.
   const common = document.getElementById('trip-common');
   if (common) common.style.display = (tab === 'car' || tab === 'hotel') ? 'none' : 'block';
+  if (tab === 'hotel' && typeof _hwSync === 'function') _hwSync();
   _tripFreeExamples(tab);
   _tripNext();
   _tripGoSummary();
@@ -16014,7 +16027,7 @@ function _bookingUrl(ci, co, adults, kids, rooms, radius, accType, f, place) {
     price = '&price=' + (f.min != null ? f.min : 0) + '-'
           + (f.max != null ? f.max : 100000) + '-' + cur;
   }
-  return 'https://www.booking.com/searchresults.' + (window.LANG === 'en' ? 'en-gb' : 'he') + '.html?ss=' + encodeURIComponent(place.q)
+  return 'https://www.booking.com/searchresults.' + (window.LANG === 'en' ? 'en-gb' : 'he') + '.html?ss=' + encodeURIComponent(place.where || place.q)
     + '&checkin=' + ci + '&checkout=' + co
     + '&group_adults=' + adults + '&group_children=' + (kids || 0)
     + '&no_rooms=' + (rooms || 1)
@@ -16061,7 +16074,7 @@ function _stayDesc(base, accType, f) {
 // The name alone ("Breuil-Cervinia") lands on a narrow "ski area" with a
 // handful of places; with the valley and the country it lands on the village.
 function _hotelsUrl(pl, dr, adults) {
-  var where = pl.q + (pl.local ? ', Aosta Valley, Italy' : ', Italy');
+  var where = pl.where || (pl.q + (pl.local ? ', Aosta Valley, Italy' : ', Italy'));
   return 'https://www.hotels.com/Hotel-Search?destination=' + encodeURIComponent(where) + '&startDate=' + dr.ci + '&endDate=' + dr.co
     + '&adults=' + adults + '&rooms=1';
 }
@@ -16077,8 +16090,8 @@ function searchHotel() {
   const radius = document.getElementById('radius-val')?.textContent || '5';
   const accType = document.querySelector('input[name="acc-type"]:checked')?.value || 'hotel';
   const f = _stayFilters();
-  const pl = _stayPlace();
-  const PQ = encodeURIComponent(pl.q);
+  const pl = HW.pl || _hwTyped() || _stayPlace();
+  const PQ = encodeURIComponent(pl.where || pl.q);
   const bkUrl = _bookingUrl(dr.ci, dr.co, adults, kids, rooms, radius, accType, f, pl);
   const abUrl = _airbnbUrl(dr.ci, dr.co, adults, kids, accType, f, pl);
   const links = accType === 'hotel' ? [
@@ -16101,7 +16114,8 @@ function searchHotel() {
   const which = (!_tripSolo() && TRIP.stays.length > 1)
     ? L('שהייה ', 'Stay ') + (TRIP.stayAt + 1) + ' · ' + _stayPlaceHtml(pl) + ' · ' : '';
   res.innerHTML = '<div style="font-size:0.8rem;color:#888;margin-bottom:8px;">' + which + L('לחץ על אתר לפתיחה:', 'Tap a site to open it:') + '</div>' + makeResultLinks(links)
-    + _stayMapBox(pl, dr);
+    + _stayMapBox(pl, dr, { adults: adults, kids: kids, rooms: rooms, radius: radius,
+        min: f.min, max: f.max, cur: f.cur, hotelsOnly: accType === 'hotel' });
 }
 // ── the lodging map (Stay22, 2.12) ──
 // Places to stay around the lifts on a map, with prices and availability for
@@ -16130,12 +16144,31 @@ function _affNote() {
 }
 function _stayMapUrl(pl, dr) {
   var u = 'https://www.stay22.com/embed/gm?aid=' + STAY22_AID + '&campaign=cervinialive';
-  u += pl.ll ? '&lat=' + pl.ll[0] + '&lng=' + pl.ll[1] : '&address=' + encodeURIComponent(pl.q + ', Italy');
+  u += pl.ll ? '&lat=' + pl.ll[0] + '&lng=' + pl.ll[1] : '&address=' + encodeURIComponent(pl.where || pl.q + ', Italy');
   if (dr && dr.ci && dr.co) u += '&checkin=' + dr.ci + '&checkout=' + dr.co;
+  // venue names the map's search bar; without it Stay22 shows the street
+  // address nearest to the centre point, which reads like a recommended hotel.
+  u += '&venue=' + encodeURIComponent(pl.q || 'Breuil-Cervinia') + '&maincolor=1a73e8&hidemainmarker=true';
+  // The search the user filled in: guests, rooms, budget, hotels only, and a
+  // zoom that roughly matches the search radius (Stay22's default, 16, shows
+  // only a few streets).
+  var o = arguments[2] || {};
+  if (o.adults) u += '&adults=' + o.adults;
+  if (o.kids != null) u += '&children=' + o.kids;
+  if (o.rooms) u += '&rooms=' + o.rooms;
+  if (o.min) u += '&min=' + o.min;
+  if (o.max) u += '&max=' + o.max;
+  if ((o.min || o.max) && o.cur) u += '&currency=' + o.cur + '&priceper=nightly';
+  if (o.hotelsOnly) u += '&showhotels=true';
+  var r = +o.radius || 5;
+  u += '&zoom=' + (r <= 1 ? 15 : r <= 3 ? 14 : r <= 6 ? 13 : r <= 12 ? 12 : 11);
+  // Stay where we put it: with a tight budget Stay22 otherwise zooms out to
+  // Aosta and Lake Geneva looking for anything that fits.
+  u += '&freezeviewport=true';
   return u;
 }
-function _stayMapBox(pl, dr) {
-  var url = _stayMapUrl(pl, dr);
+function _stayMapBox(pl, dr, o) {
+  var url = _stayMapUrl(pl, dr, o);
   return '<div id="stay-map-box" style="margin-top:12px;border:1px solid #d6e2ef;border-radius:12px;padding:10px;background:#f7fafd;">'
     + '<button type="button" onclick="_stayMapOpen(this)" data-src="' + esc(url) + '" style="width:100%;padding:10px;border-radius:10px;border:0;background:#1a73e8;color:#fff;font-family:inherit;font-weight:700;font-size:0.9rem;cursor:pointer;">🗺️ '
     + L('מפת מקומות לינה עם מחירים לתאריכים שלך', 'Map of places to stay, with prices for your dates') + '</button>'
@@ -16144,12 +16177,29 @@ function _stayMapBox(pl, dr) {
         'The map is Stay22\'s, with prices from Booking and other sites. If you book through it the site earns a small commission, at no extra cost to you.') + '</div></div>';
 }
 function _stayMapOpen(btn) {
-  var box = btn.parentNode, src = btn.getAttribute('data-src');
-  var f = document.createElement('iframe');
-  f.src = src; f.loading = 'lazy'; f.title = L('מפת מקומות לינה', 'Lodging map');
-  f.style.cssText = 'width:100%;height:460px;border:0;border-radius:10px;margin-top:4px;';
-  f.setAttribute('allow', 'geolocation');
-  btn.replaceWith(f);
+  var src = btn.getAttribute('data-src');
+  _stayMapClose();
+  var ov = document.createElement('div');
+  ov.id = 'stay-map-ov';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(10,25,45,0.55);display:flex;align-items:stretch;justify-content:center;';
+  ov.innerHTML = '<div style="background:#fff;width:100%;max-width:1100px;margin:min(3vh,24px) min(2vw,16px);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,0.35);">'
+    + '<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #e3eaf2;">'
+    + '<b style="flex:1;font-size:0.95rem;color:#0f3b66;">🗺️ ' + L('מקומות לינה ומחירים לתאריכים שלך', 'Places to stay and prices for your dates') + '</b>'
+    + '<button type="button" onclick="_stayMapClose()" aria-label="' + L('סגירה', 'Close') + '" style="border:0;background:#eef3f8;border-radius:50%;width:34px;height:34px;font-size:1.05rem;cursor:pointer;">✕</button></div>'
+    + '<div style="font-size:0.74rem;color:#5d6b7c;padding:6px 12px;line-height:1.55;background:#f7fafd;">'
+    + L('לחיצה על מקום מראה מחיר. הכפתור "See accommodations" פותח את אתר ההזמנות שנותן את המחיר הכי טוב כרגע – למשל Booking או Expedia. האתר מקבל עמלה קטנה מהזמנה דרך המפה, בלי תוספת למחיר שלך.',
+        'Tap a place to see its price. "See accommodations" opens whichever booking site has the best price now – Booking or Expedia, for example. The site earns a small commission on bookings made through the map, at no extra cost to you.')
+    + '</div>'
+    + '<iframe src="' + esc(src) + '" title="' + L('מפת מקומות לינה', 'Lodging map') + '" allow="geolocation" style="flex:1;width:100%;border:0;"></iframe></div>';
+  ov.addEventListener('click', function (e) { if (e.target === ov) _stayMapClose(); });
+  document.body.appendChild(ov);
+  document.addEventListener('keydown', _stayMapKey);
+}
+function _stayMapKey(e) { if (e.key === 'Escape') _stayMapClose(); }
+function _stayMapClose() {
+  var ov = document.getElementById('stay-map-ov');
+  if (ov) ov.remove();
+  document.removeEventListener('keydown', _stayMapKey);
 }
 
 
@@ -16550,6 +16600,117 @@ function _stayDM(iso) { var p = String(iso).split('-'); return (+p[2]) + '.' + (
 function _stayNights(st) { return Math.round((_stayD(st.co) - _stayD(st.ci)) / 86400000); }
 
 function _stayCur() { return TRIP.stays[TRIP.stayAt] || null; }
+// ── where to search for lodging (2.12) ──
+// HW.pl is a place the user picked in the lodging search; null = the stay's
+// own place (Cervinia by default). Hebrew names we know map to the English
+// name, which Photon then places on the map.
+var HW = { pl: null, seq: 0, t: null };
+var HW_KNOWN = [
+  ["צ'רוויניה", 'Breuil-Cervinia', 'cervinia'], ['ולטורננש', 'Valtournenche', 'valtournenche'],
+  ['מילאנו', 'Milano', 'milano'], ['טורינו', 'Torino', 'torino'],
+  ['טורגנון', 'Torgnon'], ['אאוסטה', 'Aosta'], ['שאטיון', 'Châtillon'], ['סן וינסנט', 'Saint-Vincent'],
+  ["צ'מפולוק", 'Champoluc'], ['גרסוני', 'Gressoney-La-Trinité'], ['קורמאייר', 'Courmayeur'],
+  ['צרמט', 'Zermatt'], ['ברגמו', 'Bergamo'], ["ז'נבה", 'Genève'], ['לה טואיל', 'La Thuile'],
+  ['פילה', 'Pila'], ['ליביניו', 'Livigno'], ['בורמיו', 'Bormio']
+];
+function _hwPlace(name, en, ll, label) {
+  return { he: name, q: en, ab: en.replace(/[ ,]+/g, '-') + (label ? '--' + label.split(', ').pop().replace(/ /g, '-') : ''),
+           local: false, ll: ll || null, where: label || en };
+}
+function _hwHide() { var l = document.getElementById('hw-list'); if (l) l.style.display = 'none'; }
+function _hwShow(items) {
+  var l = document.getElementById('hw-list');
+  if (!l) return;
+  if (!items.length) { l.style.display = 'none'; return; }
+  l.innerHTML = items.map(function (it, i) {
+    return '<div onmousedown="event.preventDefault()" onclick="_hwPick(' + i + ')" style="padding:9px 12px;cursor:pointer;border-bottom:1px solid #f0f4f8;font-size:0.86rem;">'
+      + esc(it.t) + (it.sub ? ' <span style="color:#8a95a3;font-size:0.76rem;">' + esc(it.sub) + '</span>' : '') + '</div>';
+  }).join('');
+  l._items = items;
+  l.style.display = 'block';
+}
+function _hwInput(focus) {
+  var el = document.getElementById('hotel-where');
+  var v = (el.value || '').trim();
+  if (focus && el.select) el.select();
+  if (!focus) HW.typed = true;
+  if (v.length < 3) { _hwHide(); return; }
+  var lv = v.toLowerCase();
+  var mine = HW_KNOWN.filter(function (k) {
+    return k[0].indexOf(v) === 0 || k[1].toLowerCase().indexOf(lv) === 0;
+  }).map(function (k) { return { t: window.LANG === 'en' ? k[1] : k[0] + ' · ' + k[1], key: k[2], en: k[1], he: k[0] }; });
+  _hwShow(mine);
+  // anywhere else: Photon (OpenStreetMap), Latin letters only - it has no Hebrew
+  if (/[֐-׿]/.test(v)) return;
+  clearTimeout(HW.t);
+  var seq = ++HW.seq;
+  HW.t = setTimeout(function () {
+    fetch('https://photon.komoot.io/api/?limit=10&lang=en&osm_tag=place&lat=45.93&lon=7.63&q=' + encodeURIComponent(v))
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (seq !== HW.seq) return;
+        var seen = {}, more = [];
+        (j.features || []).forEach(function (f) {
+          var pp = f.properties || {}, c = f.geometry && f.geometry.coordinates;
+          if (!pp.name || !c || !/^(city|town|village|hamlet|suburb)$/.test(pp.osm_value || '')) return;
+          var sub = [pp.state, pp.country].filter(Boolean).join(', ');
+          var id = pp.name + '|' + sub;
+          if (seen[id] || mine.some(function (m) { return m.en === pp.name; })) return;
+          seen[id] = 1;
+          more.push({ t: pp.name, sub: sub, en: pp.name, he: pp.name, ll: [+c[1].toFixed(4), +c[0].toFixed(4)], label: pp.name + (sub ? ', ' + sub : '') });
+        });
+        _hwShow(mine.concat(more));
+      }).catch(function () {});
+  }, 250);
+}
+function _hwPick(i) {
+  var l = document.getElementById('hw-list'), it = l && l._items && l._items[i];
+  if (!it) return;
+  _hwHide();
+  HW.typed = false;
+  var el = document.getElementById('hotel-where');
+  if (it.key && STAY_PLACES[it.key]) {
+    HW.pl = it.key === 'cervinia' ? null : STAY_PLACES[it.key];
+    el.value = _stayPlaceText(STAY_PLACES[it.key]);
+  } else {
+    HW.pl = _hwPlace(it.he, it.en, it.ll, it.label);
+    el.value = it.label || it.t;
+    // a Hebrew name from our list: ask Photon where it is, for the map
+    if (!it.ll) fetch('https://photon.komoot.io/api/?limit=1&lang=en&osm_tag=place&lat=45.93&lon=7.63&q=' + encodeURIComponent(it.en))
+      .then(function (r) { return r.json(); }).then(function (j) {
+        var f = j.features && j.features[0], pp = f && f.properties;
+        if (!f || HW.pl == null || HW.pl.q !== it.en) return;
+        HW.pl.ll = [+f.geometry.coordinates[1].toFixed(4), +f.geometry.coordinates[0].toFixed(4)];
+        var sub = [pp.state, pp.country].filter(Boolean).join(', ');
+        HW.pl.where = it.en + (sub ? ', ' + sub : '');
+        HW.pl.ab = it.en.replace(/[ ,]+/g, '-') + (pp.country ? '--' + pp.country.replace(/ /g, '-') : '');
+      }).catch(function () {});
+  }
+  var res = document.getElementById('hotel-results');
+  if (res) { res.style.display = 'none'; res.innerHTML = ''; }
+}
+function _hwReset() {
+  HW.pl = null;
+  _hwHide();
+  _hwSync();
+}
+// The field shows the place the search will use.
+function _hwSync() {
+  var el = document.getElementById('hotel-where');
+  if (el && !HW.pl) { el.value = _stayPlaceText(_stayPlace()); HW.typed = false; }
+}
+document.addEventListener('click', function (e) {
+  if (!e.target.closest || !e.target.closest('#hw-box')) _hwHide();
+});
+// What a free-typed name the user never picked from the list still means.
+function _hwTyped() {
+  var el = document.getElementById('hotel-where');
+  var v = el ? el.value.trim() : '';
+  if (!v || HW.pl || !HW.typed || v === _stayPlaceText(_stayPlace())) return null;
+  var k = HW_KNOWN.filter(function (k) { return k[0] === v || k[1].toLowerCase() === v.toLowerCase(); })[0];
+  if (k && k[2]) return k[2] === 'cervinia' ? null : STAY_PLACES[k[2]];
+  return _hwPlace(v, k ? k[1] : v, null, null);
+}
 function _stayPlace() {
   var st = _tripSolo() ? null : _stayCur();
   return STAY_PLACES[(st && st.place) || 'cervinia'];
@@ -16635,6 +16796,7 @@ function _stayEdit() {
   if (!st) return;
   var ps = document.getElementById('stay-place');
   if (ps && STAY_PLACES[ps.value]) st.place = ps.value;
+  HW.pl = null;
   var w = document.querySelector('input[name="stay-way"]:checked');
   st.way = w ? w.value : 'site';
   // the agencies the letter is written to are in the valley, not in Milan
@@ -16642,6 +16804,7 @@ function _stayEdit() {
   var res = document.getElementById('hotel-results');
   if (res) { res.style.display = 'none'; res.innerHTML = ''; }
   _stayRender();
+  _hwSync();
 }
 
 // Night by night against the trip: which nights nobody covers, which are
@@ -28277,7 +28440,7 @@ function globalSearch(q) {
   q = String(q || '').trim();
   // The site spells these one way only (צרמט, שמואה, טורגנון); a reader
   // typing another common spelling still finds them.
-  q = q.replace(/זרמט|צ['׳’]רמט/g, 'צרמט').replace(/צ['׳’]מואה|שאמואה/g, 'שמואה').replace(/טורניון/g, 'טורגנון');
+  q = q.replace(/זרמט|צ['׳’]רמט/g, 'צרמט').replace(/צ['׳’]מואה|שאמואה/g, 'שמואה').replace(/טורגנון/g, 'טורגנון');
   if (!q || q.length < 2) { box.style.display = 'none'; return; }
   const ql = q.toLowerCase();
   const indexResults = SEARCH_INDEX.filter(item =>
