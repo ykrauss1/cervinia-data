@@ -1767,7 +1767,7 @@ html[data-panel] #kosherModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.71';
+  var v='v19.72';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2052,8 +2052,8 @@ html[data-panel] #kosherModal .panel-share:not(.inline) { top: -40px !important;
            this morning as live. -->
       <div id="data-source-badge"
            style="position:absolute;bottom:4px;inset-inline-start:12px;z-index:2;
-                  font-size:0.58rem;font-weight:600;letter-spacing:0.01em;
-                  color:rgba(255,255,255,0.45);pointer-events:none;"></div>
+                  font-size:0.64rem;font-weight:600;letter-spacing:0.01em;
+                  color:rgba(255,255,255,0.7);pointer-events:none;"></div>
 
     </div>
   </div>
@@ -10896,9 +10896,11 @@ function _skiClosedDraw() {
     var el = document.createElement('div');
     el.className = 'ski-closed-key';
     el.style.cssText = 'background:rgba(255,255,255,0.92);border:1px solid #c9d6e3;border-radius:8px;padding:4px 8px;font-size:0.7rem;color:#33475b;line-height:1.4;';
-    el.innerHTML = allShut
+    var age = _liveAgeLine();
+    el.innerHTML = (allShut
       ? L('🌙 כל המסלולים סגורים עכשיו', '🌙 Every run is closed now')
-      : '<svg width="26" height="8" style="vertical-align:middle;margin-inline-end:5px;"><line x1="0" y1="4" x2="26" y2="4" stroke="#7d8691" stroke-width="6"/><line x1="0" y1="4" x2="26" y2="4" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 5"/></svg>' + L('מסלול סגור כרגע', 'Run closed now');
+      : '<svg width="26" height="8" style="vertical-align:middle;margin-inline-end:5px;"><line x1="0" y1="4" x2="26" y2="4" stroke="#7d8691" stroke-width="6"/><line x1="0" y1="4" x2="26" y2="4" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 5"/></svg>' + L('מסלול סגור כרגע', 'Run closed now'))
+      + (age ? '<div style="font-size:0.64rem;color:#5f6b7a;">' + age + '</div>' : '');
     return el;
   };
   if (!n) return;
@@ -11906,11 +11908,21 @@ function _omTap(ev) {
 function _omGo(ll) { return '<button type="button" onclick="navPanel(\'\');_navCustomDest([' + (+ll[0]).toFixed(6) + ',' + (+ll[1]).toFixed(6) + '])" '
   + 'style="margin-top:10px;width:100%;padding:10px;border-radius:22px;border:0;background:#1a73e8;color:#fff;font-weight:800;font-family:inherit;font-size:0.9rem;cursor:pointer;">'; }
 var OM_STATE_TXT = { open: ['🟢 פתוח עכשיו', '🟢 Open now'], closed: ['⛔ סגור עכשיו', '⛔ Closed now'], later: ['🕒 ייפתח בהמשך היום', '🕒 Opens later today'] };
+// how old the lifts-and-runs reading is, said plainly (Yossi, 2.12: "the
+// status, is it real time?" - it is read every five minutes or so)
+function _liveAgeLine() {
+  var d = window._liveRow && window._liveRow.lifts_detail;
+  var t = d && new Date(d.at || window._liveRow.updated_at).getTime();
+  if (!t || isNaN(t)) return '';
+  return '🔄 ' + L('מהאתר הרשמי, עודכן ', 'From the official site, updated ') + _dataAgeText(Math.max(0, (Date.now() - t) / 60000));
+}
 function _omStateLine(st, lift) {
   var t = OM_STATE_TXT[st];
   if (!t) return '<div style="font-size:0.78rem;color:#7b8798;">' + (_skiLive() ? L('המצב לא ידוע כרגע', 'State unknown right now') : L('אין כרגע מידע חי מהאתר הרשמי', 'No live information from the official site right now')) + '</div>';
   var he = lift ? t[0].replace('פתוח', 'פתוחה').replace('סגור', 'סגורה').replace('ייפתח', 'תיפתח') : t[0];
-  return '<div style="font-size:0.84rem;font-weight:700;">' + L(he, t[1]) + '</div>';
+  var age = _liveAgeLine();
+  return '<div style="font-size:0.84rem;font-weight:700;">' + L(he, t[1]) + '</div>'
+    + (age ? '<div style="font-size:0.72rem;color:#7b8798;">' + age + '</div>' : '');
 }
 // a run: the guide's own card when the guide has the run, else what we know
 function _omRunNorm(n) { return String(n || '').toLowerCase().replace(/\s+/g, '').replace(/b(is?)?$/, 'bis'); }
@@ -27210,7 +27222,11 @@ async function liveRefresh(force) {
     if (VOICE.on) voiceSay(say.join(' '), true);
   }
 }
-setInterval(function () { liveRefresh(); }, 60000);
+setInterval(function () {
+  liveRefresh();
+  // the age keeps counting between readings
+  try { if (window._liveRow && window._liveRow.updated_at) showDataSourceBadge('live', window._liveRow.updated_at); } catch (e) {}
+}, 60000);
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') liveRefresh(); });
 async function loadLiveData() {
   if (SUPABASE_URL && SUPABASE_KEY) {
@@ -27278,7 +27294,8 @@ function showDataSourceBadge(mode, updatedAt) {
 
   // No timestamp at all: do not claim freshness we cannot show.
   if (min === null)              { badge.textContent = L('🟢 נתונים חיים', '🟢 Live data');  badge.style.color = '#2ecc71'; }
-  else if (min < DATA_FRESH_MIN) { badge.textContent = L('🟢 נתונים חיים', '🟢 Live data');  badge.style.color = '#2ecc71'; }
+  // fresh: still the age, not "live" (2.12: read every five minutes or so)
+  else if (min < DATA_FRESH_MIN) { badge.textContent = L('🟢 עודכן ', '🟢 Updated ') + _dataAgeText(min); badge.style.color = '#2ecc71'; }
   else if (min < DATA_STALE_MIN) { badge.textContent = L('🟡 עודכן ', '🟡 Updated ') + _dataAgeText(min); badge.style.color = '#f39c12'; }
   else                           { badge.textContent = L('🔴 הנתונים ישנים · ', '🔴 Old data · ') + _dataAgeText(min); badge.style.color = '#e74c3c'; }
 
