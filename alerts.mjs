@@ -483,7 +483,7 @@ function detectAutoAlerts(prev, next, nowMin = romeMinutes()) {
 //  the SQL half, which is the honest weakness of keeping it in two places.
 // ------------------------------------------------------------
 const TOPIC_OF = {
-  'road-closed':        'weather',
+  'road-closed':        'weather',   // SQL: road% -> weather (cl_alert_topic_roads.sql)
   'road-open':          'weather',
   'zermatt-closed':     'zermatt',
   'zermatt-open':       'zermatt',
