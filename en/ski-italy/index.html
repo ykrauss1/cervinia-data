@@ -1767,7 +1767,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.92';
+  var v='v19.94';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -7415,6 +7415,7 @@ window.addEventListener('hashchange', openPanelFromHash);
 // From the live reading: TomTom's incidents on the SR46 (Châtillon -
 // Breuil-Cervinia) and on the A5 (Turin - Aosta), checked with each reading.
 // A reading older than two hours is not shown as the state of the road.
+var ROAD_CAT_HE = { 1: 'תאונה', 2: 'ערפל', 3: 'תנאי דרך מסוכנים', 4: 'גשם', 5: 'קרח', 6: 'פקק', 7: 'נתיב סגור', 8: 'כביש סגור', 9: 'עבודות בכביש', 10: 'רוח', 11: 'הצפה', 14: 'רכב תקוע' };
 var ROAD_CAT = { 1: '💥', 2: '🌫️', 3: '⚠️', 4: '🌧️', 5: '🧊', 6: '🚗', 7: '🚧', 8: '⛔', 9: '🚧', 10: '💨', 11: '🌊', 14: '🚙' };
 // Drive times between the airports and the village: now, with the traffic
 // there is, and the next twelve hours by the usual traffic for that hour.
@@ -7468,7 +7469,11 @@ function _roadsRender() {
     var items = (x.items || []).map(function (i) {
       var where = [i.from, i.to].filter(Boolean).join(' – ');
       var delay = i.delay >= 60 ? L(' · עיכוב של כ-' + Math.round(i.delay / 60) + ' דק\'', ' · about ' + Math.round(i.delay / 60) + ' min delay') : '';
-      return '<div style="margin-top:3px;">' + (ROAD_CAT[i.cat] || '⚠️') + ' ' + escHtml(L(i.he, i.en) || '')
+      // TomTom has no Hebrew for some events and sends the English: then the
+      // kind of event in Hebrew, and its English words after it, smaller
+      var txt = L(i.he, i.en) || '';
+      if (window.LANG !== 'en' && !/[\u0590-\u05FF]/.test(txt)) txt = (ROAD_CAT_HE[i.cat] || 'אירוע בדרך') + (txt ? ' · ' + txt : '');
+      return '<div style="margin-top:3px;">' + (ROAD_CAT[i.cat] || '⚠️') + ' ' + escHtml(txt)
         + (where ? ' <span style="color:#666;">(<bdi>' + escHtml(where) + '</bdi>)</span>' : '') + delay + '</div>';
     }).join('');
     return '<div style="padding:8px 11px;border-radius:9px;background:' + st.bg + ';color:' + st.c + ';font-size:0.8rem;line-height:1.55;margin-bottom:6px;">'
@@ -11786,7 +11791,9 @@ function openTrafficMap() {
       // this visit, the saved choice untouched)
       if (OURMAP.mode === 'ours') { OURMAP.mode = 'osm'; try { _omApply(); } catch (e) {} }
       geoTraffic(true);
-      GEO.map.setView([45.78, 7.66], 11, { animate: false });
+      // the map frames the reader or the resort once it has loaded: the valley
+      // is set after that, and again a moment later
+      [0, 900, 2200].forEach(function (ms) { setTimeout(function () { try { GEO.map.setView([45.78, 7.66], 11, { animate: false }); } catch (e) {} }, ms); });
     } else if (++n > 40) clearInterval(t);
   }, 250);
 }
