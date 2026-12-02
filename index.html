@@ -1719,7 +1719,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.83';
+  var v='v19.84';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -3364,6 +3364,7 @@ A &lt;b&gt;neck gaiter&lt;/b&gt; — a closed tube of fabric pulled over the hea
             </div>
           </div>
         </div>
+        <div id="all-h-children-ages" class="kid-ages"></div>
         <div style="display:flex;gap:6px;">
           <label style="display:flex;align-items:center;gap:4px;font-size:0.8rem;cursor:pointer;padding:5px 9px;border:1px solid #ddd;border-radius:7px;background:white;"><input type="radio" name="all-acc" value="hotel" onchange="_refreshAllResults()" checked> <span data-en="Hotel">מלון</span></label>
           <label style="display:flex;align-items:center;gap:4px;font-size:0.8rem;cursor:pointer;padding:5px 9px;border:1px solid #ddd;border-radius:7px;background:white;"><input type="radio" name="all-acc" value="apt" onchange="_refreshAllResults()"> <span data-en="Apartment">דירה</span></label>
@@ -3621,6 +3622,7 @@ A &lt;b&gt;neck gaiter&lt;/b&gt; — a closed tube of fabric pulled over the hea
           </div>
         </div>
       </div>
+      <div id="h-children-ages" class="kid-ages"></div>
       <div style="margin-bottom:12px;">
         <label style="font-size:0.78rem;color:#666;display:block;margin-bottom:4px;"><span data-en="Search radius (km from the centre):">רדיוס חיפוש (ק"מ מהמרכז):</span> <span id="radius-val">5</span></label>
         <input type="range" min="1" max="20" value="5" id="radius-slider"
@@ -14727,6 +14729,7 @@ function adjField(id, delta, min) {
   const el = document.getElementById(id);
   if (!el) return;
   el.textContent = Math.max(min, parseInt(el.textContent) + delta);
+  if (/h-children$/.test(id)) _kidAgesRender(id);
   if (typeof TRIP_PAX !== 'undefined' && TRIP_PAX[id]) {
     el.setAttribute('data-touched', '1');
     _tripMarks();
@@ -15273,7 +15276,7 @@ async function applyTripText(){
     got.push(r.adults+L(' \u05de\u05d1\u05d5\u05d2\u05e8\u05d9\u05dd',' adults'));
   }
   if(r.children!=null){
-    var c=document.getElementById('all-h-children'); if(c) c.textContent=r.children;
+    var c=document.getElementById('all-h-children'); if(c) { c.textContent=r.children; _kidAgesRender('all-h-children'); }
     if(r.children) got.push(r.children+L(' \u05d9\u05dc\u05d3\u05d9\u05dd',' children'));
   }
   // On the flight screen alone the sentence is read for the flight only: no
@@ -15959,6 +15962,45 @@ function _stayFilters() {
            cur: (curEl && curEl.value) || 'EUR',
            kitchen: !!(kEl && kEl.checked) };
 }
+// ── children's ages (2.12) ──
+// Optional, as on Booking: one "age" list per child appears under the
+// counter. The sites that price by age get them; a child left without an age
+// is still counted where a site takes a bare count (Booking, Airbnb, Stay22),
+// and left for the reader to add on Hotels.com / Expedia, which need an age.
+function _kidAgesRender(id) {
+  var box = document.getElementById(id + '-ages'), n = +(document.getElementById(id) || {}).textContent || 0;
+  if (!box) return;
+  var old = [].map.call(box.querySelectorAll('select'), function (x) { return x.value; });
+  if (!n) { box.innerHTML = ''; box.style.display = 'none'; return; }
+  var opt = '<option value="">' + L('גיל', 'Age') + '</option>';
+  for (var a = 0; a <= 17; a++) opt += '<option value="' + a + '">' + (a === 0 ? L('פחות משנה', 'Under 1') : a) + '</option>';
+  var h = '<div style="font-size:0.74rem;color:#666;margin-bottom:5px;">' + L('גיל הילדים בזמן הנסיעה (לא חובה, אבל המחיר יהיה מדויק יותר)', 'Children\'s ages at the time of the trip (optional, for a more exact price)') + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;">';
+  for (var i = 0; i < n; i++) h += '<select aria-label="' + L('גיל ילד ', 'Age of child ') + (i + 1) + '" style="padding:6px 8px;border:1.5px solid #cfe0ea;border-radius:8px;font-family:inherit;font-size:0.83rem;background:#fff;">' + opt + '</select>';
+  box.innerHTML = h + '</div>';
+  box.style.cssText = 'display:block;margin:-4px 0 12px;background:#f8f9fa;border-radius:8px;padding:8px 10px;';
+  [].forEach.call(box.querySelectorAll('select'), function (x, i) { if (old[i] != null) x.value = old[i]; });
+}
+// Ages chosen, in order; null for a child without one. [] when no children.
+function _kidAges(id) {
+  var n = +(document.getElementById(id) || {}).textContent || 0;
+  var box = document.getElementById(id + '-ages');
+  if (box && box.querySelectorAll('select').length !== n) _kidAgesRender(id);
+  var sel = box ? box.querySelectorAll('select') : [];
+  var out = [];
+  for (var i = 0; i < n; i++) out.push(sel[i] && sel[i].value !== '' ? +sel[i].value : null);
+  return out;
+}
+function _kidQS(ages, fmt) {
+  var known = ages.filter(function (a) { return a != null; });
+  if (fmt === 'booking') return known.map(function (a) { return '&age=' + a; }).join('');
+  if (fmt === 'eg') return known.length ? '&children=' + encodeURIComponent(known.map(function (a) { return '1_' + a; }).join(',')) : '';
+  return '';
+}
+// Airbnb and Stay22 count babies (under 2) apart from children.
+function _kidSplit(ages) {
+  var inf = ages.filter(function (a) { return a != null && a < 2; }).length;
+  return { children: ages.length - inf, infants: inf };
+}
 function _bookingUrl(ci, co, adults, kids, rooms, radius, accType, f, place) {
   f = f || {min: null, max: null, kitchen: false, cur: 'EUR'};
   place = place || STAY_PLACES.cervinia;
@@ -15982,6 +16024,7 @@ function _bookingUrl(ci, co, adults, kids, rooms, radius, accType, f, place) {
   return 'https://www.booking.com/searchresults.' + (window.LANG === 'en' ? 'en-gb' : 'he') + '.html?ss=' + encodeURIComponent(place.where || place.q)
     + '&checkin=' + ci + '&checkout=' + co
     + '&group_adults=' + adults + '&group_children=' + (kids || 0)
+    + _kidQS(f.ages || [], 'booking')
     + '&no_rooms=' + (rooms || 1)
     + (radius ? '&radius=' + radius + 'km' : '')
     + '&selected_currency=' + cur + price
@@ -15992,7 +16035,8 @@ function _airbnbUrl(ci, co, adults, kids, accType, f, place) {
   place = place || STAY_PLACES.cervinia;
   var u = 'https://www.airbnb.com/s/' + place.ab + '/homes'
     + '?checkin=' + ci + '&checkout=' + co
-    + '&adults=' + adults + '&children=' + (kids || 0)
+    + '&adults=' + adults
+    + (f.ages && f.ages.length ? '&children=' + _kidSplit(f.ages).children + '&infants=' + _kidSplit(f.ages).infants : '&children=' + (kids || 0))
     + '&currency=' + (f.cur || 'EUR');
   if (accType === 'apt') u += '&room_types%5B%5D=' + encodeURIComponent('Entire home/apt');
   if (f.kitchen) u += '&amenities%5B%5D=8';
@@ -16033,10 +16077,10 @@ function _egAdults(adults, rooms) {
   for (var i = 0; i < r; i++) out.push(Math.floor(a / r) + (i < a % r ? 1 : 0));
   return encodeURIComponent(out.join(','));
 }
-function _hotelsUrl(pl, dr, adults, rooms) {
+function _hotelsUrl(pl, dr, adults, rooms, ages) {
   var where = pl.where || (pl.q + (pl.local ? ', Aosta Valley, Italy' : ', Italy'));
   return 'https://www.hotels.com/Hotel-Search?destination=' + encodeURIComponent(where) + '&startDate=' + dr.ci + '&endDate=' + dr.co
-    + '&adults=' + _egAdults(adults, rooms);
+    + '&adults=' + _egAdults(adults, rooms) + _kidQS(ages || [], 'eg');
 }
 function searchHotel() {
   _tripStepDone('hotel');
@@ -16050,14 +16094,15 @@ function searchHotel() {
   const radius = document.getElementById('radius-val')?.textContent || '5';
   const accType = document.querySelector('input[name="acc-type"]:checked')?.value || 'hotel';
   const f = _stayFilters();
+  f.ages = _kidAges('h-children');
   const pl = HW.pl || _hwTyped() || _stayPlace();
   const PQ = encodeURIComponent(pl.where || pl.q);
   const bkUrl = _bookingUrl(dr.ci, dr.co, adults, kids, rooms, radius, accType, f, pl);
   const abUrl = _airbnbUrl(dr.ci, dr.co, adults, kids, accType, f, pl);
   const links = accType === 'hotel' ? [
     { icon: '🏨', title: 'Booking.com', desc: _stayDesc(L('מלונות, B&B, ספא בסביבת ' + radius + ' ק"מ', 'Hotels, B&Bs, spas within ' + radius + ' km'), accType, f), url: bkUrl },
-    { icon: '🏨', title: 'Hotels.com', desc: L('השוואת מחירי מלונות', 'Hotel price comparison'), url: _hotelsUrl(pl, dr, adults, rooms) },
-    { icon: '🏨', title: 'Expedia', desc: L('מלונות + חבילות נסיעה', 'Hotels + package holidays'), url: (window.LANG === 'en' ? 'https://www.expedia.com' : 'https://www.expedia.co.il') + '/Hotel-Search?destination=' + PQ + '&startDate=' + dr.ci + '&endDate=' + dr.co + '&adults=' + _egAdults(adults, rooms) },
+    { icon: '🏨', title: 'Hotels.com', desc: L('השוואת מחירי מלונות', 'Hotel price comparison'), url: _hotelsUrl(pl, dr, adults, rooms, f.ages) },
+    { icon: '🏨', title: 'Expedia', desc: L('מלונות + חבילות נסיעה', 'Hotels + package holidays'), url: (window.LANG === 'en' ? 'https://www.expedia.com' : 'https://www.expedia.co.il') + '/Hotel-Search?destination=' + PQ + '&startDate=' + dr.ci + '&endDate=' + dr.co + '&adults=' + _egAdults(adults, rooms) + _kidQS(f.ages, 'eg') },
   ] : accType === 'apt' ? [
     { icon: '🏠', title: 'Airbnb', desc: _stayDesc(L('דירות, בקתות, וילות', 'Apartments, chalets, villas'), accType, f), url: abUrl },
     { icon: '🏠', title: 'VRBO', desc: L('בתי נופש להשכרה', 'Holiday homes to rent'), url: 'https://www.vrbo.com/search?destination=' + PQ + '&startDate=' + dr.ci + '&endDate=' + dr.co + '&adults=' + adults },
@@ -16065,7 +16110,7 @@ function searchHotel() {
   ] : [
     { icon: '🏨', title: 'Booking.com', desc: _stayDesc(L('כל סוגי הלינה', 'All types of lodging'), accType, f), url: bkUrl },
     { icon: '🏠', title: 'Airbnb', desc: _stayDesc(L('דירות ובתי נופש', 'Apartments and holiday homes'), accType, f), url: abUrl },
-    { icon: '🏨', title: 'Hotels.com', desc: L('מלונות', 'Hotels'), url: _hotelsUrl(pl, dr, adults, rooms) },
+    { icon: '🏨', title: 'Hotels.com', desc: L('מלונות', 'Hotels'), url: _hotelsUrl(pl, dr, adults, rooms, f.ages) },
     { icon: '🏠', title: 'VRBO', desc: L('בתי נופש', 'Holiday homes'), url: 'https://www.vrbo.com/search?destination=' + PQ + '&startDate=' + dr.ci + '&endDate=' + dr.co },
   ];
   const res = document.getElementById('hotel-results');
@@ -16074,7 +16119,7 @@ function searchHotel() {
   const which = (!_tripSolo() && TRIP.stays.length > 1)
     ? L('שהייה ', 'Stay ') + (TRIP.stayAt + 1) + ' · ' + _stayPlaceHtml(pl) + ' · ' : '';
   res.innerHTML = '<div style="font-size:0.8rem;color:#888;margin-bottom:8px;">' + which + L('לחץ על אתר לפתיחה:', 'Tap a site to open it:') + '</div>' + makeResultLinks(links)
-    + _stayMapBox(pl, dr, { adults: adults, kids: kids, rooms: rooms, radius: radius,
+    + _stayMapBox(pl, dr, { adults: adults, kids: kids, ages: f.ages, rooms: rooms, radius: radius,
         min: f.min, max: f.max, cur: f.cur, hotelsOnly: accType === 'hotel' });
 }
 // ── the lodging map (Stay22, 2.12) ──
@@ -16114,7 +16159,8 @@ function _stayMapUrl(pl, dr) {
   // only a few streets).
   var o = arguments[2] || {};
   if (o.adults) u += '&adults=' + o.adults;
-  if (o.kids != null) u += '&children=' + o.kids;
+  if (o.ages && o.ages.length) { var ks = _kidSplit(o.ages); u += '&children=' + ks.children + (ks.infants ? '&infants=' + ks.infants : ''); }
+  else if (o.kids != null) u += '&children=' + o.kids;
   if (o.rooms) u += '&rooms=' + o.rooms;
   if (o.min) u += '&min=' + o.min;
   if (o.max) u += '&max=' + o.max;
@@ -16209,6 +16255,7 @@ function searchAll() {
     const hci = (document.getElementById('hotel-diff-dates')?.checked && allHtlEl2?.getAttribute('data-ci')) ? allHtlEl2.getAttribute('data-ci') : dr.ci;
     const hco = (document.getElementById('hotel-diff-dates')?.checked && allHtlEl2?.getAttribute('data-co')) ? allHtlEl2.getAttribute('data-co') : dr.co;
     const f2 = _stayFilters();
+    f2.ages = _kidAges('all-h-children');
     const bkUrl = _bookingUrl(hci, hco, hAdults, hKids, hRooms, null, accType, f2);
     links.push({ kind: 'stay', icon: '🏨', title: L('Booking.com — לינה', 'Booking.com — lodging'), desc: _stayDesc((accType==='apt'?L('דירות', 'Apartments'):accType==='any'?L('כל סוגי הלינה', 'All types of lodging'):L('מלונות', 'Hotels')), accType, f2) + (hci!==dr.ci?L(' · תאריכים שונים', ' · different dates'):''), url: bkUrl });
     links.push({ kind: 'stay', icon: '🏠', title: L('Airbnb — דירות', 'Airbnb — apartments'), desc: _stayDesc(L('דירות ובתי נופש', 'Apartments and holiday homes'), accType, f2), url: _airbnbUrl(hci, hco, hAdults, hKids, accType, f2) });
