@@ -1768,7 +1768,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.96';
+  var v='v19.99';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -7443,8 +7443,13 @@ function _driveHtml(r) {
       + ';background:' + (on ? '#0b2a4a' : '#fff') + ';color:' + (on ? '#fff' : '#16314f') + ';font-family:inherit;font-size:0.78rem;font-weight:bold;cursor:pointer;">' + txt + '</button>';
   };
   var chips = aps.map(function (a) { return chip(a[0] === ap, L(a[1], a[2]), "_roadsPick('ap','" + a[0] + "')"); }).join('');
-  var dirs = chip(dir === 'to', L('לצ\'רוויניה', 'To Cervinia'), "_roadsPick('dir','to')")
-           + chip(dir === 'back', L('לשדה', 'To the airport'), "_roadsPick('dir','back')");
+  // the way: from - to, and one two-way arrow that swaps them
+  var apName = L(aps.filter(function (a) { return a[0] === ap; })[0][1], aps.filter(function (a) { return a[0] === ap; })[0][2]);
+  var ends = dir === 'to' ? ['✈️ ' + apName, '🏔️ ' + L('צ\'רוויניה', 'Cervinia')] : ['🏔️ ' + L('צ\'רוויניה', 'Cervinia'), '✈️ ' + apName];
+  var dirs = '<div style="display:flex;align-items:center;gap:8px;font-size:0.85rem;font-weight:bold;color:#0b2a4a;">'
+    + '<span>' + ends[0] + '</span><span style="color:#8a95a3;">' + L('←', '→') + '</span><span>' + ends[1] + '</span>'
+    + '<button type="button" onclick="_roadsPick(\'dir\',\'' + (dir === 'to' ? 'back' : 'to') + '\')" aria-label="' + L('החלפת כיוון', 'Swap direction') + '" title="' + L('החלפת כיוון', 'Swap direction') + '"'
+    + ' style="margin-inline-start:auto;width:34px;height:34px;border-radius:50%;border:1.5px solid #0b2a4a;background:#fff;color:#0b2a4a;font-size:1.15rem;line-height:1;cursor:pointer;">⇄</button></div>';
   // the bars: now, then the coming hours
   var bars = [{ lab: L('עכשיו', 'Now'), min: x.min, now: true }];
   var f = ah && ah[ap] && ah[ap][dir];
@@ -7453,8 +7458,10 @@ function _driveHtml(r) {
   var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
   var best = bars.reduce(function (acc, b, i) { return b.min && (acc < 0 || b.min < bars[acc].min) ? i : acc; }, -1);
   var chart = bars.map(function (b, i) {
-    var rel = hi > lo ? (b.min - lo) / (hi - lo) : 0;
-    var col = rel < 0.2 ? '#2e9d4f' : rel < 0.5 ? '#f2b705' : rel < 0.8 ? '#f27405' : '#d62d20';
+    // colour by how much slower than the quickest, in proportion: 7 minutes
+    // on two hours is still green-ish, not the red of a real jam
+    var over = lo ? (b.min - lo) / lo : 0;
+    var col = over < 0.04 ? '#2e9d4f' : over < 0.12 ? '#f2b705' : over < 0.25 ? '#f27405' : '#d62d20';
     var h = 38 + Math.round((hi > 0 ? b.min / hi : 1) * 62);
     return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0;">'
       + '<div style="font-size:0.72rem;font-weight:bold;color:#16314f;"><bdi>' + _hm(b.min) + '</bdi></div>'
@@ -11786,14 +11793,15 @@ function geoOpts(open) {
 // An option, off unless chosen (Yossi, 30.11: useful to some, not to all).
 // Heights: AWS Terrain Tiles (terrarium, open data), shaded in the browser.
 // ── traffic on the map (2.12) ──
-// TomTom's flow tiles over any map, the colour of each road by how fast it
+// TomTom's flow tiles over any map (style "relative": the only one that
+// takes a thickness - relative0 answered 400 to it, 2.12), the colour of each road by how fast it
 // moves against its free flow. The key is the site's own, limited to this
 // domain (a second key, apart from the scraper's). The tiles are live, so
 // they are fetched again every five minutes and never kept by the worker.
 var TT_WEB_KEY = 'ut129H18ARCUwWzUcw8WpGTlnEBAbdpy';
 function _geoTrafficOn() { try { return localStorage.getItem('navTraffic') === '1'; } catch (e) { return false; } }
 function _trafficUrl() {
-  return 'https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=' + TT_WEB_KEY + '&thickness=14&t=' + Math.floor(Date.now() / 300000);
+  return 'https://api.tomtom.com/traffic/map/4/tile/flow/relative/{z}/{x}/{y}.png?key=' + TT_WEB_KEY + '&thickness=14&t=' + Math.floor(Date.now() / 300000);
 }
 function geoTraffic(on) {
   try { localStorage.setItem('navTraffic', on ? '1' : ''); } catch (e) {}
@@ -11827,7 +11835,7 @@ function _trafficLegend(on) {
     el.innerHTML = '<div dir="' + (window.LANG === 'en' ? 'ltr' : 'rtl') + '" style="background:#0b2a4a;color:#fff;border-radius:11px;padding:7px 10px;font-family:inherit;font-size:0.72rem;box-shadow:0 4px 14px rgba(0,0,0,.3);">'
       + '<div style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:0.8rem;"><span class="road-pulse" style="width:9px;height:9px;border-radius:50%;background:#e53935;"></span>🚦 ' + L('עומסי תנועה עכשיו', 'Traffic now')
       + '<button type="button" onclick="geoTraffic(false)" aria-label="' + L('סגירה', 'Close') + '" style="margin-inline-start:auto;border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer;">✕</button></div>'
-      + '<div style="display:grid;grid-template-columns:auto auto;gap:4px 12px;margin-top:6px;">' + sw('#4caf50', L('זורם', 'Flowing')) + sw('#ff9800', L('איטי', 'Slow')) + sw('#f44336', L('עומס כבד', 'Heavy')) + sw('#7f0000', L('כמעט עומד', 'Nearly stopped')) + '</div>'
+      + '<div style="display:grid;grid-template-columns:auto auto;gap:4px 12px;margin-top:6px;">' + sw('#30d030', L('זורם', 'Flowing')) + sw('#f0b040', L('איטי', 'Slow')) + sw('#f44336', L('עומס כבד', 'Heavy')) + sw('#7f0000', L('כמעט עומד', 'Nearly stopped')) + '</div>'
       + '<div style="opacity:.7;font-size:0.64rem;margin-top:4px;">TomTom · ' + L('מתרענן כל 5 דק\'', 'refreshed every 5 min') + '</div></div>';
     return el;
   } });
