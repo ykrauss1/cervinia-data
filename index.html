@@ -1719,7 +1719,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.78';
+  var v='v19.79';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -16053,7 +16053,8 @@ function searchHotel() {
   const which = (!_tripSolo() && TRIP.stays.length > 1)
     ? L('שהייה ', 'Stay ') + (TRIP.stayAt + 1) + ' · ' + _stayPlaceHtml(pl) + ' · ' : '';
   res.innerHTML = '<div style="font-size:0.8rem;color:#888;margin-bottom:8px;">' + which + L('לחץ על אתר לפתיחה:', 'Tap a site to open it:') + '</div>' + makeResultLinks(links)
-    + _stayMapBox(pl, dr);
+    + _stayMapBox(pl, dr, { adults: adults, kids: kids, rooms: rooms, radius: radius,
+        min: f.min, max: f.max, cur: f.cur, hotelsOnly: accType === 'hotel' });
 }
 // ── the lodging map (Stay22, 2.12) ──
 // Places to stay around the lifts on a map, with prices and availability for
@@ -16086,11 +16087,27 @@ function _stayMapUrl(pl, dr) {
   if (dr && dr.ci && dr.co) u += '&checkin=' + dr.ci + '&checkout=' + dr.co;
   // venue names the map's search bar; without it Stay22 shows the street
   // address nearest to the centre point, which reads like a recommended hotel.
-  u += '&venue=' + encodeURIComponent(pl.q || 'Breuil-Cervinia') + '&maincolor=1a73e8';
+  u += '&venue=' + encodeURIComponent(pl.q || 'Breuil-Cervinia') + '&maincolor=1a73e8&hidemainmarker=true';
+  // The search the user filled in: guests, rooms, budget, hotels only, and a
+  // zoom that roughly matches the search radius (Stay22's default, 16, shows
+  // only a few streets).
+  var o = arguments[2] || {};
+  if (o.adults) u += '&adults=' + o.adults;
+  if (o.kids != null) u += '&children=' + o.kids;
+  if (o.rooms) u += '&rooms=' + o.rooms;
+  if (o.min) u += '&min=' + o.min;
+  if (o.max) u += '&max=' + o.max;
+  if ((o.min || o.max) && o.cur) u += '&currency=' + o.cur + '&priceper=nightly';
+  if (o.hotelsOnly) u += '&showhotels=true';
+  var r = +o.radius || 5;
+  u += '&zoom=' + (r <= 1 ? 15 : r <= 3 ? 14 : r <= 6 ? 13 : r <= 12 ? 12 : 11);
+  // Stay where we put it: with a tight budget Stay22 otherwise zooms out to
+  // Aosta and Lake Geneva looking for anything that fits.
+  u += '&freezeviewport=true';
   return u;
 }
-function _stayMapBox(pl, dr) {
-  var url = _stayMapUrl(pl, dr);
+function _stayMapBox(pl, dr, o) {
+  var url = _stayMapUrl(pl, dr, o);
   return '<div id="stay-map-box" style="margin-top:12px;border:1px solid #d6e2ef;border-radius:12px;padding:10px;background:#f7fafd;">'
     + '<button type="button" onclick="_stayMapOpen(this)" data-src="' + esc(url) + '" style="width:100%;padding:10px;border-radius:10px;border:0;background:#1a73e8;color:#fff;font-family:inherit;font-weight:700;font-size:0.9rem;cursor:pointer;">🗺️ '
     + L('מפת מקומות לינה עם מחירים לתאריכים שלך', 'Map of places to stay, with prices for your dates') + '</button>'
