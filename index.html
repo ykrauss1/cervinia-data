@@ -1721,7 +1721,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.97';
+  var v='v19.98';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -7406,8 +7406,10 @@ function _driveHtml(r) {
   var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
   var best = bars.reduce(function (acc, b, i) { return b.min && (acc < 0 || b.min < bars[acc].min) ? i : acc; }, -1);
   var chart = bars.map(function (b, i) {
-    var rel = hi > lo ? (b.min - lo) / (hi - lo) : 0;
-    var col = rel < 0.2 ? '#2e9d4f' : rel < 0.5 ? '#f2b705' : rel < 0.8 ? '#f27405' : '#d62d20';
+    // colour by how much slower than the quickest, in proportion: 7 minutes
+    // on two hours is still green-ish, not the red of a real jam
+    var over = lo ? (b.min - lo) / lo : 0;
+    var col = over < 0.04 ? '#2e9d4f' : over < 0.12 ? '#f2b705' : over < 0.25 ? '#f27405' : '#d62d20';
     var h = 38 + Math.round((hi > 0 ? b.min / hi : 1) * 62);
     return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0;">'
       + '<div style="font-size:0.72rem;font-weight:bold;color:#16314f;"><bdi>' + _hm(b.min) + '</bdi></div>'
