@@ -1638,6 +1638,8 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
    the search somebody has already made. */
 .ftx{font-size:0.71rem;background:white;border:1px solid #dde6f0;border-radius:20px;padding:3px 10px;cursor:pointer;color:#8d9aa8;}
 .ftx:hover{background:#0a192f;color:white;border-color:#0a192f;}
+@keyframes roadPulse{0%{box-shadow:0 0 0 0 rgba(229,57,53,.7)}70%{box-shadow:0 0 0 9px rgba(229,57,53,0)}100%{box-shadow:0 0 0 0 rgba(229,57,53,0)}}
+.road-pulse{animation:roadPulse 1.6s infinite}
 </style>
 
   <!-- PWA -->
@@ -1767,7 +1769,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.94';
+  var v='v19.96';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -7424,36 +7426,59 @@ function _hm(min) { return Math.floor(min / 60) + ':' + ('0' + (min % 60)).slice
 function _romeHour(iso) {
   try { return new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
 }
+// The drive panel: one airport at a time, chosen on chips, both ways; a bar
+// for now and one for every two hours ahead, coloured by how slow against
+// the quickest - the way Waze shows when to leave.
+var ROADS_UI = { ap: 'MXP', dir: 'to' };
+function _roadsPick(k, v) { ROADS_UI[k] = v; _roadsRender(); }
 function _driveHtml(r) {
   var d = r.drive, ah = r.ahead;
   if (!d || !Object.keys(d).length) return '';
   var age = r.driveAt ? Math.max(1, Math.round((Date.now() - Date.parse(r.driveAt)) / 60000)) : null;
   if (age != null && age > 120) return '';
-  function best(arr, slots) {
-    if (!arr || !arr.length || !slots) return '';
-    var lo = 0, hi = 0;
-    arr.forEach(function (v, i) { if (v && v < arr[lo]) lo = i; if (v > arr[hi]) hi = i; });
-    if (arr[hi] - arr[lo] < 5) return L('בשעות הקרובות בערך אותו זמן', 'about the same over the coming hours');
-    return L('הכי מהיר ביציאה ב-', 'fastest leaving at ') + '<bdi>' + _romeHour(slots[lo]) + '</bdi> (<bdi>' + _hm(arr[lo]) + '</bdi>)'
-      + L(', הכי איטי ב-', ', slowest at ') + '<bdi>' + _romeHour(slots[hi]) + '</bdi> (<bdi>' + _hm(arr[hi]) + '</bdi>)';
-  }
-  var rows = DRIVE_AP.filter(function (a) { return d[a[0]]; }).map(function (a) {
-    var x = d[a[0]], f = ah && ah[a[0]];
-    function one(v, dirHe, dirEn, fa) {
-      if (!v || !v.min) return '';
-      return '<div style="margin-top:2px;">' + L(dirHe, dirEn) + ': <b><bdi>' + _hm(v.min) + '</bdi></b>'
-        + (v.late >= 5 ? ' <span style="color:#a3271b;">(' + L('כולל ', 'incl. ') + v.late + L(' דק\' עיכוב', ' min delay') + ')</span>' : '')
-        + (fa ? '<div style="color:#666;font-size:0.74rem;">' + best(fa, ah.slots) + '</div>' : '') + '</div>';
-    }
-    return '<div style="padding:6px 0;border-top:1px solid #e6edf3;">✈️ <b>' + L(a[1], a[2]) + '</b>'
-      + one(x.to, 'לצ\'רוויניה עכשיו', 'To Cervinia now', f && f.to)
-      + one(x.back, 'משם לשדה עכשיו', 'Back to the airport now', f && f.back) + '</div>';
+  var aps = DRIVE_AP.filter(function (a) { return d[a[0]]; });
+  if (!aps.some(function (a) { return a[0] === ROADS_UI.ap; })) ROADS_UI.ap = aps[0][0];
+  var ap = ROADS_UI.ap, dir = ROADS_UI.dir, x = d[ap][dir] || {};
+  var chip = function (on, txt, js) {
+    return '<button type="button" onclick="' + js + '" style="padding:5px 11px;border-radius:999px;border:1.5px solid ' + (on ? '#0b2a4a' : '#c9d6e3')
+      + ';background:' + (on ? '#0b2a4a' : '#fff') + ';color:' + (on ? '#fff' : '#16314f') + ';font-family:inherit;font-size:0.78rem;font-weight:bold;cursor:pointer;">' + txt + '</button>';
+  };
+  var chips = aps.map(function (a) { return chip(a[0] === ap, L(a[1], a[2]), "_roadsPick('ap','" + a[0] + "')"); }).join('');
+  var dirs = chip(dir === 'to', L('לצ\'רוויניה', 'To Cervinia'), "_roadsPick('dir','to')")
+           + chip(dir === 'back', L('לשדה', 'To the airport'), "_roadsPick('dir','back')");
+  // the bars: now, then the coming hours
+  var bars = [{ lab: L('עכשיו', 'Now'), min: x.min, now: true }];
+  var f = ah && ah[ap] && ah[ap][dir];
+  if (f && ah.slots) f.forEach(function (m, i) { if (m) bars.push({ lab: _romeHour(ah.slots[i]), min: m }); });
+  var vals = bars.map(function (b) { return b.min; }).filter(Boolean);
+  var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+  var best = bars.reduce(function (acc, b, i) { return b.min && (acc < 0 || b.min < bars[acc].min) ? i : acc; }, -1);
+  var chart = bars.map(function (b, i) {
+    var rel = hi > lo ? (b.min - lo) / (hi - lo) : 0;
+    var col = rel < 0.2 ? '#2e9d4f' : rel < 0.5 ? '#f2b705' : rel < 0.8 ? '#f27405' : '#d62d20';
+    var h = 38 + Math.round((hi > 0 ? b.min / hi : 1) * 62);
+    return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0;">'
+      + '<div style="font-size:0.72rem;font-weight:bold;color:#16314f;"><bdi>' + _hm(b.min) + '</bdi></div>'
+      + '<div style="width:78%;height:' + h + 'px;border-radius:7px 7px 3px 3px;background:' + col + ';' + (i === best ? 'box-shadow:0 0 0 3px #0b2a4a;' : '') + (b.now ? 'background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.25) 0 6px,transparent 6px 12px);' : '') + '"></div>'
+      + '<div style="font-size:0.7rem;color:' + (b.now ? '#0b2a4a' : '#5d6b7c') + ';font-weight:' + (b.now ? 'bold' : 'normal') + ';"><bdi>' + b.lab + '</bdi></div></div>';
   }).join('');
-  return '<div style="padding:8px 11px;border-radius:9px;background:#f5f9ff;border:1px solid #d8e6fb;font-size:0.8rem;line-height:1.55;margin-bottom:6px;">'
-    + '<b>⏱️ ' + L('זמן נסיעה ברכב', 'Drive time by car') + '</b>' + rows
-    + '<div style="color:#8a95a3;font-size:0.7rem;margin-top:4px;">' + L('עכשיו: לפי התנועה עכשיו, לפני ', 'Now: with the traffic now, ') + '<bdi>' + age + '</bdi>'
-    + L(' דק\'. השעות הקרובות: לפי התנועה הרגילה בשעה הזאת, בשעון איטליה.', ' min ago. The coming hours: by the usual traffic at that hour, Italian time.') + '</div></div>';
+  var bestTxt = best > 0
+    ? '🟢 ' + L('הכי מהיר: יציאה ב-', 'Quickest: leaving at ') + '<bdi>' + bars[best].lab + '</bdi> (<bdi>' + _hm(bars[best].min) + '</bdi>)'
+    : best === 0 ? '🟢 ' + L('עכשיו זה הזמן הכי טוב לצאת מבין השעות הקרובות', 'Now is the best time to leave of the coming hours') : '';
+  return '<div style="border-radius:14px;background:#fff;border:1px solid #d8e2ec;box-shadow:0 2px 10px rgba(11,42,74,.08);padding:11px 12px;margin-bottom:8px;">'
+    + '<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px;"><span style="font-size:0.95rem;font-weight:800;color:#0b2a4a;">⏱️ ' + L('זמן נסיעה ברכב', 'Drive time') + '</span>'
+    + '<span style="margin-inline-start:auto;font-size:1.5rem;font-weight:800;color:#0b2a4a;"><bdi>' + (x.min ? _hm(x.min) : '—') + '</bdi></span></div>'
+    + (x.late >= 5 ? '<div style="margin:-4px 0 8px;font-size:0.78rem;font-weight:bold;color:#d62d20;">🚗 ' + L('כולל ', 'incl. ') + x.late + L(' דק\' עיכוב בגלל עומס עכשיו', ' min delay from traffic now') + '</div>' : '')
+    + '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">' + chips + '</div>'
+    + '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">' + dirs + '</div>'
+    + (bars.length > 1 ? '<div style="display:flex;align-items:flex-end;gap:4px;height:140px;padding:0 2px;border-bottom:2px solid #e3eaf2;">' + chart + '</div>'
+       + '<div style="font-size:0.8rem;font-weight:bold;color:#1b5e20;margin-top:8px;">' + bestTxt + '</div>' : '')
+    + '<div style="color:#8a95a3;font-size:0.68rem;margin-top:5px;">' + L('עכשיו: לפי התנועה עכשיו (לפני ', 'Now: with the traffic now (') + '<bdi>' + age + '</bdi>'
+    + L(' דק\'). השעות הקרובות: לפי התנועה הרגילה ביום ובשעה האלה, בשעון איטליה.', ' min ago). The coming hours: by the usual traffic for that day and hour, Italian time.') + '</div></div>';
 }
+// The roads, as a live board: a red pulse while there is a reading, a tile
+// per road whose colour and word say its state at a glance, the events under
+// it.
 function _roadsRender() {
   var box = document.getElementById('road-live');
   var d = window._liveRow && window._liveRow.lifts_detail;
@@ -7461,34 +7486,42 @@ function _roadsRender() {
   if (!box) return;
   var age = r && r.at ? (Date.now() - Date.parse(r.at)) / 60000 : 1e9;
   if (!r || age > 120 || (!r.sr46 && !r.a5)) { box.style.display = 'none'; box.innerHTML = ''; return; }
-  function line(name, x) {
+  function tile(code, name, x) {
     if (!x) return '';
-    var st = x.state === 'closed' ? { bg: '#fdecea', c: '#a3271b', t: L('⛔ סגור', '⛔ Closed') }
-           : x.state === 'issue' ? { bg: '#fff8e1', c: '#7a5200', t: L('⚠️ יש אירועים בדרך', '⚠️ Incidents on the way') }
-           : { bg: '#e8f5e9', c: '#1b5e20', t: L('✅ אין אירועים מדווחים', '✅ Nothing reported') };
+    var st = x.state === 'closed' ? { bg: 'linear-gradient(135deg,#b71c1c,#e53935)', ic: '⛔', t: L('סגור', 'CLOSED') }
+           : x.state === 'issue' ? { bg: 'linear-gradient(135deg,#e65100,#fb8c00)', ic: '⚠️', t: L('אירועים בדרך', 'INCIDENTS') }
+           : { bg: 'linear-gradient(135deg,#1b5e20,#43a047)', ic: '✅', t: L('פתוח', 'OPEN') };
     var items = (x.items || []).map(function (i) {
       var where = [i.from, i.to].filter(Boolean).join(' – ');
-      var delay = i.delay >= 60 ? L(' · עיכוב של כ-' + Math.round(i.delay / 60) + ' דק\'', ' · about ' + Math.round(i.delay / 60) + ' min delay') : '';
-      // TomTom has no Hebrew for some events and sends the English: then the
-      // kind of event in Hebrew, and its English words after it, smaller
       var txt = L(i.he, i.en) || '';
-      if (window.LANG !== 'en' && !/[\u0590-\u05FF]/.test(txt)) txt = (ROAD_CAT_HE[i.cat] || 'אירוע בדרך') + (txt ? ' · ' + txt : '');
-      return '<div style="margin-top:3px;">' + (ROAD_CAT[i.cat] || '⚠️') + ' ' + escHtml(txt)
-        + (where ? ' <span style="color:#666;">(<bdi>' + escHtml(where) + '</bdi>)</span>' : '') + delay + '</div>';
+      if (window.LANG !== 'en' && !/[֐-׿]/.test(txt)) txt = (ROAD_CAT_HE[i.cat] || 'אירוע בדרך') + (txt ? ' · ' + txt : '');
+      return '<div style="display:flex;gap:7px;align-items:flex-start;background:rgba(255,255,255,.16);border-radius:8px;padding:6px 8px;margin-top:6px;font-size:0.78rem;line-height:1.45;">'
+        + '<span style="font-size:1.05rem;">' + (ROAD_CAT[i.cat] || '⚠️') + '</span><div><b>' + escHtml(txt) + '</b>'
+        + (where ? '<div style="opacity:.9;"><bdi>' + escHtml(where) + '</bdi></div>' : '')
+        + (i.delay >= 60 ? '<div style="font-weight:bold;">⏳ ' + L('עיכוב של כ-' + Math.round(i.delay / 60) + ' דק\'', 'about ' + Math.round(i.delay / 60) + ' min delay') + '</div>' : '')
+        + '</div></div>';
     }).join('');
-    return '<div style="padding:8px 11px;border-radius:9px;background:' + st.bg + ';color:' + st.c + ';font-size:0.8rem;line-height:1.55;margin-bottom:6px;">'
-      + '<b>' + name + '</b> · ' + st.t + items + '</div>';
+    return '<div style="background:' + st.bg + ';color:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px;box-shadow:0 3px 12px rgba(0,0,0,.18);">'
+      + '<div style="display:flex;align-items:center;gap:9px;">'
+      + '<span style="background:#fff;color:#0b2a4a;border-radius:6px;padding:2px 7px;font-weight:900;font-size:0.82rem;letter-spacing:.5px;"><bdi>' + code + '</bdi></span>'
+      + '<span style="font-size:0.8rem;opacity:.95;">' + name + '</span>'
+      + '<span style="margin-inline-start:auto;font-size:1.15rem;font-weight:900;">' + st.ic + ' ' + st.t + '</span></div>'
+      + items + '</div>';
   }
   var condNote = r.sr46 && r.sr46.cond
-    ? '<div style="padding:7px 11px;border-radius:9px;background:#e3f2fd;color:#0d3c61;font-size:0.8rem;margin-bottom:6px;">❄️ '
-      + L('מדווחים תנאי כביש קשים בעמק (שלג, קרח או ערפל). ייתכן שיידרשו צמיגי חורף או שרשראות.',
-          'Difficult road conditions reported in the valley (snow, ice or fog). Winter tyres or chains may be needed.') + '</div>'
+    ? '<div style="background:linear-gradient(135deg,#0d47a1,#1e88e5);color:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px;font-size:0.85rem;font-weight:bold;box-shadow:0 3px 12px rgba(0,0,0,.18);">❄️ '
+      + L('תנאי כביש קשים בעמק: שלג, קרח או ערפל. ייתכן שיידרשו צמיגי חורף או שרשראות.',
+          'Hard road conditions in the valley: snow, ice or fog. Winter tyres or chains may be needed.') + '</div>'
     : '';
-  box.innerHTML = condNote + line(L('SR46 — מצ\'טיון לצ\'רוויניה', 'SR46 — Châtillon to Cervinia'), r.sr46)
-    + line(L('A5 — טורינו–אאוסטה', 'A5 — Turin–Aosta'), r.a5)
+  var live = '<div style="display:flex;align-items:center;gap:7px;margin-bottom:8px;font-size:0.78rem;color:#0b2a4a;">'
+    + '<span class="road-pulse" style="width:10px;height:10px;border-radius:50%;background:#e53935;display:inline-block;"></span>'
+    + '<b style="color:#e53935;letter-spacing:.5px;">' + L('בזמן אמת', 'LIVE') + '</b>'
+    + '<span style="color:#5d6b7c;">· ' + L('עודכן לפני ', 'updated ') + '<bdi>' + Math.max(1, Math.round(age)) + '</bdi>' + L(' דק\' · TomTom', ' min ago · TomTom') + '</span></div>';
+  box.innerHTML = live + condNote
+    + tile('SR46', L('צ\'טיון ← צ\'רוויניה', 'Châtillon → Cervinia'), r.sr46)
+    + tile('A5', L('טורינו ← אאוסטה', 'Turin → Aosta'), r.a5)
     + _driveHtml(r)
-    + '<div style="font-size:0.7rem;color:#8a95a3;">' + L('מ-TomTom, עודכן לפני ', 'From TomTom, updated ') + '<bdi>' + Math.max(1, Math.round(age)) + '</bdi>'
-    + L(' דק\'. לאישור: האתר הרשמי של האזור למטה.', ' min ago. To confirm: the region\'s official site below.') + '</div>';
+    + '<div style="font-size:0.7rem;color:#8a95a3;margin-bottom:6px;">' + L('לאישור: האתר הרשמי של האזור, למטה.', 'To confirm: the region\'s official site, below.') + '</div>';
   box.style.display = 'block';
 }
 function openM(id) {
@@ -11761,7 +11794,7 @@ function geoOpts(open) {
 var TT_WEB_KEY = 'ut129H18ARCUwWzUcw8WpGTlnEBAbdpy';
 function _geoTrafficOn() { try { return localStorage.getItem('navTraffic') === '1'; } catch (e) { return false; } }
 function _trafficUrl() {
-  return 'https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=' + TT_WEB_KEY + '&t=' + Math.floor(Date.now() / 300000);
+  return 'https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=' + TT_WEB_KEY + '&thickness=14&t=' + Math.floor(Date.now() / 300000);
 }
 function geoTraffic(on) {
   try { localStorage.setItem('navTraffic', on ? '1' : ''); } catch (e) {}
@@ -11775,10 +11808,32 @@ function geoTraffic(on) {
     if (!GEO.map.hasLayer(GEO.traffic)) GEO.traffic.addTo(GEO.map);
     clearInterval(GEO.trafficT);
     GEO.trafficT = setInterval(function () { if (GEO.traffic) GEO.traffic.setUrl(_trafficUrl()); }, 300000);
+    _trafficLegend(true);
   } else {
     clearInterval(GEO.trafficT);
     if (GEO.traffic && GEO.map.hasLayer(GEO.traffic)) GEO.map.removeLayer(GEO.traffic);
+    _trafficLegend(false);
   }
+}
+// The key to the colours, on the map while the layer is on, with its own ✕.
+function _trafficLegend(on) {
+  var lf = window.Leaflet;
+  if (!lf || !GEO.map) return;
+  if (!on) { if (GEO.trafficLeg) { GEO.map.removeControl(GEO.trafficLeg); GEO.trafficLeg = null; } return; }
+  if (GEO.trafficLeg) return;
+  var Leg = lf.Control.extend({ options: { position: 'bottomleft' }, onAdd: function () {
+    var el = lf.DomUtil.create('div');
+    lf.DomEvent.disableClickPropagation(el);
+    var sw = function (c, t) { return '<div style="display:flex;align-items:center;gap:5px;"><span style="width:18px;height:6px;border-radius:3px;background:' + c + ';"></span>' + t + '</div>'; };
+    el.innerHTML = '<div dir="' + (window.LANG === 'en' ? 'ltr' : 'rtl') + '" style="background:#0b2a4a;color:#fff;border-radius:11px;padding:7px 10px;font-family:inherit;font-size:0.72rem;box-shadow:0 4px 14px rgba(0,0,0,.3);">'
+      + '<div style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:0.8rem;"><span class="road-pulse" style="width:9px;height:9px;border-radius:50%;background:#e53935;"></span>🚦 ' + L('עומסי תנועה עכשיו', 'Traffic now')
+      + '<button type="button" onclick="geoTraffic(false)" aria-label="' + L('סגירה', 'Close') + '" style="margin-inline-start:auto;border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer;">✕</button></div>'
+      + '<div style="display:grid;grid-template-columns:auto auto;gap:4px 12px;margin-top:6px;">' + sw('#4caf50', L('זורם', 'Flowing')) + sw('#ff9800', L('איטי', 'Slow')) + sw('#f44336', L('עומס כבד', 'Heavy')) + sw('#7f0000', L('כמעט עומד', 'Nearly stopped')) + '</div>'
+      + '<div style="opacity:.7;font-size:0.64rem;margin-top:4px;">TomTom · ' + L('מתרענן כל 5 דק\'', 'refreshed every 5 min') + '</div></div>';
+    return el;
+  } });
+  GEO.trafficLeg = new Leg();
+  GEO.trafficLeg.addTo(GEO.map);
 }
 // From the arrival screen: the map over the valley and the motorway, with
 // the traffic on it.
