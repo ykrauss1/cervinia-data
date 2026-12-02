@@ -1766,7 +1766,7 @@ html[data-panel] #kosherModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.86';
+  var v='v19.88';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -9209,14 +9209,17 @@ function _geoDestPaint0() {
     }
   }
   if (!SKI.route) {
-    straight(here);
+    // no way: nothing drawn. A straight line looked like a way to ski, and
+    // the demo skied it (Yossi, 2.12). The distance and the direction stay.
+    var noWayNote = '';
+    noStraight();
     // Torgnon, Chamois, the Monterosa side: places with no runs or lifts
     // from here at all - "choose a higher level" would send him looking
     var cut = SKI.cutKey === key ? SKI.cut : (SKI.cutKey = key, SKI.cut = _skiCut(here, d.ll));
     if (cut) {
       info.innerHTML = '🎯 ' + name + ' · ' + crow + '<br>⚠️ '
         + L('אין לשם דרך במסלולים ובמעליות מכאן — זה אזור נפרד. מגיעים ברכב או באוטובוס.',
-            'There is no way there on the runs and lifts from here - it is a separate area. Go by car or bus.') + lineNote;
+            'There is no way there on the runs and lifts from here - it is a separate area. Go by car or bus.') + noWayNote;
       return;
     }
     // Say what does lead there, not only what does not (30.11: from the top
@@ -9234,15 +9237,15 @@ function _geoDestPaint0() {
         + L('סגורים עכשיו.', 'closed now.') + _skiBusHint(d.ll)
         + '<div style="margin-top:6px;"><button type="button" onclick="GEO.showShut=\'' + String(d.ll) + '\';SKI.key=\'\';_geoDestPaint();" '
         + 'style="padding:6px 10px;border-radius:9px;border:1px solid #c9d6e3;background:#fff;color:#16314f;font-family:inherit;font-size:0.8rem;cursor:pointer;">👁️ '
-        + L('הצג את הדרך כשהם פתוחים', 'Show the way when they are open') + '</button></div>' + lineNote;
+        + L('הצג את הדרך כשהם פתוחים', 'Show the way when they are open') + '</button></div>' + noWayNote;
       return;
     }
     var why2 = _skiNoRouteWhy(here, d.ll);
-    if (why2) { info.innerHTML = '🎯 ' + name + ' · ' + crow + '<br>⚠️ ' + why2 + _skiBusHint(d.ll) + lineNote; return; }
+    if (why2) { info.innerHTML = '🎯 ' + name + ' · ' + crow + '<br>⚠️ ' + why2 + _skiBusHint(d.ll) + noWayNote; return; }
     info.innerHTML = '🎯 ' + name + ' · ' + crow + '<br>⚠️ '
       + (GEO.level < 3 ? L('לא מצאתי מסלול בגלישה ברמה הזאת. אפשר לבחור רמה גבוהה יותר.',
                            'No route on skis at this level. Choose a higher level.')
-                       : L('לא מצאתי מסלול לשם.', 'No route found.')) + lineNote;
+                       : L('לא מצאתי מסלול לשם.', 'No route found.')) + noWayNote;
     return;
   }
   noStraight();
@@ -11099,6 +11102,11 @@ function _skiCost(g, e, prevLine, level) {
       * (GEO.board && !SKI.liftsOnly ? _skiBoardF(g, e) : 1);
   }
   if (k === 'u' || k === 'r') {
+    // The Alpine Crossing (Matterhorn Glacier Ride II, Testa Grigia - Klein
+    // Matterhorn) is a crossing for people without skis; skiers were not let
+    // on with their gear (Yossi, 2.12), and no ski way needs it - the runs
+    // join the two sides below it.
+    if (w && SKI_NOT_FOR_SKIS.test(w.name || '')) return -1;
     if (!SKI.ignoreLive) {
       var ls = skiLiftState(w);
       if (ls === 'closed' || ls === 'later') return -1;
@@ -11137,6 +11145,7 @@ function _skiCost(g, e, prevLine, level) {
 }
 // the time a route really takes, whatever profile chose it
 var SKI_RIDE_ONLY_IF_NEEDED = 7200;
+var SKI_NOT_FOR_SKIS = /Matterhorn Glacier Ride II/;
 function _skiRealSecs(g, rt) {
   var keepP = SKI.prof, keepL = SKI.ignoreLive;
   SKI.prof = 'fast'; SKI.ignoreLive = true;
@@ -11815,6 +11824,10 @@ function _omBuild() {
       // which way the line slopes on the map: the icon's cable is drawn to
       // slope with it (Yossi, 1.12: the chair "the exact other way")
       li.sl = (r[r.length - 2] - r[0]) * (r[r.length - 1] - r[1]) > 0 ? 1 : -1;
+      // and where its top station is: a lift's way is drawn from the bottom
+      // station up (OpenStreetMap), so the rider faces from r[0] to its end -
+      // the seat always faces uphill (Yossi, 2.12: "the seat is reversed")
+      li.ang = Math.atan2(r[r.length - 1] - r[1], r[r.length - 2] - r[0]);
       // a short lift (a carpet, a baby lift): its mark on it would hide it and
       // sit on the run beside it (Yossi, 30.11: the Plan Maison carpet "on
       // run 5"). The lift is drawn bold and the mark stands off to its side,
@@ -12305,16 +12318,32 @@ function _omChairImg() { return _omIcon('chair'); }
 // a lift's mark: one family of round badges - his drawn gondola (🚡 until it loads), 🚠 a big
 // cable car, a drawn chair for a chairlift (there is no emoji), T for a drag
 // lift, a belt for a carpet, 🚞 the railway (Yossi, 30.11)
-function _omIconAt(ctx, img, x, y, R, flip) {
-  if (!flip) { ctx.drawImage(img, x - R + 1.5, y - R + 1.5, 2 * R - 3, 2 * R - 3); return; }
-  ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1);
+function _omIconAt(ctx, img, x, y, R, flip, rot) {
+  if (!flip && !rot) { ctx.drawImage(img, x - R + 1.5, y - R + 1.5, 2 * R - 3, 2 * R - 3); return; }
+  ctx.save(); ctx.translate(x, y);
+  if (rot) ctx.rotate(rot);
+  if (flip) ctx.scale(-1, 1);
   ctx.drawImage(img, -R + 1.5, -R + 1.5, 2 * R - 3, 2 * R - 3);
   ctx.restore();
 }
-// sl: 1 when the lift's line falls to the right on the map, -1 when it
-// rises. The chair's and the T-bar's cables rise to the right, the carpet's
-// belt falls to it: each is mirrored when the lift goes the other way.
-function _omLiftMark(ctx, x, y, lt, closed, FONT, sl) {
+// A rider faces the top station, and a cable lies the way the line does
+// (Yossi, 2.12: "the cable is right, the seat faces down - always face the
+// mountain"). The T-bar's picture faces right, the carpet's left: each is
+// mirrored to face the top. The chair has two pictures: his own (cable rising
+// to the right, the seat facing left) and "chairup" (the same cable, the seat
+// facing right) - one of the two, mirrored or not, fits every line.
+function _omLiftFace(lt, ang, sl) {
+  if (ang == null) return { flip: false, rot: 0 };
+  var right = Math.cos(ang) >= 0;                      // the top station is to the right
+  if (lt === 'chair_lift') {
+    var cableUpRight = sl < 0;                         // the line rises to the right
+    var up = right === cableUpRight;
+    return { pic: up ? 'chairup' : 'chair', flip: up ? !right : right, rot: 0 };
+  }
+  return { flip: lt === 'magic_carpet' ? right : !right, rot: 0 };
+}
+function _omLiftMark(ctx, x, y, lt, closed, FONT, sl, ang) {
+  var face = _omLiftFace(lt, ang, sl);
   // a rounded square in the light blue of Yossi's chairlift icon, the same
   // for every kind, the kind drawn inside it
   var R = 10.5;
@@ -12337,13 +12366,13 @@ function _omLiftMark(ctx, x, y, lt, closed, FONT, sl) {
     ctx.drawImage(_omIcon('cablecar'), x - R + 1.5, y - R + 1.5, 2 * R - 3, 2 * R - 3);
   } else if (emo) {
     ctx.font = '13px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText(emo, x, y + 1);
-  } else if (lt === 'chair_lift' && _omIcon('chair')) {
+  } else if (lt === 'chair_lift' && _omIcon('chair') && _omIcon('chairup')) {
     // Yossi's own chairlift icon (30.11), cut out, inside the badge
-    _omIconAt(ctx, _omIcon('chair'), x, y, R, sl > 0);
+    _omIconAt(ctx, _omIcon(face.pic || 'chair'), x, y, R, face.flip);
   } else if (OM_DRAG[lt] && _omIcon('tbar')) {
-    _omIconAt(ctx, _omIcon('tbar'), x, y, R, sl > 0);
+    _omIconAt(ctx, _omIcon('tbar'), x, y, R, face.flip);
   } else if (lt === 'magic_carpet' && _omIcon('carpet')) {
-    _omIconAt(ctx, _omIcon('carpet'), x, y, R, sl < 0);
+    _omIconAt(ctx, _omIcon('carpet'), x, y, R, face.flip);
   } else if (lt === 'chair_lift') {
     // after his icon: a dark cable across, a grey hanger, a blue seat, a yellow bar
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -12396,7 +12425,7 @@ function _omLabels(ctx, z, s, o, x0, y0, x1, y1) {
         ctx.restore();
         x = spot[0]; y = spot[1];
       } else if (!free([x - 12.5, y - 12.5, x + 12.5, y + 12.5])) return;
-      _omLiftMark(ctx, x, y, l.lt, _omState(l) === 'closed', FONT, l.sl);
+      _omLiftMark(ctx, x, y, l.lt, _omState(l) === 'closed', FONT, l.sl, l.ang);
       hits.push({ b: [x - 14, y - 14, x + 14, y + 14], l: l });
       return;
     }
@@ -32669,7 +32698,12 @@ function _simTick() {
     if (SKI.route && SKI.route.edges.join(',') !== SIM.sig) SIM.drift = 0;
     return;
   }
-  if (!SKI.route) { _simFix(_simStep(SIM.ll, GEO.dest.ll, 6 * dt), light); return; }
+  if (!SKI.route) {
+    // no way there: the demo stops and says so, rather than ski a straight
+    // line across the mountain (Yossi, 2.12)
+    if (SKI.graph) { simPause(); _simPaint(L('⛔ אין דרך ליעד הזה, אז אין מה להדגים. ההסבר מופיע בפרטי הניווט.', '⛔ There is no way to this destination, so nothing to show. The navigation details say why.')); return; }
+    _simFix(_simStep(SIM.ll, GEO.dest.ll, 6 * dt), light); return;
+  }
   var sig = SKI.route.edges.join(',');
   if (sig !== SIM.sig || !SIM.path) { SIM.sig = sig; SIM.path = _simPath(SKI.route); SIM.s = -1; }
   var P = SIM.path;
