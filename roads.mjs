@@ -37,6 +37,7 @@ const FIELDS = '{incidents{type,properties{id,iconCategory,magnitudeOfDelay,even
                'startTime,endTime,from,to,length,delay,roadNumbers}}}';
 
 async function incidents(key, bbox, lang) {
+  await _pace();
   const url = 'https://api.tomtom.com/traffic/services/5/incidentDetails'
     + '?key=' + encodeURIComponent(key)
     + '&bbox=' + bbox
@@ -96,7 +97,16 @@ const VILLAGE = [45.9356, 7.6303];
 const AIRPORTS = {
   MXP: [45.6301, 8.7255], LIN: [45.4520, 9.2767], BGY: [45.6739, 9.7042], TRN: [45.2008, 7.6496]
 };
+// One call at a time, a quarter of a second apart: the free plan answers 429
+// (too many requests per second) to calls fired together (2.12, first run).
+let _last = 0;
+async function _pace() {
+  const wait = _last + 250 - Date.now();
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  _last = Date.now();
+}
 async function route(key, a, b, departAt) {
+  await _pace();
   const url = 'https://api.tomtom.com/routing/1/calculateRoute/' + a.join(',') + ':' + b.join(',') + '/json'
     + '?key=' + encodeURIComponent(key) + '&traffic=true&travelMode=car&routeType=fastest'
     + '&departAt=' + encodeURIComponent(departAt || 'now');
@@ -114,7 +124,7 @@ async function driveNow(key) {
   const out = {};
   for (const [ap, ll] of Object.entries(AIRPORTS)) {
     try {
-      const [to, back] = await Promise.all([route(key, ll, VILLAGE), route(key, VILLAGE, ll)]);
+      const to = await route(key, ll, VILLAGE), back = await route(key, VILLAGE, ll);
       out[ap] = { to, back };
     } catch (e) { console.warn('Drive ' + ap + ' unavailable:', e.message); }
   }
@@ -130,7 +140,7 @@ async function driveAhead(key) {
     try {
       const to = [], back = [];
       for (const at of slots) {
-        const [a, b] = await Promise.all([route(key, ll, VILLAGE, at), route(key, VILLAGE, ll, at)]);
+        const a = await route(key, ll, VILLAGE, at), b = await route(key, VILLAGE, ll, at);
         to.push(a.min); back.push(b.min);
       }
       out[ap] = { to, back };
@@ -156,7 +166,7 @@ export async function readRoads(key, prev) {
   } else {
     for (const [name, box] of Object.entries(BOXES)) {
       try {
-        const [he, en] = await Promise.all([incidents(key, box.bbox, 'he-IL'), incidents(key, box.bbox, 'en-GB')]);
+        const he = await incidents(key, box.bbox, 'he-IL'), en = await incidents(key, box.bbox, 'en-GB');
         out[name] = summarise(he, en, box);
         console.log('Roads ' + name + ': ' + out[name].state + ' (' + out[name].items.length + ' on the road, '
           + he.length + ' in the box; roads seen: '
