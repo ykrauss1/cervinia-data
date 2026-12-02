@@ -177,11 +177,11 @@ export async function readRoads(key, prev) {
       }
     }
   }
+  // kept only when it has all four airports: a run cut short by the
+  // service (429) is not kept for its interval
+  const full = x => x && Object.keys(AIRPORTS).every(k => x[k]);
   if (fresh(p.driveAt, EVERY.now) && full(p.drive)) { out.drive = p.drive; out.driveAt = p.driveAt; }
   else { out.drive = await driveNow(key); out.driveAt = new Date().toISOString(); console.log('Drive now: ' + JSON.stringify(out.drive)); }
-  // kept only when it has all four airports: a run cut short by the
-  // service (429) is not kept for two hours
-  const full = x => x && Object.keys(AIRPORTS).every(k => x[k]);
   if (fresh(p.aheadAt, EVERY.ahead) && full(p.ahead)) { out.ahead = p.ahead; out.aheadAt = p.aheadAt; }
   else { out.ahead = await driveAhead(key); out.aheadAt = new Date().toISOString(); console.log('Drive ahead: ' + JSON.stringify(out.ahead)); }
   return out;
