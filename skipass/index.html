@@ -1766,7 +1766,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.73';
+  var v='v19.74';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -16076,7 +16076,38 @@ function searchHotel() {
   // In a trip with more than one stay, say which one these links are for.
   const which = (!_tripSolo() && TRIP.stays.length > 1)
     ? L('שהייה ', 'Stay ') + (TRIP.stayAt + 1) + ' · ' + _stayPlaceHtml(pl) + ' · ' : '';
-  res.innerHTML = '<div style="font-size:0.8rem;color:#888;margin-bottom:8px;">' + which + L('לחץ על אתר לפתיחה:', 'Tap a site to open it:') + '</div>' + makeResultLinks(links);
+  res.innerHTML = '<div style="font-size:0.8rem;color:#888;margin-bottom:8px;">' + which + L('לחץ על אתר לפתיחה:', 'Tap a site to open it:') + '</div>' + makeResultLinks(links)
+    + _stayMapBox(pl, dr);
+}
+// ── the lodging map (Stay22, 2.12) ──
+// Places to stay around the lifts on a map, with prices and availability for
+// the chosen dates, from Booking, Expedia and others. It is ours through
+// Stay22's partner programme (AID skiandflights): a booking made through it
+// pays the site a small commission, at no extra cost to the guest - which the
+// box says. Loaded only on a tap, so nothing of theirs comes with the page.
+var STAY22_AID = 'skiandflights';
+function _stayMapUrl(pl, dr) {
+  var u = 'https://www.stay22.com/embed/gm?aid=' + STAY22_AID + '&campaign=cervinialive';
+  u += pl.ll ? '&lat=' + pl.ll[0] + '&lng=' + pl.ll[1] : '&address=' + encodeURIComponent(pl.q + ', Italy');
+  if (dr && dr.ci && dr.co) u += '&checkin=' + dr.ci + '&checkout=' + dr.co;
+  return u;
+}
+function _stayMapBox(pl, dr) {
+  var url = _stayMapUrl(pl, dr);
+  return '<div id="stay-map-box" style="margin-top:12px;border:1px solid #d6e2ef;border-radius:12px;padding:10px;background:#f7fafd;">'
+    + '<button type="button" onclick="_stayMapOpen(this)" data-src="' + esc(url) + '" style="width:100%;padding:10px;border-radius:10px;border:0;background:#1a73e8;color:#fff;font-family:inherit;font-weight:700;font-size:0.9rem;cursor:pointer;">🗺️ '
+    + L('מפת מקומות לינה עם מחירים לתאריכים שלך', 'Map of places to stay, with prices for your dates') + '</button>'
+    + '<div style="font-size:0.7rem;color:#7b8798;margin-top:6px;line-height:1.5;">'
+    + L('המפה של Stay22 ומחירים מ-Booking ואתרים נוספים. אם תזמין דרכה, האתר מקבל עמלה קטנה, בלי תוספת למחיר שלך.',
+        'The map is Stay22\'s, with prices from Booking and other sites. If you book through it the site earns a small commission, at no extra cost to you.') + '</div></div>';
+}
+function _stayMapOpen(btn) {
+  var box = btn.parentNode, src = btn.getAttribute('data-src');
+  var f = document.createElement('iframe');
+  f.src = src; f.loading = 'lazy'; f.title = L('מפת מקומות לינה', 'Lodging map');
+  f.style.cssText = 'width:100%;height:460px;border:0;border-radius:10px;margin-top:4px;';
+  f.setAttribute('allow', 'geolocation');
+  btn.replaceWith(f);
 }
 
 
