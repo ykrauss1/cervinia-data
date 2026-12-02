@@ -1721,7 +1721,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.96';
+  var v='v19.97';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -11739,14 +11739,15 @@ function geoOpts(open) {
 // An option, off unless chosen (Yossi, 30.11: useful to some, not to all).
 // Heights: AWS Terrain Tiles (terrarium, open data), shaded in the browser.
 // ── traffic on the map (2.12) ──
-// TomTom's flow tiles over any map, the colour of each road by how fast it
+// TomTom's flow tiles over any map (style "relative": the only one that
+// takes a thickness - relative0 answered 400 to it, 2.12), the colour of each road by how fast it
 // moves against its free flow. The key is the site's own, limited to this
 // domain (a second key, apart from the scraper's). The tiles are live, so
 // they are fetched again every five minutes and never kept by the worker.
 var TT_WEB_KEY = 'ut129H18ARCUwWzUcw8WpGTlnEBAbdpy';
 function _geoTrafficOn() { try { return localStorage.getItem('navTraffic') === '1'; } catch (e) { return false; } }
 function _trafficUrl() {
-  return 'https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=' + TT_WEB_KEY + '&thickness=14&t=' + Math.floor(Date.now() / 300000);
+  return 'https://api.tomtom.com/traffic/map/4/tile/flow/relative/{z}/{x}/{y}.png?key=' + TT_WEB_KEY + '&thickness=14&t=' + Math.floor(Date.now() / 300000);
 }
 function geoTraffic(on) {
   try { localStorage.setItem('navTraffic', on ? '1' : ''); } catch (e) {}
@@ -11780,7 +11781,7 @@ function _trafficLegend(on) {
     el.innerHTML = '<div dir="' + (window.LANG === 'en' ? 'ltr' : 'rtl') + '" style="background:#0b2a4a;color:#fff;border-radius:11px;padding:7px 10px;font-family:inherit;font-size:0.72rem;box-shadow:0 4px 14px rgba(0,0,0,.3);">'
       + '<div style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:0.8rem;"><span class="road-pulse" style="width:9px;height:9px;border-radius:50%;background:#e53935;"></span>🚦 ' + L('עומסי תנועה עכשיו', 'Traffic now')
       + '<button type="button" onclick="geoTraffic(false)" aria-label="' + L('סגירה', 'Close') + '" style="margin-inline-start:auto;border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer;">✕</button></div>'
-      + '<div style="display:grid;grid-template-columns:auto auto;gap:4px 12px;margin-top:6px;">' + sw('#4caf50', L('זורם', 'Flowing')) + sw('#ff9800', L('איטי', 'Slow')) + sw('#f44336', L('עומס כבד', 'Heavy')) + sw('#7f0000', L('כמעט עומד', 'Nearly stopped')) + '</div>'
+      + '<div style="display:grid;grid-template-columns:auto auto;gap:4px 12px;margin-top:6px;">' + sw('#30d030', L('זורם', 'Flowing')) + sw('#f0b040', L('איטי', 'Slow')) + sw('#f44336', L('עומס כבד', 'Heavy')) + sw('#7f0000', L('כמעט עומד', 'Nearly stopped')) + '</div>'
       + '<div style="opacity:.7;font-size:0.64rem;margin-top:4px;">TomTom · ' + L('מתרענן כל 5 דק\'', 'refreshed every 5 min') + '</div></div>';
     return el;
   } });
