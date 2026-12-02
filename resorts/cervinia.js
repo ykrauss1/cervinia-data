@@ -174,8 +174,9 @@ var LS_AGENCIES = {
   'ls-send-cons':    'info@breuil-cervinia.it'
 };
 var STAY_PLACES = {
-  cervinia:      { he: "צ'רוויניה", q: 'Breuil-Cervinia', ab: 'Breuil-Cervinia--Italy', local: true },
-  valtournenche: { he: 'ולטורננש',  q: 'Valtournenche',   ab: 'Valtournenche--Italy',   local: true },
+  // ll: the middle of the place, for the lodging map (Stay22, 2.12)
+  cervinia:      { he: "צ'רוויניה", q: 'Breuil-Cervinia', ab: 'Breuil-Cervinia--Italy', local: true, ll: [45.9345, 7.6315] },
+  valtournenche: { he: 'ולטורננש',  q: 'Valtournenche',   ab: 'Valtournenche--Italy',   local: true, ll: [45.8780, 7.6230] },
   milano:        { he: 'מילאנו',    q: 'Milano',          ab: 'Milan--Italy',           local: false },
   torino:        { he: 'טורינו',    q: 'Torino',          ab: 'Turin--Italy',           local: false }
 };
