@@ -3241,9 +3241,11 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
   });
 
   const T = 'the page says how old its numbers are';
-  if (!/חיים/.test(r.fresh.text)) fail(T,
+  // fresh: green, and its age (2.12 - "live" promised more than a reading
+  // every five minutes or so)
+  if (!/🟢/.test(r.fresh.text) || !/לפני 10 דק/.test(r.fresh.text)) fail(T,
     `a ten-minute-old reading reads "${r.fresh.text}"`); else ok();
-  if (!/חיים/.test(r.hour.text)) fail(T,
+  if (!/🟢/.test(r.hour.text) || !/לפני 1 שעה/.test(r.hour.text)) fail(T,
     `a seventy-minute-old reading reads "${r.hour.text}"`); else ok();
   if (/חיים/.test(r.stale.text)) fail(T,
     `a three-hour-old reading still calls itself live: "${r.stale.text}"`); else ok();
