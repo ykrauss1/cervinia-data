@@ -78,6 +78,8 @@ await page.evaluate((T) => {
   window.SKI_INSTRUCTORS = T.ski_instructors || [];
   _applyTexts(T);
   if (typeof _wireSourceChips === 'function') _wireSourceChips();
+  // the checks run at any hour; the lifts' hours are tested on their own
+  if (typeof SKI !== 'undefined') SKI.clock = 12 * 60;
 }, T);
 await page.waitForTimeout(400);
 
@@ -2950,6 +2952,28 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
   else if (r.rideFace !== '1,-1,-1,1,1') fail(T, 'the recommended-route rider faces ' + r.rideFace);
   else if (!r.fastSvg || !r.heading || !r.west || !r.boardSvg) fail(T, 'the picture: ' + JSON.stringify(r));
   else ok();
+}
+
+// ── open by the feed is open only within the lifts' hours (2.12) ──
+// At 23:00 the feed still read the Zermatt link and most lifts "open".
+{
+  const T = 'a lift the feed calls open is open only within its hours, and so is the Zermatt link';
+  const r = await page.evaluate(async () => {
+    await _skiLoad();
+    const keep = { live: window._liveRow, clock: SKI.clock };
+    const at = new Date().toISOString();
+    window._liveRow = { updated_at: at, zermatt_link: 'OPEN', lifts_detail: { at, hours: { 'Plateau Rosa': '09:00-16:10' },
+      lifts: [['CERVINIA IMPIANTI', 'Plateau Rosa', 'O', 'TPH'], ['CERVINIA IMPIANTI', 'Bontadini', 'O', 'TSD'], ['CERVINIA IMPIANTI', 'Fornet', 'O', 'TSD']] } };
+    const pr = SKI.graph.ways.find(w => w.feed === 'Plateau Rosa'), bo = SKI.graph.ways.find(w => w.feed === 'Bontadini');
+    const out = {};
+    for (const [k, m] of [['night', 23 * 60], ['dawn', 8 * 60 + 30], ['noon', 12 * 60]]) {
+      SKI.clock = m;
+      out[k] = [pr ? skiLiftState(pr) : 'none', bo ? skiLiftState(bo) : 'none', _zermattNow(window._liveRow)].join(',');
+    }
+    window._liveRow = keep.live; SKI.clock = keep.clock;
+    return out;
+  });
+  if (r.night !== 'closed,closed,AFTER' || r.dawn !== 'later,open,BEFORE' || r.noon !== 'open,open,OPEN') fail(T, JSON.stringify(r)); else ok();
 }
 
 // ── a short walk on the snow or skiing all the way: he is asked (1.12) ──
