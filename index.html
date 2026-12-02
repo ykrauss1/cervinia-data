@@ -1721,7 +1721,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.98';
+  var v='v19.99';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -7396,8 +7396,13 @@ function _driveHtml(r) {
       + ';background:' + (on ? '#0b2a4a' : '#fff') + ';color:' + (on ? '#fff' : '#16314f') + ';font-family:inherit;font-size:0.78rem;font-weight:bold;cursor:pointer;">' + txt + '</button>';
   };
   var chips = aps.map(function (a) { return chip(a[0] === ap, L(a[1], a[2]), "_roadsPick('ap','" + a[0] + "')"); }).join('');
-  var dirs = chip(dir === 'to', L('לצ\'רוויניה', 'To Cervinia'), "_roadsPick('dir','to')")
-           + chip(dir === 'back', L('לשדה', 'To the airport'), "_roadsPick('dir','back')");
+  // the way: from - to, and one two-way arrow that swaps them
+  var apName = L(aps.filter(function (a) { return a[0] === ap; })[0][1], aps.filter(function (a) { return a[0] === ap; })[0][2]);
+  var ends = dir === 'to' ? ['✈️ ' + apName, '🏔️ ' + L('צ\'רוויניה', 'Cervinia')] : ['🏔️ ' + L('צ\'רוויניה', 'Cervinia'), '✈️ ' + apName];
+  var dirs = '<div style="display:flex;align-items:center;gap:8px;font-size:0.85rem;font-weight:bold;color:#0b2a4a;">'
+    + '<span>' + ends[0] + '</span><span style="color:#8a95a3;">' + L('←', '→') + '</span><span>' + ends[1] + '</span>'
+    + '<button type="button" onclick="_roadsPick(\'dir\',\'' + (dir === 'to' ? 'back' : 'to') + '\')" aria-label="' + L('החלפת כיוון', 'Swap direction') + '" title="' + L('החלפת כיוון', 'Swap direction') + '"'
+    + ' style="margin-inline-start:auto;width:34px;height:34px;border-radius:50%;border:1.5px solid #0b2a4a;background:#fff;color:#0b2a4a;font-size:1.15rem;line-height:1;cursor:pointer;">⇄</button></div>';
   // the bars: now, then the coming hours
   var bars = [{ lab: L('עכשיו', 'Now'), min: x.min, now: true }];
   var f = ah && ah[ap] && ah[ap][dir];
