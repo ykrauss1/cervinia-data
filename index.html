@@ -1719,7 +1719,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.82';
+  var v='v19.83';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -16025,10 +16025,18 @@ function _stayDesc(base, accType, f) {
 // the reader to add there, rather than guessed.
 // The name alone ("Breuil-Cervinia") lands on a narrow "ski area" with a
 // handful of places; with the valley and the country it lands on the village.
-function _hotelsUrl(pl, dr, adults) {
+// Rooms on Hotels.com and Expedia (one company) are the adults per room,
+// comma-separated: 5 adults in 2 rooms is adults=3,2 (checked on Expedia,
+// 2.12 - it showed "5 travelers, 2 rooms"). Each room needs an adult.
+function _egAdults(adults, rooms) {
+  var a = Math.max(1, +adults || 2), r = Math.max(1, Math.min(+rooms || 1, a)), out = [];
+  for (var i = 0; i < r; i++) out.push(Math.floor(a / r) + (i < a % r ? 1 : 0));
+  return encodeURIComponent(out.join(','));
+}
+function _hotelsUrl(pl, dr, adults, rooms) {
   var where = pl.where || (pl.q + (pl.local ? ', Aosta Valley, Italy' : ', Italy'));
   return 'https://www.hotels.com/Hotel-Search?destination=' + encodeURIComponent(where) + '&startDate=' + dr.ci + '&endDate=' + dr.co
-    + '&adults=' + adults + '&rooms=1';
+    + '&adults=' + _egAdults(adults, rooms);
 }
 function searchHotel() {
   _tripStepDone('hotel');
@@ -16048,8 +16056,8 @@ function searchHotel() {
   const abUrl = _airbnbUrl(dr.ci, dr.co, adults, kids, accType, f, pl);
   const links = accType === 'hotel' ? [
     { icon: '🏨', title: 'Booking.com', desc: _stayDesc(L('מלונות, B&B, ספא בסביבת ' + radius + ' ק"מ', 'Hotels, B&Bs, spas within ' + radius + ' km'), accType, f), url: bkUrl },
-    { icon: '🏨', title: 'Hotels.com', desc: L('השוואת מחירי מלונות', 'Hotel price comparison'), url: _hotelsUrl(pl, dr, adults) },
-    { icon: '🏨', title: 'Expedia', desc: L('מלונות + חבילות נסיעה', 'Hotels + package holidays'), url: (window.LANG === 'en' ? 'https://www.expedia.com' : 'https://www.expedia.co.il') + '/Hotel-Search?destination=' + PQ + '&startDate=' + dr.ci + '&endDate=' + dr.co + '&rooms=1&adults=' + adults },
+    { icon: '🏨', title: 'Hotels.com', desc: L('השוואת מחירי מלונות', 'Hotel price comparison'), url: _hotelsUrl(pl, dr, adults, rooms) },
+    { icon: '🏨', title: 'Expedia', desc: L('מלונות + חבילות נסיעה', 'Hotels + package holidays'), url: (window.LANG === 'en' ? 'https://www.expedia.com' : 'https://www.expedia.co.il') + '/Hotel-Search?destination=' + PQ + '&startDate=' + dr.ci + '&endDate=' + dr.co + '&adults=' + _egAdults(adults, rooms) },
   ] : accType === 'apt' ? [
     { icon: '🏠', title: 'Airbnb', desc: _stayDesc(L('דירות, בקתות, וילות', 'Apartments, chalets, villas'), accType, f), url: abUrl },
     { icon: '🏠', title: 'VRBO', desc: L('בתי נופש להשכרה', 'Holiday homes to rent'), url: 'https://www.vrbo.com/search?destination=' + PQ + '&startDate=' + dr.ci + '&endDate=' + dr.co + '&adults=' + adults },
@@ -16057,7 +16065,7 @@ function searchHotel() {
   ] : [
     { icon: '🏨', title: 'Booking.com', desc: _stayDesc(L('כל סוגי הלינה', 'All types of lodging'), accType, f), url: bkUrl },
     { icon: '🏠', title: 'Airbnb', desc: _stayDesc(L('דירות ובתי נופש', 'Apartments and holiday homes'), accType, f), url: abUrl },
-    { icon: '🏨', title: 'Hotels.com', desc: L('מלונות', 'Hotels'), url: _hotelsUrl(pl, dr, adults) },
+    { icon: '🏨', title: 'Hotels.com', desc: L('מלונות', 'Hotels'), url: _hotelsUrl(pl, dr, adults, rooms) },
     { icon: '🏠', title: 'VRBO', desc: L('בתי נופש', 'Holiday homes'), url: 'https://www.vrbo.com/search?destination=' + PQ + '&startDate=' + dr.ci + '&endDate=' + dr.co },
   ];
   const res = document.getElementById('hotel-results');
