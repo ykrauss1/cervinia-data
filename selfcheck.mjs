@@ -2367,8 +2367,8 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     const maxD = (rt) => Math.max(0, ...runs(rt).map(e => g.ways[e[2]].d || 2));
     const refs = (rt) => runs(rt).map(e => String(g.ways[e[2]].ref || '').replace(/\.0+$/, ''));
     const plateau = [45.93447, 7.70765], village = [45.9343, 7.6337], planMaison = [45.9418, 7.6564];
-    // by default the way down is on skis: no lift ridden down, and from
-    // Plateau Rosa there is no all-blue way down on skis
+    // by default the way down is on skis: no lift ridden down where skiing
+    // gets there; from Plateau Rosa no all-blue way on skis, so a cabin
     GEO.rideDown = false;
     const blueSkiOnly = skiRoute(plateau, village, 1);
     const redSkiOnly = skiRoute(plateau, village, 2);
@@ -2386,6 +2386,7 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
                                       && g.nodes[e[1]][2] - g.nodes[e[0]][2] > 40).length;
     return {
       nodes: g.nodes.length, edges: g.edges.length, uphill, blueSkiOnly: !!blueSkiOnly, anyRide, cableDown,
+      blueSkiOnlyRides: !!blueSkiOnly && blueSkiOnly.edges.some(i => g.edges[i][4] === 'r'),
       blueDown: blueDown && { d: maxD(blueDown), rideDown: blueDown.edges.some(i => g.edges[i][4] === 'r') },
       redDown: redDown && { d: maxD(redDown), refs: refs(redDown) },
       blueUp: blueUp && { d: maxD(blueUp), lifts: blueUp.edges.filter(i => g.edges[i][4] === 'u').length },
@@ -2402,7 +2403,9 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     if (r.uphill) fail(T, `${r.uphill} run stretches go uphill`); else ok();
     if (r.anyRide) fail(T, 'a lift was ridden down although the reader did not ask for it'); else ok();
     if (r.cableDown) fail(T, `${r.cableDown} chairlift or drag-lift stretches may be ridden down`); else ok();
-    if (r.blueSkiOnly) fail(T, 'an all-blue way down from Plateau Rosa on skis - there is none'); else ok();
+    // there is no all-blue way down from Plateau Rosa on skis, so the way
+    // rides a cabin down by itself, unticked (2.12) - and only there
+    if (!r.blueSkiOnly || !r.blueSkiOnlyRides) fail(T, 'from Plateau Rosa at blue, unticked, the way does not ride a cabin down where skiing has no way'); else ok();
     if (!r.blueDown) fail(T, 'no blue way from Cime Bianche Laghi to the village with gondolas down allowed'); else {
       if (r.blueDown.d > 1) fail(T, `the blue route from Cime Bianche Laghi has a run of level ${r.blueDown.d}`); else ok();
       if (!r.blueDown.rideDown) fail(T, 'the blue route from Cime Bianche Laghi, gondolas down allowed, does not ride one down'); else ok();
