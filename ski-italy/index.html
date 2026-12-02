@@ -1766,7 +1766,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.80';
+  var v='v19.81';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -16601,16 +16601,29 @@ function _stayNights(st) { return Math.round((_stayD(st.co) - _stayD(st.ci)) / 8
 function _stayCur() { return TRIP.stays[TRIP.stayAt] || null; }
 // ── where to search for lodging (2.12) ──
 // HW.pl is a place the user picked in the lodging search; null = the stay's
-// own place (Cervinia by default). Hebrew names we know map to the English
-// name, which Photon then places on the map.
+// own place (Cervinia by default). Names we know carry their own point;
+// anything else comes from Photon (OpenStreetMap) with its point.
 var HW = { pl: null, seq: 0, t: null };
+// [Hebrew, English, STAY_PLACES key | null, [lat, lng], region] - places
+// from OpenStreetMap (Nominatim, 2.12). Photon alone placed "Torgnon" in
+// Trentino (a Torgnone), so the names we offer carry their own point.
 var HW_KNOWN = [
   ["צ'רוויניה", 'Breuil-Cervinia', 'cervinia'], ['ולטורננש', 'Valtournenche', 'valtournenche'],
   ['מילאנו', 'Milano', 'milano'], ['טורינו', 'Torino', 'torino'],
-  ['טורגנון', 'Torgnon'], ['אאוסטה', 'Aosta'], ['שאטיון', 'Châtillon'], ['סן וינסנט', 'Saint-Vincent'],
-  ["צ'מפולוק", 'Champoluc'], ['גרסוני', 'Gressoney-La-Trinité'], ['קורמאייר', 'Courmayeur'],
-  ['צרמט', 'Zermatt'], ['ברגמו', 'Bergamo'], ["ז'נבה", 'Genève'], ['לה טואיל', 'La Thuile'],
-  ['פילה', 'Pila'], ['ליביניו', 'Livigno'], ['בורמיו', 'Bormio']
+  ['טורגנון', 'Torgnon', null, [45.8240, 7.5657], 'Aosta Valley, Italy'],
+  ['אאוסטה', 'Aosta', null, [45.7373, 7.3204], 'Aosta Valley, Italy'],
+  ['שאטיון', 'Châtillon', null, [45.7588, 7.6245], 'Aosta Valley, Italy'],
+  ['סן וינסנט', 'Saint-Vincent', null, [45.7610, 7.6752], 'Aosta Valley, Italy'],
+  ["צ'מפולוק", 'Champoluc', null, [45.8316, 7.7260], 'Aosta Valley, Italy'],
+  ['גרסוני', 'Gressoney-La-Trinité', null, [45.8728, 7.8251], 'Aosta Valley, Italy'],
+  ['קורמאייר', 'Courmayeur', null, [45.8317, 6.9462], 'Aosta Valley, Italy'],
+  ['לה טואיל', 'La Thuile', null, [45.6971, 6.9183], 'Aosta Valley, Italy'],
+  ['פילה', 'Pila', null, [45.6873, 7.3108], 'Aosta Valley, Italy'],
+  ['צרמט', 'Zermatt', null, [46.0212, 7.7493], 'Valais, Switzerland'],
+  ['ברגמו', 'Bergamo', null, [45.7567, 9.7542], 'Lombardy, Italy'],
+  ["ז'נבה", 'Genève', null, [46.2018, 6.1466], 'Geneva, Switzerland'],
+  ['ליביניו', 'Livigno', null, [46.5382, 10.1360], 'Lombardy, Italy'],
+  ['בורמיו', 'Bormio', null, [46.4677, 10.3775], 'Lombardy, Italy']
 ];
 function _hwPlace(name, en, ll, label) {
   return { he: name, q: en, ab: en.replace(/[ ,]+/g, '-') + (label ? '--' + label.split(', ').pop().replace(/ /g, '-') : ''),
@@ -16637,7 +16650,8 @@ function _hwInput(focus) {
   var lv = v.toLowerCase();
   var mine = HW_KNOWN.filter(function (k) {
     return k[0].indexOf(v) === 0 || k[1].toLowerCase().indexOf(lv) === 0;
-  }).map(function (k) { return { t: window.LANG === 'en' ? k[1] : k[0] + ' · ' + k[1], key: k[2], en: k[1], he: k[0] }; });
+  }).map(function (k) { return { t: window.LANG === 'en' ? k[1] : k[0] + ' · ' + k[1], key: k[2], en: k[1], he: k[0],
+                                  ll: k[3] || null, label: k[4] ? k[1] + ', ' + k[4] : null }; });
   _hwShow(mine);
   // anywhere else: Photon (OpenStreetMap), Latin letters only - it has no Hebrew
   if (/[֐-׿]/.test(v)) return;
@@ -16673,17 +16687,7 @@ function _hwPick(i) {
     el.value = _stayPlaceText(STAY_PLACES[it.key]);
   } else {
     HW.pl = _hwPlace(it.he, it.en, it.ll, it.label);
-    el.value = it.label || it.t;
-    // a Hebrew name from our list: ask Photon where it is, for the map
-    if (!it.ll) fetch('https://photon.komoot.io/api/?limit=1&lang=en&osm_tag=place&lat=45.93&lon=7.63&q=' + encodeURIComponent(it.en))
-      .then(function (r) { return r.json(); }).then(function (j) {
-        var f = j.features && j.features[0], pp = f && f.properties;
-        if (!f || HW.pl == null || HW.pl.q !== it.en) return;
-        HW.pl.ll = [+f.geometry.coordinates[1].toFixed(4), +f.geometry.coordinates[0].toFixed(4)];
-        var sub = [pp.state, pp.country].filter(Boolean).join(', ');
-        HW.pl.where = it.en + (sub ? ', ' + sub : '');
-        HW.pl.ab = it.en.replace(/[ ,]+/g, '-') + (pp.country ? '--' + pp.country.replace(/ /g, '-') : '');
-      }).catch(function () {});
+    el.value = it.label && it.he !== it.en && window.LANG !== 'en' ? it.t : (it.label || it.t);
   }
   var res = document.getElementById('hotel-results');
   if (res) { res.style.display = 'none'; res.innerHTML = ''; }
@@ -16708,7 +16712,7 @@ function _hwTyped() {
   if (!v || HW.pl || !HW.typed || v === _stayPlaceText(_stayPlace())) return null;
   var k = HW_KNOWN.filter(function (k) { return k[0] === v || k[1].toLowerCase() === v.toLowerCase(); })[0];
   if (k && k[2]) return k[2] === 'cervinia' ? null : STAY_PLACES[k[2]];
-  return _hwPlace(v, k ? k[1] : v, null, null);
+  return k ? _hwPlace(k[0], k[1], k[3], k[1] + ', ' + k[4]) : _hwPlace(v, v, null, null);
 }
 function _stayPlace() {
   var st = _tripSolo() ? null : _stayCur();
