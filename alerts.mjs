@@ -64,6 +64,8 @@ const WIND_WINDOW = [6 * 60, 18 * 60];        // 06:00 - 18:00 Rome
 // Not derived from the lifts: an avalanche bulletin is read the evening
 // before, by somebody deciding whether to go off-piste tomorrow.
 const AVALANCHE_WINDOW = [7 * 60, 20 * 60];   // 07:00 - 20:00 Rome
+// the road: from six in the morning to ten at night, Rome time
+const ROAD_WINDOW = [6 * 60, 22 * 60];
 
 function inWindow([from, to], now = romeMinutes()) {
   return now >= from && now <= to;
@@ -427,6 +429,39 @@ function detectAutoAlerts(prev, next, nowMin = romeMinutes()) {
     });
   }
 
+  // --- the road to Cervinia (2.12) ---------------------------------------
+  // The SR46, Châtillon - Breuil-Cervinia, from TomTom's incidents (roads.mjs,
+  // in lifts_detail.roads). Closed and reopened, as transitions like the
+  // rest; in waking hours only, since a closure at three in the morning is
+  // known again at seven when somebody is about to set out.
+  const road = r => (r && r.lifts_detail && r.lifts_detail.roads && r.lifts_detail.roads.sr46) || null;
+  const rPrev = road(prev), rNext = road(next);
+  if (rPrev && rNext && inWindow(ROAD_WINDOW, nowMin)) {
+    if (rPrev.state !== 'closed' && rNext.state === 'closed') {
+      const it = (rNext.items || []).find(i => i.cat === 8) || {};
+      const where = [it.from, it.to].filter(Boolean).join(' – ');
+      out.push({
+        key: 'road-closed',
+        severity: 'danger',
+        hours: 12,
+        cooldown: 60,
+        text: 'הכביש לצ\'רוויניה (SR46) נסגר' + (where ? ' בקטע ' + where : '') + '.' +
+              (it.he ? ' ' + it.he + '.' : '') + ' לפני שיוצאים לדרך, כדאי לבדוק באתר.',
+        text_en: 'The road to Cervinia (SR46) is closed' + (where ? ' between ' + where : '') + '.' +
+              (it.en ? ' ' + it.en + '.' : '') + ' Check the site before setting out.'
+      });
+    } else if (rPrev.state === 'closed' && rNext.state !== 'closed') {
+      out.push({
+        key: 'road-open',
+        severity: 'info',
+        hours: 6,
+        cooldown: 60,
+        text: 'הכביש לצ\'רוויניה (SR46) נפתח שוב.',
+        text_en: 'The road to Cervinia (SR46) is open again.'
+      });
+    }
+  }
+
   return out;
 }
 
@@ -448,6 +483,8 @@ function detectAutoAlerts(prev, next, nowMin = romeMinutes()) {
 //  the SQL half, which is the honest weakness of keeping it in two places.
 // ------------------------------------------------------------
 const TOPIC_OF = {
+  'road-closed':        'weather',
+  'road-open':          'weather',
   'zermatt-closed':     'zermatt',
   'zermatt-open':       'zermatt',
   'zermatt-shut-today': 'zermatt',

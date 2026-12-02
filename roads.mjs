@@ -29,6 +29,10 @@ const BOXES = {
   a5:   { bbox: '7.300,45.050,7.950,45.800', road: /\bA\s?5\b|\bE25\b/i, places: null }
 };
 
+// conditions on the road rather than traffic: fog, dangerous conditions, rain,
+// ice, wind, flooding
+const COND = { 2: 1, 3: 1, 4: 1, 5: 1, 10: 1, 11: 1 };
+
 const FIELDS = '{incidents{type,properties{id,iconCategory,magnitudeOfDelay,events{description,code,iconCategory},' +
                'startTime,endTime,from,to,length,delay,roadNumbers}}}';
 
@@ -51,6 +55,10 @@ async function incidents(key, bbox, lang) {
 
 // Is this incident on the road the box is for?
 function onRoad(p, box) {
+  // snow, ice, fog, wind, flooding in the valley: kept on any road there -
+  // the town's own streets and the bends below it are where they matter
+  // most (Yossi, 2.12), and those have no road number
+  if (box.places && COND[p.iconCategory]) return true;
   const nums = (p.roadNumbers || []).join(' ');
   if (nums && box.road.test(nums)) return true;
   // no road number: the valley road is named by the places it joins
@@ -77,25 +85,93 @@ function summarise(he, en, box) {
   // closures first, then by how big the delay is
   items.sort((a, b) => (b.cat === 8) - (a.cat === 8) || (b.mag || 0) - (a.mag || 0) || b.delay - a.delay);
   const state = items.some(i => i.cat === 8) ? 'closed' : items.length ? 'issue' : 'open';
-  return { state, items: items.slice(0, 6) };
+  return { state, cond: items.some(i => COND[i.cat]), items: items.slice(0, 6) };
 }
 
-export async function readRoads(key) {
-  if (!key) return null;
-  const out = { at: new Date().toISOString(), src: 'TomTom' };
-  for (const [name, box] of Object.entries(BOXES)) {
+// ── drive times (2.12) ──
+// Each airport to the village and back: now, with the traffic there is, and
+// for the next twelve hours in two-hour steps by TomTom's typical traffic for
+// that day and hour - which hour is heavier and which lighter.
+const VILLAGE = [45.9356, 7.6303];
+const AIRPORTS = {
+  MXP: [45.6301, 8.7255], LIN: [45.4520, 9.2767], BGY: [45.6739, 9.7042], TRN: [45.2008, 7.6496]
+};
+async function route(key, a, b, departAt) {
+  const url = 'https://api.tomtom.com/routing/1/calculateRoute/' + a.join(',') + ':' + b.join(',') + '/json'
+    + '?key=' + encodeURIComponent(key) + '&traffic=true&travelMode=car&routeType=fastest'
+    + '&departAt=' + encodeURIComponent(departAt || 'now');
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const s = ((await r.json()).routes || [])[0]?.summary || {};
+    return { min: Math.round((s.travelTimeInSeconds || 0) / 60), late: Math.round((s.trafficDelayInSeconds || 0) / 60),
+             km: Math.round((s.lengthInMeters || 0) / 1000) };
+  } finally { clearTimeout(t); }
+}
+async function driveNow(key) {
+  const out = {};
+  for (const [ap, ll] of Object.entries(AIRPORTS)) {
     try {
-      const [he, en] = await Promise.all([incidents(key, box.bbox, 'he-IL'), incidents(key, box.bbox, 'en-GB')]);
-      out[name] = summarise(he, en, box);
-      console.log('Roads ' + name + ': ' + out[name].state + ' (' + out[name].items.length + ' on the road, '
-        + he.length + ' in the box; roads seen: '
-        + [...new Set(he.flatMap(p => p.roadNumbers || []))].slice(0, 12).join(' ') + ')');
-    } catch (e) {
-      console.warn('Roads ' + name + ' unavailable:', e.message);
-      out[name] = null;
-    }
+      const [to, back] = await Promise.all([route(key, ll, VILLAGE), route(key, VILLAGE, ll)]);
+      out[ap] = { to, back };
+    } catch (e) { console.warn('Drive ' + ap + ' unavailable:', e.message); }
+  }
+  return out;
+}
+async function driveAhead(key) {
+  // the next twelve hours, two-hour steps, on the hour
+  const slots = [];
+  const t0 = new Date(); t0.setUTCMinutes(0, 0, 0);
+  for (let h = 2; h <= 12; h += 2) slots.push(new Date(t0.getTime() + h * 3600000).toISOString().replace(/\.\d+Z$/, 'Z'));
+  const out = { slots };
+  for (const [ap, ll] of Object.entries(AIRPORTS)) {
+    try {
+      const to = [], back = [];
+      for (const at of slots) {
+        const [a, b] = await Promise.all([route(key, ll, VILLAGE, at), route(key, VILLAGE, ll, at)]);
+        to.push(a.min); back.push(b.min);
+      }
+      out[ap] = { to, back };
+    } catch (e) { console.warn('Drive ahead ' + ap + ' unavailable:', e.message); }
   }
   return out;
 }
 
-export { onRoad, summarise, BOXES };
+// What a reading reuses from the one before, to stay well inside the free
+// 2,500 calls a day (a reading runs every five minutes through the day):
+// the incidents every 10 minutes (4 calls), the drive times now every 20
+// (8), the twelve hours ahead every 2 hours (48) - about 1,700 a day.
+const EVERY = { inc: 9, now: 19, ahead: 119 };
+const fresh = (at, min) => at && (Date.now() - Date.parse(at)) / 60000 < min;
+
+export async function readRoads(key, prev) {
+  if (!key) return null;
+  const p = prev || {};
+  const out = { at: new Date().toISOString(), src: 'TomTom' };
+  if (fresh(p.at, EVERY.inc) && (p.sr46 || p.a5)) {
+    out.at = p.at; out.sr46 = p.sr46; out.a5 = p.a5;
+    console.log('Roads: incidents from ' + p.at + ' kept');
+  } else {
+    for (const [name, box] of Object.entries(BOXES)) {
+      try {
+        const [he, en] = await Promise.all([incidents(key, box.bbox, 'he-IL'), incidents(key, box.bbox, 'en-GB')]);
+        out[name] = summarise(he, en, box);
+        console.log('Roads ' + name + ': ' + out[name].state + ' (' + out[name].items.length + ' on the road, '
+          + he.length + ' in the box; roads seen: '
+          + [...new Set(he.flatMap(p => p.roadNumbers || []))].slice(0, 12).join(' ') + ')');
+      } catch (e) {
+        console.warn('Roads ' + name + ' unavailable:', e.message);
+        out[name] = null;
+      }
+    }
+  }
+  if (fresh(p.driveAt, EVERY.now) && p.drive) { out.drive = p.drive; out.driveAt = p.driveAt; }
+  else { out.drive = await driveNow(key); out.driveAt = new Date().toISOString(); console.log('Drive now: ' + JSON.stringify(out.drive)); }
+  if (fresh(p.aheadAt, EVERY.ahead) && p.ahead) { out.ahead = p.ahead; out.aheadAt = p.aheadAt; }
+  else { out.ahead = await driveAhead(key); out.aheadAt = new Date().toISOString(); console.log('Drive ahead: ' + JSON.stringify(out.ahead)); }
+  return out;
+}
+
+export { onRoad, summarise, BOXES, AIRPORTS };

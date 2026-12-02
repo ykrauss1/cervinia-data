@@ -190,6 +190,23 @@ expect('a first reading of 4 with no baseline level still warns',
   keys(read({ avalanche_level: null }), read({ avalanche_level: 4 }), at(18)),
   ['avalanche-high']);
 
+// ── the road to Cervinia (2.12) ─────────────────────────────────────────
+{
+  const rd = st => ({ lifts_detail: { roads: { sr46: { state: st, items: st === 'closed'
+    ? [{ cat: 8, from: 'Valtournenche', to: 'Breuil-Cervinia', he: 'כביש סגור', en: 'Road closed' }] : [] } } } });
+  expect('the SR46 closes in the morning',
+    keys(read(rd('open')), read(rd('closed')), at(7)), ['road-closed']);
+  expect('and opens again',
+    keys(read(rd('closed')), read(rd('issue')), at(13)), ['road-open']);
+  expect('not at three in the morning',
+    keys(read(rd('open')), read(rd('closed')), at(3)), []);
+  expect('no road in the baseline: nothing',
+    keys(read(), read(rd('closed')), at(13)), []);
+  const a = detectAutoAlerts(read(rd('open')), read(rd('closed')), at(13)).find(x => x.key === 'road-closed');
+  expect('the closure names the stretch',
+    /Valtournenche – Breuil-Cervinia/.test(a && a.text), true);
+}
+
 // ── fresh snow ───────────────────────────────────────────────────────────
 {
   const next = read({ snow_depth: 130, snow_points: [
@@ -474,6 +491,8 @@ expect('a missing value upper-cases to empty', upper(null), '');
     detectAutoAlerts(read({ wind_gust: 40 }), read({ wind_gust: 105 }), at(11)),
     detectAutoAlerts(read({ avalanche_level: 2 }), read({ avalanche_level: 4 }), at(18)),
     detectAutoAlerts(read({ snow_depth: 100 }), read({ snow_depth: 130 }), at(7)),
+    detectAutoAlerts(read({ lifts_detail: { roads: { sr46: { state: 'open', items: [] } } } }), read({ lifts_detail: { roads: { sr46: { state: 'closed', items: [{ cat: 8, from: 'Antey', to: 'Valtournenche', he: 'כביש סגור', en: 'Road closed' }] } } } }), at(13)),
+    detectAutoAlerts(read({ lifts_detail: { roads: { sr46: { state: 'closed', items: [{ cat: 8, from: 'Antey', to: 'Valtournenche', he: 'כביש סגור', en: 'Road closed' }] } } } }), read({ lifts_detail: { roads: { sr46: { state: 'open', items: [] } } } }), at(13)),
     detectAutoAlerts(read({ zermatt_link: 'OPEN', lifts_open_local: 9, lifts_total_local: 9,
                             avalanche_level: 1, wind_gust: 20 }),
                      read({ zermatt_link: 'OPEN', lifts_open_local: 9, lifts_total_local: 9,
@@ -672,7 +691,9 @@ try {
     [read({ wind_gust: 50 }), read({ wind_gust: 110 }), at(12)],
     [read({ avalanche_level: 2 }), read({ avalanche_level: 4 }), at(12)],
     [read({ snow_depth: 100 }), read({ snow_depth: 150, snow_points: [{ station: 'mid', name: 'Plan Maison', altitude: 2555, depth: 150 }] }), at(12)],
-    [read({ snow_depth: 100 }), read({ snow_depth: 125 }), at(12)]
+    [read({ snow_depth: 100 }), read({ snow_depth: 125 }), at(12)],
+    [read({ lifts_detail: { roads: { sr46: { state: 'open', items: [] } } } }), read({ lifts_detail: { roads: { sr46: { state: 'closed', items: [{ cat: 8, from: 'Antey', to: 'Valtournenche', he: 'כביש סגור', en: 'Road closed' }] } } } }), at(13)],
+    [read({ lifts_detail: { roads: { sr46: { state: 'closed', items: [{ cat: 8, from: 'Antey', to: 'Valtournenche', he: 'כביש סגור', en: 'Road closed' }] } } } }), read({ lifts_detail: { roads: { sr46: { state: 'open', items: [] } } } }), at(13)]
   ];
   for (const [p, n, m] of cases) for (const a of detectAutoAlerts(p, n, m)) seen[a.key] = a;
   for (const k of Object.keys(TOPIC_OF)) {

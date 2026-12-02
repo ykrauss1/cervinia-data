@@ -260,7 +260,8 @@ const data = await scrape();
 if (process.env.TOMTOM_KEY && data.lifts_detail) {
   try {
     const { readRoads } = await import('./roads.mjs');
-    data.lifts_detail.roads = await readRoads(process.env.TOMTOM_KEY);
+    const prevRoads = previous && previous.lifts_detail && previous.lifts_detail.roads;
+    data.lifts_detail.roads = await readRoads(process.env.TOMTOM_KEY, prevRoads);
   } catch (e) { console.warn('Roads not read:', e.message); }
 }
 console.log('SCRAPED DATA:', JSON.stringify(data, null, 2));
