@@ -1766,7 +1766,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.72';
+  var v='v19.73';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -6388,10 +6388,18 @@ async function openZermattForecast() {
   // ── the verdict: the operator's own status wins over any forecast ──
   var band = _gustBand(gust);
   var vis  = _visFlag(code);
-  var zVal = _zermattState(d);
+  var zVal = _zermattState(d), zNow = _zermattNow(d);
   var icon, verdict, reason, bg, border;
 
-  if (zVal === 'OPEN') {
+  if (zNow === 'AFTER' || zNow === 'BEFORE') {
+    // open for the day by the official status, but not running now
+    icon = zNow === 'AFTER' ? '🌙' : '⏳';
+    verdict = zNow === 'AFTER' ? L('הלינק סגור לערב', 'The link is closed for the night') : L('ממתין לעדכון של הבוקר', 'Awaiting the morning update');
+    reason = zNow === 'AFTER'
+      ? L('היום הוא פעל לפי הסטטוס הרשמי; המעליות סגורות עכשיו עד מחר.', 'It ran today by the official status; the lifts are shut now until tomorrow.')
+      : L('הסטטוס הרשמי של היום עוד לא עודכן. מה שמופיע שם עכשיו נשאר מאתמול.', 'Today\'s official status is not out yet; what it shows now is left from yesterday.');
+    bg = '#f5f7fa'; border = '#b0bac5';
+  } else if (zVal === 'OPEN') {
     var skiable = _zermattSkiable(d);
     icon = '✅'; verdict = skiable ? L('הלינק פתוח', 'The link is open') : L('המעבר פתוח — ברכבל בלבד', 'The crossing is open — by cable car only');
     reason = (skiable ? L('לפי הסטטוס הרשמי', 'According to the official status')
@@ -10778,7 +10786,32 @@ function _skiLive() {
   return d;
 }
 function _skiCode(st) { return st === 'O' ? 'open' : st === 'P' ? 'later' : st === 'F' ? 'closed' : 'unknown'; }
+// The resort's feed says what runs TODAY: at eleven at night it still
+// reads the Zermatt link and most lifts "open" (Yossi's son, 1.12). So a lift
+// read as open is open only within its hours - the day's own, read off the
+// resort's page (lifts_detail.hours), else the lifts' day, 07:45 to 17:15 in
+// Cervinia. Before them it opens later; after them it is closed. The demo
+// plays a day on the mountain at any hour, and is left alone.
+var SKI_DAY = ['07:45', '17:15'];
+function _skiHm(t) { var m = /^(\d{1,2}):(\d\d)/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }
+function _skiRomeMin() {
+  if (typeof SKI !== 'undefined' && SKI.clock != null) return SKI.clock;   // a fixed hour, for the checks
+  try { var p = new Date().toLocaleString('en-GB', { timeZone: RESORT.tz || 'Europe/Rome', hour: '2-digit', minute: '2-digit', hour12: false }).split(':'); return (+p[0] % 24) * 60 + +p[1]; }
+  catch (e) { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+}
+// 'open' within the hours, 'later' before them, 'closed' after
+function _skiHoursState(feed) {
+  if (typeof SIM !== 'undefined' && SIM.on) return 'open';
+  var d = _skiLive(), h = d && d.hours && feed ? d.hours[feed] : '';
+  var a = _skiHm(h ? h.split('-')[0] : SKI_DAY[0]), b = _skiHm(h ? h.split('-')[1] : SKI_DAY[1]), now = _skiRomeMin();
+  if (a == null || b == null) return 'open';
+  return now < a ? 'later' : now >= b ? 'closed' : 'open';
+}
 function skiLiftState(w) {
+  var st = _skiLiftState0(w);
+  return st === 'open' ? _skiHoursState(w.feed || '') : st;
+}
+function _skiLiftState0(w) {
   if (!w || w.k !== 'l') return 'unknown';
   var d = _skiLive();
   if (!d) return 'unknown';
@@ -27418,6 +27451,18 @@ async function fetchWttrForecast() {
 function _zermattState(d) {
   return String((d || {}).zermatt_link || '').toUpperCase();
 }
+// The link as it stands now: the feed's OPEN holds for the day; before the
+// Plateau Rosa cable car runs it is 'BEFORE', after it stops 'AFTER'
+function _zermattNow(d) {
+  var z = _zermattState(d);
+  if (z !== 'OPEN') return z;
+  var hs = _skiHoursState('Plateau Rosa');
+  return hs === 'later' ? 'BEFORE' : hs === 'closed' ? 'AFTER' : z;
+}
+function _zermattHours() {
+  var d = _skiLive(), h = d && d.hours && d.hours['Plateau Rosa'];
+  return h ? h.replace('-', '–') : '';
+}
 // Open with no piste open is not a contradiction: the Matterhorn Alpine
 // Crossing is a cable-car link that runs the year round, so you can cross to
 // Zermatt on a day when there is nothing to ski. Saying only "open" invites
@@ -27740,14 +27785,21 @@ function renderLiveBar(d) {
     const label = document.getElementById('zermatt-label');
     const status = document.getElementById('zermatt-status');
     let zColor, zText, zBorder;
-    if (zVal2 === 'OPEN') {
+    const zNowS = _zermattNow(d);
+    if (zNowS === 'AFTER') {
+      zColor = '#8a96a3'; zText = L('סגור לערב', 'Closed for the night'); zBorder = 'rgba(138,150,163,0.3)';
+    } else if (zNowS === 'BEFORE') {
+      // before the day: what the feed says is yesterday's - wait for today's
+      // word, never promise an hour (Yossi, 2.12)
+      zColor = '#e67e22'; zText = L('ממתין לעדכון', 'Awaiting update'); zBorder = 'rgba(230,126,34,0.3)';
+    } else if (zVal2 === 'OPEN') {
       zColor = '#2ecc71'; zText = L('פתוח', 'Open'); zBorder = 'rgba(46,204,113,0.3)';
     } else if (zVal2 === 'WAITING') {
       zColor = '#e67e22'; zText = L('ממתין', 'Waiting'); zBorder = 'rgba(230,126,34,0.3)';
     } else {
       zColor = '#e74c3c'; zText = L('סגור', 'Closed'); zBorder = 'rgba(231,76,60,0.3)';
     }
-    if (zVal2 === 'OPEN' && !_zermattSkiable(d)) zText = L('רכבל בלבד', 'Cable car only');
+    if (zNowS === 'OPEN' && !_zermattSkiable(d)) zText = L('רכבל בלבד', 'Cable car only');
     if (dot) { dot.setAttribute('fill', zColor); }
     if (status) { status.textContent = zText; status.style.color = zColor; }
     zBarEl.style.borderColor = zBorder;
@@ -27756,8 +27808,9 @@ function renderLiveBar(d) {
   // Zermatt dot in nav
   const zDot = document.getElementById('nav-zermatt-dot');
   if (zDot) {
-    zDot.style.background = zVal2 === 'OPEN' ? '#2ecc71' : zVal2 === 'WAITING' ? '#e67e22' : '#e74c3c';
-    zDot.style.boxShadow = '0 0 5px ' + (zVal2 === 'OPEN' ? '#2ecc71' : zVal2 === 'WAITING' ? '#e67e22' : '#e74c3c');
+    const zn = _zermattNow(d), zc = zn === 'OPEN' ? '#2ecc71' : zn === 'WAITING' || zn === 'BEFORE' ? '#e67e22' : zn === 'AFTER' ? '#8a96a3' : '#e74c3c';
+    zDot.style.background = zc;
+    zDot.style.boxShadow = '0 0 5px ' + zc;
   }
 }
 
