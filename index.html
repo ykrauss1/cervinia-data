@@ -6346,12 +6346,11 @@ async function openZermattForecast() {
 
   if (zNow === 'AFTER' || zNow === 'BEFORE') {
     // open for the day by the official status, but not running now
-    var zh = _zermattHours();
-    icon = zNow === 'AFTER' ? '🌙' : '🌅';
-    verdict = zNow === 'AFTER' ? L('הלינק סגור לערב', 'The link is closed for the night') : L('הלינק ייפתח הבוקר', 'The link opens this morning');
+    icon = zNow === 'AFTER' ? '🌙' : '⏳';
+    verdict = zNow === 'AFTER' ? L('הלינק סגור לערב', 'The link is closed for the night') : L('ממתין לעדכון של הבוקר', 'Awaiting the morning update');
     reason = zNow === 'AFTER'
       ? L('היום הוא פעל לפי הסטטוס הרשמי; המעליות סגורות עכשיו עד מחר.', 'It ran today by the official status; the lifts are shut now until tomorrow.')
-      : L('לפי הסטטוס הרשמי הוא פתוח היום' + (zh ? ', הרכבל ל-Plateau Rosa פועל <bdi>' + zh + '</bdi>' : '') + '.', 'Open today by the official status' + (zh ? ', the Plateau Rosa cable car runs <bdi>' + zh + '</bdi>' : '') + '.');
+      : L('הסטטוס הרשמי של היום עוד לא עודכן. מה שמופיע שם עכשיו נשאר מאתמול.', 'Today\'s official status is not out yet; what it shows now is left from yesterday.');
     bg = '#f5f7fa'; border = '#b0bac5';
   } else if (zVal === 'OPEN') {
     var skiable = _zermattSkiable(d);
@@ -27743,7 +27742,9 @@ function renderLiveBar(d) {
     if (zNowS === 'AFTER') {
       zColor = '#8a96a3'; zText = L('סגור לערב', 'Closed for the night'); zBorder = 'rgba(138,150,163,0.3)';
     } else if (zNowS === 'BEFORE') {
-      zColor = '#e67e22'; zText = _zermattHours() ? L('נפתח ב-' + _zermattHours().split('–')[0], 'Opens at ' + _zermattHours().split('–')[0]) : L('ייפתח הבוקר', 'Opens this morning'); zBorder = 'rgba(230,126,34,0.3)';
+      // before the day: what the feed says is yesterday's - wait for today's
+      // word, never promise an hour (Yossi, 2.12)
+      zColor = '#e67e22'; zText = L('ממתין לעדכון', 'Awaiting update'); zBorder = 'rgba(230,126,34,0.3)';
     } else if (zVal2 === 'OPEN') {
       zColor = '#2ecc71'; zText = L('פתוח', 'Open'); zBorder = 'rgba(46,204,113,0.3)';
     } else if (zVal2 === 'WAITING') {
