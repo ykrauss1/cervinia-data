@@ -23,8 +23,8 @@ jobs:
     # A hung Puppeteer used to sit there until GitHub killed the job six hours
     # later. Ten minutes is four times what a good run needs.
     # Ten minutes for a run; while the lifts run it watches on for up to
-    # forty more (below).
-    timeout-minutes: 55
+    # eighty more (below).
+    timeout-minutes: 100
 
     steps:
       - name: Checkout repo
@@ -123,6 +123,10 @@ jobs:
       #  Cervinia this run goes on reading every five minutes; the next run
       #  picks up where this one stops. The repository is public, so the
       #  minutes cost nothing.
+      #  (2.12) Six readings made the run 36 minutes, and the next run came
+      #  only 80 minutes after the last began: a 44-minute hole every time.
+      #  Now it reads for up to 80 minutes; a run started meanwhile waits in
+      #  the queue (concurrency) and takes over when this one ends.
       # ------------------------------------------------------------------
       - name: Day watch - a reading every 5 minutes while the lifts run
         # a red health check at the end of the scraper must not stop the watch
@@ -131,11 +135,11 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          for i in 1 2 3 4 5 6; do
+          for i in $(seq 1 15); do
             hm=$(TZ=Europe/Rome date +%H%M)
             if (( 10#$hm < 745 || 10#$hm >= 1715 )); then echo "Outside the lifts' day ($hm)."; exit 0; fi
             z=$(cat zermatt.txt 2>/dev/null || true)
-            echo "Zermatt reads '${z:-?}' at $hm - reading again in 5 minutes ($i/6)."
+            echo "Zermatt reads '${z:-?}' at $hm - reading again in 5 minutes ($i/15)."
             sleep 300
             node scrape.js || echo "::warning::a reading failed - carrying on"
           done
