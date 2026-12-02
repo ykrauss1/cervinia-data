@@ -1766,7 +1766,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.85';
+  var v='v19.86';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -5625,7 +5625,7 @@ In January Shabbat begins in the village after four in the afternoon, and it is 
             </label>
             <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
               <input type="checkbox" id="map-geo-ridedown" onchange="geoRideDown(this.checked)">
-              <span data-en="Ride down in cabins too&lt;span class=&quot;lv-more&quot;&gt; (gondola, cable car, train)&lt;/span&gt;">לרדת גם בקבינות<span class="lv-more"> (גונדולה, רכבל, רכבת)</span></span>
+              <span data-en="Prefer riding cabins down&lt;span class=&quot;lv-more&quot;&gt; (gondola, cable car, train)&lt;/span&gt;">להעדיף ירידה בקבינות<span class="lv-more"> (גונדולה, רכבל, רכבת)</span></span>
             </label>
             <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;" title="המיקום מתעדכן פעם בדקה והמסך יכול לכבות. ההדרכה הקולית שותקת כשהמסך כבוי." data-en-title="Your position updates once a minute and the screen may go dark. Voice guidance is silent while the screen is off.">
               <input type="checkbox" id="map-geo-eco" onchange="geoEco(this.checked)">
@@ -9070,7 +9070,9 @@ function _geoDestPaint0() {
   }
   if (lv && lv.value !== String(GEO.level)) lv.value = String(GEO.level);
   if (GEO.rideDown === undefined) {
-    try { GEO.rideDown = localStorage.getItem('geoRideDown') === '1'; } catch (e) { GEO.rideDown = false; }
+    // geoRideDown2 (2.12): the box now means "prefer riding down"; a tick
+    // left from when it meant "allow" does not carry over
+    try { GEO.rideDown = localStorage.getItem('geoRideDown2') === '1'; } catch (e) { GEO.rideDown = false; }
   }
   var rd = document.getElementById('map-geo-ridedown');
   if (rd) rd.checked = !!GEO.rideDown;
@@ -9238,10 +9240,8 @@ function _geoDestPaint0() {
     var why2 = _skiNoRouteWhy(here, d.ll);
     if (why2) { info.innerHTML = '🎯 ' + name + ' · ' + crow + '<br>⚠️ ' + why2 + _skiBusHint(d.ll) + lineNote; return; }
     info.innerHTML = '🎯 ' + name + ' · ' + crow + '<br>⚠️ '
-      + (GEO.level < 3 ? L('לא מצאתי מסלול בגלישה ברמה הזאת. אפשר לבחור רמה גבוהה יותר'
-                             + (GEO.rideDown ? '.' : ', או לסמן "לרדת גם בקבינות".'),
-                           'No route on skis at this level. Choose a higher level'
-                             + (GEO.rideDown ? '.' : ', or tick "Ride down in cabins too".'))
+      + (GEO.level < 3 ? L('לא מצאתי מסלול בגלישה ברמה הזאת. אפשר לבחור רמה גבוהה יותר.',
+                           'No route on skis at this level. Choose a higher level.')
                        : L('לא מצאתי מסלול לשם.', 'No route found.')) + lineNote;
     return;
   }
@@ -9279,7 +9279,11 @@ function _geoDestPaint0() {
   if (vlBox) vlBox.innerHTML = _voiceLangToggle();
   var vl = VOICE.on ? _voiceLangNote() : '';
   var vnote = vl ? '<div style="margin:3px 0;color:#1a5fb4;">' + vl + '</div>' : '';
-  info.innerHTML = '🎯 ' + name + ' · ' + time + _skiAltsHtml() + warn + vnote
+  var rideNote = !GEO.rideDown && SKI.route.edges.some(function (ei) { return SKI.graph.edges[ei][4] === 'r'; })
+    ? '<div style="margin:4px 0;padding:5px 8px;border-radius:7px;background:#eef5fd;color:#16314f;">🚡 '
+      + L('בגלישה ברמה הזאת אין לשם דרך, ולכן חלק מהדרך היא ירידה בקבינה.', 'There is no way there on skis at this level, so part of the way is riding a cabin down.') + '</div>'
+    : '';
+  info.innerHTML = '🎯 ' + name + ' · ' + time + _skiAltsHtml() + warn + rideNote + vnote
     + '<ol style="margin:4px 0 2px;padding-inline-start:20px;">'
     + steps.map(function (st) { return '<li style="margin:2px 0;">' + _skiStepHtml(st) + '</li>'; }).join('')
     + '</ol><span style="color:#6b7c8f;font-size:0.72rem;">'
@@ -11103,11 +11107,20 @@ function _skiCost(g, e, prevLine, level) {
     var boarding = prevLine !== (w.ln !== undefined ? w.ln : e[2]);
     if (boarding) t += (sp.wait[w.lt] || 60);
     if (k === 'r') {
-      // Riding a cabin down (a gondola, a cable car - never a chairlift)
-      // is the skier's choice, not the router's: by default the way down
-      // is on skis, and a cabin is ridden down only when the box is ticked.
-      if (!GEO.rideDown && !SKI.liftsOnly) return -1;
-      if (boarding && !SKI.liftsOnly) t += 240;       // even then, skiing down is preferred
+      // Riding a cabin down (a gondola, a cable car - never a chairlift).
+      // Unticked: only where skiing does not get there at all - two hours
+      // on each boarding, so any way on skis wins and the cabin is the way
+      // only when there is no other (Yossi, 2.12: "no route, tick the box",
+      // and once ticked the cabin won even where skiing was possible).
+      // Ticked ("prefer riding down"): four minutes, so it is taken when it
+      // saves the skier the run.
+      // The two hours go on every stretch ridden down, not on boarding only:
+      // a line ridden up and then down (the Matterhorn Express) never
+      // "boards" again, and the cabin slipped in free.
+      if (!SKI.liftsOnly) {
+        if (!GEO.rideDown) t += SKI_RIDE_ONLY_IF_NEEDED;
+        else if (boarding) t += 240;
+      }
     }
     return t;
   }
@@ -11123,6 +11136,7 @@ function _skiCost(g, e, prevLine, level) {
   return -1;
 }
 // the time a route really takes, whatever profile chose it
+var SKI_RIDE_ONLY_IF_NEEDED = 7200;
 function _skiRealSecs(g, rt) {
   var keepP = SKI.prof, keepL = SKI.ignoreLive;
   SKI.prof = 'fast'; SKI.ignoreLive = true;
@@ -11366,13 +11380,8 @@ function _skiOffDrop(r, fromLL, toLL) {
 function _skiNoRouteWhy(fromLL, toLL) {
   var keep = GEO.rideDown, out = '';
   try {
-    if (!keep) {
-      GEO.rideDown = true;
-      var rc = skiRoute(fromLL, toLL, GEO.level);
-      GEO.rideDown = keep;
-      if (rc && !rc.offPath) return L('בגלישה ברמה הזאת אין לשם דרך, אבל אפשר לרדת חלק מהדרך בקבינה: סמן "לרדת גם בקבינות".',
-                                      'No way there on skis at this level, but you can ride part of the way down in a cabin: tick "Ride down in cabins too".');
-    }
+    // a cabin down needs no ticking any more: the router takes one by
+    // itself when skiing does not get there (2.12)
     if (GEO.level < 2) {
       var r2 = skiRoute(fromLL, toLL, 2);
       if (r2 && !r2.offPath) return L('אין לשם דרך במסלולים כחולים מכאן. יש דרך שעוברת במסלולים אדומים: בחר רמה "עד אדומים".',
@@ -11625,7 +11634,7 @@ function skiClear() {
 
 function geoRideDown(on) {
   GEO.rideDown = !!on;
-  try { localStorage.setItem('geoRideDown', on ? '1' : ''); } catch (e) {}
+  try { localStorage.setItem('geoRideDown2', on ? '1' : ''); } catch (e) {}
   SKI.key = '';
   _geoDestPaint();
 }
