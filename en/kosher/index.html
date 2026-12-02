@@ -1767,7 +1767,7 @@ html[data-panel] #kosherModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.88';
+  var v='v19.90';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -7407,12 +7407,88 @@ function openPanelFromHash() {
 }
 window.addEventListener('hashchange', openPanelFromHash);
 
+// ── the roads to Cervinia (2.12) ──
+// From the live reading: TomTom's incidents on the SR46 (Châtillon -
+// Breuil-Cervinia) and on the A5 (Turin - Aosta), checked with each reading.
+// A reading older than two hours is not shown as the state of the road.
+var ROAD_CAT = { 1: '💥', 2: '🌫️', 3: '⚠️', 4: '🌧️', 5: '🧊', 6: '🚗', 7: '🚧', 8: '⛔', 9: '🚧', 10: '💨', 11: '🌊', 14: '🚙' };
+// Drive times between the airports and the village: now, with the traffic
+// there is, and the next twelve hours by the usual traffic for that hour.
+var DRIVE_AP = [['MXP', 'מלפנסה', 'Malpensa'], ['LIN', 'לינאטה', 'Linate'], ['BGY', 'ברגמו', 'Bergamo'], ['TRN', 'טורינו', 'Turin']];
+function _hm(min) { return Math.floor(min / 60) + ':' + ('0' + (min % 60)).slice(-2); }
+function _romeHour(iso) {
+  try { return new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+}
+function _driveHtml(r) {
+  var d = r.drive, ah = r.ahead;
+  if (!d || !Object.keys(d).length) return '';
+  var age = r.driveAt ? Math.max(1, Math.round((Date.now() - Date.parse(r.driveAt)) / 60000)) : null;
+  if (age != null && age > 120) return '';
+  function best(arr, slots) {
+    if (!arr || !arr.length || !slots) return '';
+    var lo = 0, hi = 0;
+    arr.forEach(function (v, i) { if (v && v < arr[lo]) lo = i; if (v > arr[hi]) hi = i; });
+    if (arr[hi] - arr[lo] < 5) return L('בשעות הקרובות בערך אותו זמן', 'about the same over the coming hours');
+    return L('הכי מהיר ביציאה ב-', 'fastest leaving at ') + '<bdi>' + _romeHour(slots[lo]) + '</bdi> (<bdi>' + _hm(arr[lo]) + '</bdi>)'
+      + L(', הכי איטי ב-', ', slowest at ') + '<bdi>' + _romeHour(slots[hi]) + '</bdi> (<bdi>' + _hm(arr[hi]) + '</bdi>)';
+  }
+  var rows = DRIVE_AP.filter(function (a) { return d[a[0]]; }).map(function (a) {
+    var x = d[a[0]], f = ah && ah[a[0]];
+    function one(v, dirHe, dirEn, fa) {
+      if (!v || !v.min) return '';
+      return '<div style="margin-top:2px;">' + L(dirHe, dirEn) + ': <b><bdi>' + _hm(v.min) + '</bdi></b>'
+        + (v.late >= 5 ? ' <span style="color:#a3271b;">(' + L('כולל ', 'incl. ') + v.late + L(' דק\' עיכוב', ' min delay') + ')</span>' : '')
+        + (fa ? '<div style="color:#666;font-size:0.74rem;">' + best(fa, ah.slots) + '</div>' : '') + '</div>';
+    }
+    return '<div style="padding:6px 0;border-top:1px solid #e6edf3;">✈️ <b>' + L(a[1], a[2]) + '</b>'
+      + one(x.to, 'לצ\'רוויניה עכשיו', 'To Cervinia now', f && f.to)
+      + one(x.back, 'משם לשדה עכשיו', 'Back to the airport now', f && f.back) + '</div>';
+  }).join('');
+  return '<div style="padding:8px 11px;border-radius:9px;background:#f5f9ff;border:1px solid #d8e6fb;font-size:0.8rem;line-height:1.55;margin-bottom:6px;">'
+    + '<b>⏱️ ' + L('זמן נסיעה ברכב', 'Drive time by car') + '</b>' + rows
+    + '<div style="color:#8a95a3;font-size:0.7rem;margin-top:4px;">' + L('עכשיו: לפי התנועה עכשיו, לפני ', 'Now: with the traffic now, ') + '<bdi>' + age + '</bdi>'
+    + L(' דק\'. השעות הקרובות: לפי התנועה הרגילה בשעה הזאת, בשעון איטליה.', ' min ago. The coming hours: by the usual traffic at that hour, Italian time.') + '</div></div>';
+}
+function _roadsRender() {
+  var box = document.getElementById('road-live');
+  var d = window._liveRow && window._liveRow.lifts_detail;
+  var r = d && d.roads;
+  if (!box) return;
+  var age = r && r.at ? (Date.now() - Date.parse(r.at)) / 60000 : 1e9;
+  if (!r || age > 120 || (!r.sr46 && !r.a5)) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  function line(name, x) {
+    if (!x) return '';
+    var st = x.state === 'closed' ? { bg: '#fdecea', c: '#a3271b', t: L('⛔ סגור', '⛔ Closed') }
+           : x.state === 'issue' ? { bg: '#fff8e1', c: '#7a5200', t: L('⚠️ יש אירועים בדרך', '⚠️ Incidents on the way') }
+           : { bg: '#e8f5e9', c: '#1b5e20', t: L('✅ אין אירועים מדווחים', '✅ Nothing reported') };
+    var items = (x.items || []).map(function (i) {
+      var where = [i.from, i.to].filter(Boolean).join(' – ');
+      var delay = i.delay >= 60 ? L(' · עיכוב של כ-' + Math.round(i.delay / 60) + ' דק\'', ' · about ' + Math.round(i.delay / 60) + ' min delay') : '';
+      return '<div style="margin-top:3px;">' + (ROAD_CAT[i.cat] || '⚠️') + ' ' + escHtml(L(i.he, i.en) || '')
+        + (where ? ' <span style="color:#666;">(<bdi>' + escHtml(where) + '</bdi>)</span>' : '') + delay + '</div>';
+    }).join('');
+    return '<div style="padding:8px 11px;border-radius:9px;background:' + st.bg + ';color:' + st.c + ';font-size:0.8rem;line-height:1.55;margin-bottom:6px;">'
+      + '<b>' + name + '</b> · ' + st.t + items + '</div>';
+  }
+  var condNote = r.sr46 && r.sr46.cond
+    ? '<div style="padding:7px 11px;border-radius:9px;background:#e3f2fd;color:#0d3c61;font-size:0.8rem;margin-bottom:6px;">❄️ '
+      + L('מדווחים תנאי כביש קשים בעמק (שלג, קרח או ערפל). ייתכן שיידרשו צמיגי חורף או שרשראות.',
+          'Difficult road conditions reported in the valley (snow, ice or fog). Winter tyres or chains may be needed.') + '</div>'
+    : '';
+  box.innerHTML = condNote + line(L('SR46 — מצ\'טיון לצ\'רוויניה', 'SR46 — Châtillon to Cervinia'), r.sr46)
+    + line(L('A5 — טורינו–אאוסטה', 'A5 — Turin–Aosta'), r.a5)
+    + _driveHtml(r)
+    + '<div style="font-size:0.7rem;color:#8a95a3;">' + L('מ-TomTom, עודכן לפני ', 'From TomTom, updated ') + '<bdi>' + Math.max(1, Math.round(age)) + '</bdi>'
+    + L(' דק\'. לאישור: האתר הרשמי של האזור למטה.', ' min ago. To confirm: the region\'s official site below.') + '</div>';
+  box.style.display = 'block';
+}
 function openM(id) {
   if (id === 'whyModal') { if (typeof PLACE === 'object' && PLACE) PLACE.tab = 'why'; id = 'placeModal'; }   // merged (24.11)
   const m = document.getElementById(id);
   if (m) m.style.display = 'flex';
   _openModalId = id;
   if (m) setTimeout(function () { _wireModalScroll(m); }, 40);
+  if (id === 'parkingModal') try { _roadsRender(); } catch (e) {}
   // The heading may have just been rewritten from texts.json, so the icon is
   // re-applied on every open. The function is idempotent and returns at once
   // when the icon is already there.
@@ -11103,11 +11179,6 @@ function _skiCost(g, e, prevLine, level) {
       * (GEO.board && !SKI.liftsOnly ? _skiBoardF(g, e) : 1);
   }
   if (k === 'u' || k === 'r') {
-    // The Alpine Crossing (Matterhorn Glacier Ride II, Testa Grigia - Klein
-    // Matterhorn) is a crossing for people without skis; skiers were not let
-    // on with their gear (Yossi, 2.12), and no ski way needs it - the runs
-    // join the two sides below it.
-    if (w && SKI_NOT_FOR_SKIS.test(w.name || '')) return -1;
     if (!SKI.ignoreLive) {
       var ls = skiLiftState(w);
       if (ls === 'closed' || ls === 'later') return -1;
@@ -11146,7 +11217,6 @@ function _skiCost(g, e, prevLine, level) {
 }
 // the time a route really takes, whatever profile chose it
 var SKI_RIDE_ONLY_IF_NEEDED = 7200;
-var SKI_NOT_FOR_SKIS = /Matterhorn Glacier Ride II/;
 function _skiRealSecs(g, rt) {
   var keepP = SKI.prof, keepL = SKI.ignoreLive;
   SKI.prof = 'fast'; SKI.ignoreLive = true;
@@ -27657,6 +27727,7 @@ async function loadLiveData() {
         if (rows && rows.length > 0) {
           window._liveRow = rows[0];     // the ski router reads each lift's state from it
           try { _omLiveRepaint(); } catch (e) {}
+          try { _roadsRender(); } catch (e) {}
           renderLiveBar(rows[0]);
           showDataSourceBadge('live', rows[0].updated_at);
           return;
@@ -30927,6 +30998,8 @@ async function _admRenderUsers() {
       <!-- Road status -->
       <div style="border-top:1px solid #eee;padding-top:12px;">
         <div style="font-size:0.85rem;font-weight:bold;margin-bottom:9px;" data-en="🛣️ SR46 road conditions — Aosta ← → Cervinia">🛣️ מצב כביש SR46 — אאוסטה ← → צ'רוויניה</div>
+        <!-- filled from the live reading (TomTom, 2.12): the valley road and the A5 -->
+        <div id="road-live" style="display:none;margin-bottom:9px;"></div>
         <div style="display:flex;flex-direction:column;gap:7px;">
           <a href="https://infomobilita.regione.vda.it/" target="_blank"
             style="padding:10px 14px;background:#1a73e8;color:white;border-radius:9px;text-decoration:none;font-size:0.85rem;font-weight:bold;display:block;text-align:center;" data-en="🔴 Live road conditions — Infomobilità VDA">
