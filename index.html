@@ -1719,7 +1719,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.88';
+  var v='v19.89';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -7359,12 +7359,45 @@ function openPanelFromHash() {
 }
 window.addEventListener('hashchange', openPanelFromHash);
 
+// ── the roads to Cervinia (2.12) ──
+// From the live reading: TomTom's incidents on the SR46 (Châtillon -
+// Breuil-Cervinia) and on the A5 (Turin - Aosta), checked with each reading.
+// A reading older than two hours is not shown as the state of the road.
+var ROAD_CAT = { 1: '💥', 2: '🌫️', 3: '⚠️', 4: '🌧️', 5: '🧊', 6: '🚗', 7: '🚧', 8: '⛔', 9: '🚧', 10: '💨', 11: '🌊', 14: '🚙' };
+function _roadsRender() {
+  var box = document.getElementById('road-live');
+  var d = window._liveRow && window._liveRow.lifts_detail;
+  var r = d && d.roads;
+  if (!box) return;
+  var age = r && r.at ? (Date.now() - Date.parse(r.at)) / 60000 : 1e9;
+  if (!r || age > 120 || (!r.sr46 && !r.a5)) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  function line(name, x) {
+    if (!x) return '';
+    var st = x.state === 'closed' ? { bg: '#fdecea', c: '#a3271b', t: L('⛔ סגור', '⛔ Closed') }
+           : x.state === 'issue' ? { bg: '#fff8e1', c: '#7a5200', t: L('⚠️ יש אירועים בדרך', '⚠️ Incidents on the way') }
+           : { bg: '#e8f5e9', c: '#1b5e20', t: L('✅ אין אירועים מדווחים', '✅ Nothing reported') };
+    var items = (x.items || []).map(function (i) {
+      var where = [i.from, i.to].filter(Boolean).join(' – ');
+      var delay = i.delay >= 60 ? L(' · עיכוב של כ-' + Math.round(i.delay / 60) + ' דק\'', ' · about ' + Math.round(i.delay / 60) + ' min delay') : '';
+      return '<div style="margin-top:3px;">' + (ROAD_CAT[i.cat] || '⚠️') + ' ' + escHtml(L(i.he, i.en) || '')
+        + (where ? ' <span style="color:#666;">(<bdi>' + escHtml(where) + '</bdi>)</span>' : '') + delay + '</div>';
+    }).join('');
+    return '<div style="padding:8px 11px;border-radius:9px;background:' + st.bg + ';color:' + st.c + ';font-size:0.8rem;line-height:1.55;margin-bottom:6px;">'
+      + '<b>' + name + '</b> · ' + st.t + items + '</div>';
+  }
+  box.innerHTML = line(L('SR46 — מצ\'טיון לצ\'רוויניה', 'SR46 — Châtillon to Cervinia'), r.sr46)
+    + line(L('A5 — טורינו–אאוסטה', 'A5 — Turin–Aosta'), r.a5)
+    + '<div style="font-size:0.7rem;color:#8a95a3;">' + L('מ-TomTom, עודכן לפני ', 'From TomTom, updated ') + '<bdi>' + Math.max(1, Math.round(age)) + '</bdi>'
+    + L(' דק\'. לאישור: האתר הרשמי של האזור למטה.', ' min ago. To confirm: the region\'s official site below.') + '</div>';
+  box.style.display = 'block';
+}
 function openM(id) {
   if (id === 'whyModal') { if (typeof PLACE === 'object' && PLACE) PLACE.tab = 'why'; id = 'placeModal'; }   // merged (24.11)
   const m = document.getElementById(id);
   if (m) m.style.display = 'flex';
   _openModalId = id;
   if (m) setTimeout(function () { _wireModalScroll(m); }, 40);
+  if (id === 'parkingModal') try { _roadsRender(); } catch (e) {}
   // The heading may have just been rewritten from texts.json, so the icon is
   // re-applied on every open. The function is idempotent and returns at once
   // when the icon is already there.
@@ -27609,6 +27642,7 @@ async function loadLiveData() {
         if (rows && rows.length > 0) {
           window._liveRow = rows[0];     // the ski router reads each lift's state from it
           try { _omLiveRepaint(); } catch (e) {}
+          try { _roadsRender(); } catch (e) {}
           renderLiveBar(rows[0]);
           showDataSourceBadge('live', rows[0].updated_at);
           return;
@@ -30879,6 +30913,8 @@ async function _admRenderUsers() {
       <!-- Road status -->
       <div style="border-top:1px solid #eee;padding-top:12px;">
         <div style="font-size:0.85rem;font-weight:bold;margin-bottom:9px;" data-en="🛣️ SR46 road conditions — Aosta ← → Cervinia">🛣️ מצב כביש SR46 — אאוסטה ← → צ'רוויניה</div>
+        <!-- filled from the live reading (TomTom, 2.12): the valley road and the A5 -->
+        <div id="road-live" style="display:none;margin-bottom:9px;"></div>
         <div style="display:flex;flex-direction:column;gap:7px;">
           <a href="https://infomobilita.regione.vda.it/" target="_blank"
             style="padding:10px 14px;background:#1a73e8;color:white;border-radius:9px;text-decoration:none;font-size:0.85rem;font-weight:bold;display:block;text-align:center;" data-en="🔴 Live road conditions — Infomobilità VDA">

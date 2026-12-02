@@ -255,6 +255,14 @@ async function reportStuckPushes() {
 const previous = await readPreviousReading();
 
 const data = await scrape();
+// the roads to the resort (2.12), in the same JSON column as the lifts: no
+// new column, and the page already reads it
+if (process.env.TOMTOM_KEY && data.lifts_detail) {
+  try {
+    const { readRoads } = await import('./roads.mjs');
+    data.lifts_detail.roads = await readRoads(process.env.TOMTOM_KEY);
+  } catch (e) { console.warn('Roads not read:', e.message); }
+}
 console.log('SCRAPED DATA:', JSON.stringify(data, null, 2));
 
 await saveToSupabase(data);
