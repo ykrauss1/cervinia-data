@@ -149,11 +149,73 @@ async function driveAhead(key) {
   return out;
 }
 
+// Real drive times from the villages where people stay (3.12): to the cable
+// car car park in Cervinia, and for the villages down the valley also to the
+// Valtournenche gondola. Read once a day, by TomTom's typical traffic for the
+// next weekday morning at 08:30 and the next Saturday at 08:30 (Rome time),
+// with the time on an empty road beside them. 30 calls a day.
+const LODGE = {
+  giomein: [45.9370, 7.6363], cieloalto: [45.9296, 7.6311],
+  valtournenche: [45.8788, 7.6258], pessey: [45.8881, 7.6339],
+  buisson: [45.8314, 7.5999], antey: [45.8065, 7.5982],
+  lamagdeleine: [45.8141, 7.6219], torgnon: [45.8240, 7.5657],
+  chatillon: [45.7509, 7.6167]
+};
+const VT_GONDOLA = [45.8786, 7.6240];
+const DOWN_VALLEY = ['pessey', 'buisson', 'antey', 'lamagdeleine', 'torgnon', 'chatillon'];
+// the next given weekday (0 Sunday .. 6 Saturday; -1 the next Monday to
+// Friday) at hh:mm in Rome, as an ISO time in UTC
+function nextRome(dow, hh, mm) {
+  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const W = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  for (let d = 1; d <= 8; d++) {
+    const base = new Date(Date.now() + d * 86400000);
+    const p = Object.fromEntries(fmt.formatToParts(base).map(x => [x.type, x.value]));
+    const wd = W[p.weekday];
+    if (dow === -1 ? (wd >= 1 && wd <= 5) : wd === dow) {
+      // Rome's offset on that day from the clock reading it gives
+      const off = (+p.hour * 60 + +p.minute) - (base.getUTCHours() * 60 + base.getUTCMinutes());
+      const offMin = ((off % 1440) + 1440 + 720) % 1440 - 720;
+      const t = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), hh, mm) - offMin * 60000);
+      return t.toISOString().replace(/\.\d+Z$/, 'Z');
+    }
+  }
+}
+async function routeFull(key, a, b, departAt) {
+  await _pace();
+  const url = 'https://api.tomtom.com/routing/1/calculateRoute/' + a.join(',') + ':' + b.join(',') + '/json'
+    + '?key=' + encodeURIComponent(key) + '&traffic=true&travelMode=car&routeType=fastest&computeTravelTimeFor=all'
+    + '&departAt=' + encodeURIComponent(departAt);
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const s = ((await r.json()).routes || [])[0]?.summary || {};
+    return { min: Math.round((s.travelTimeInSeconds || 0) / 60),
+             free: Math.round((s.noTrafficTravelTimeInSeconds || s.travelTimeInSeconds || 0) / 60),
+             km: Math.round((s.lengthInMeters || 0) / 100) / 10 };
+  } finally { clearTimeout(t); }
+}
+async function lodgeTimes(key) {
+  const wk = nextRome(-1, 8, 30), sat = nextRome(6, 8, 30);
+  const out = { wk, sat };
+  for (const [k, ll] of Object.entries(LODGE)) {
+    try {
+      const o = { cervinia: { wk: await routeFull(key, ll, VILLAGE, wk), sat: await routeFull(key, ll, VILLAGE, sat) } };
+      if (DOWN_VALLEY.includes(k)) o.gondola = { wk: await routeFull(key, ll, VT_GONDOLA, wk), sat: await routeFull(key, ll, VT_GONDOLA, sat) };
+      out[k] = o;
+    } catch (e) { console.warn('Lodge ' + k + ' unavailable:', e.message); }
+  }
+  return out;
+}
+
 // What a reading reuses from the one before, to stay well inside the free
 // 2,500 calls a day (a reading runs every five minutes through the day):
 // the incidents every 10 minutes (4 calls), the drive times now every 20
-// (8), the twelve hours ahead every 2 hours (48) - about 1,700 a day.
-const EVERY = { inc: 9, now: 19, ahead: 119 };
+// (8), the twelve hours ahead every 2 hours (48) - about 1,700 a day; the
+// villages once a day (30).
+const EVERY = { inc: 9, now: 19, ahead: 119, lodge: 1439 };
 const fresh = (at, min) => at && (Date.now() - Date.parse(at)) / 60000 < min;
 
 export async function readRoads(key, prev) {
@@ -184,7 +246,10 @@ export async function readRoads(key, prev) {
   else { out.drive = await driveNow(key); out.driveAt = new Date().toISOString(); console.log('Drive now: ' + JSON.stringify(out.drive)); }
   if (fresh(p.aheadAt, EVERY.ahead) && full(p.ahead)) { out.ahead = p.ahead; out.aheadAt = p.aheadAt; }
   else { out.ahead = await driveAhead(key); out.aheadAt = new Date().toISOString(); console.log('Drive ahead: ' + JSON.stringify(out.ahead)); }
+  const allLodge = x => x && Object.keys(LODGE).every(k => x[k]);
+  if (fresh(p.lodgeAt, EVERY.lodge) && allLodge(p.lodge)) { out.lodge = p.lodge; out.lodgeAt = p.lodgeAt; }
+  else { out.lodge = await lodgeTimes(key); out.lodgeAt = new Date().toISOString(); console.log('Lodge: ' + JSON.stringify(out.lodge)); }
   return out;
 }
 
-export { onRoad, summarise, BOXES, AIRPORTS };
+export { onRoad, summarise, BOXES, AIRPORTS, LODGE, nextRome };
