@@ -1682,6 +1682,8 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 .rcar-note{font-size:.74rem;color:#4a5a6c;line-height:1.5}
 .rcar-price{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:auto}
 .rcar-price b{font-size:1.3rem;color:#7a4a0c}
+.rcar-auto{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.16);border-radius:999px;padding:4px 11px;font-size:.8rem;font-weight:700;cursor:pointer}
+.rcar-auto input{width:15px;height:15px;accent-color:#ffb300;margin:0}
 .rcar-more{font-size:.7rem;color:#7a6a58;margin-top:-4px}.rcar-price small{font-size:.7rem;color:#6a7a8c}
 .rec-foot{padding:2px 14px 0;font-size:.66rem;color:#a9c3e0;line-height:1.5}
 @keyframes roadPulse{0%{box-shadow:0 0 0 0 rgba(229,57,53,.7)}70%{box-shadow:0 0 0 9px rgba(229,57,53,0)}100%{box-shadow:0 0 0 0 rgba(229,57,53,0)}}
@@ -1815,7 +1817,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.105';
+  var v='v19.106';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -16676,53 +16678,60 @@ else try { _recRender(); } catch (e) {}
 // DiscoverCars. Yossi (3.12): no insurance talk without a clear price; show
 // price, reviews, a desk in the terminal and the hours.
 var REC_CARS = [
-  { id: 'locauto', name: 'Locauto', abbr: 'LA', col: '#0b6e4f', price: 110, comp: 123, score: '8.2', reviews: 430,
+  { id: 'locauto', name: 'Locauto', abbr: 'LA', col: '#0b6e4f', price: 110, comp: 123, auto: 173, autoComp: 0, score: '8.2', reviews: 430,
     hours: ['כל יום 07:00–23:59', 'Daily 07:00–23:59'], where: ['Terminal 1, קומה ‎-1', 'Terminal 1, level -1'],
     rib: ['הבחירה שלנו', 'Our pick'],
     note: ['ציון גבוה, פתוח עד חצות, ושרשראות וגרבי שלג כלולים במחיר. נוחתים אחרי הסגירה? איסוף בתיאום במייל, בתוספת <bdi>43.20 €</bdi>.',
            'High score, open till midnight, chains and snow socks included. Landing after closing? Pick-up by e-mail arrangement, <bdi>€43.20</bdi> extra.'] },
-  { id: 'sbc', name: 'Sicily by Car', abbr: 'SC', col: '#d32f2f', price: 128, comp: 159, score: '8.0', reviews: 935,
+  { id: 'sbc', name: 'Sicily by Car', abbr: 'SC', col: '#d32f2f', price: 128, comp: 159, auto: 141, autoComp: 174, score: '8.0', reviews: 935,
     hours: ['כל יום 07:00–23:59', 'Daily 07:00–23:59'], where: ['Terminal 1 ו-Terminal 2', 'Terminal 1 and Terminal 2'],
     note: ['הכי הרבה חוות דעת מבין החברות בטרמינל, עם ציון טוב.', 'The most reviews of the terminal desks, with a good score.'] },
-  { id: 'goldcar', name: 'Goldcar', abbr: 'GC', col: '#e6a100', price: 60, comp: 64, score: '7.3', reviews: 620,
+  { id: 'goldcar', name: 'Goldcar', abbr: 'GC', col: '#e6a100', price: 60, comp: 64, auto: 70, autoComp: 0, score: '7.3', reviews: 620,
     hours: ['כל יום 08:30–22:30', 'Daily 08:30–22:30'], where: ['Terminal 1', 'Terminal 1'], low: true,
-    rib: ['הכי זול', 'Cheapest'],
-    note: ['הכי זול בטרמינל, אבל ציון נמוך על מהירות האיסוף ועל עזרת הצוות (<bdi>6.5</bdi>).', 'The cheapest in the terminal, but low marks for pick-up speed and staff help (<bdi>6.5</bdi>).'] },
-  { id: 'icr', name: 'Italy Car Rent', abbr: 'IC', col: '#1565c0', price: 65, comp: 76, score: '', reviews: 0,
+    note: ['מחיר נמוך מאוד, אבל ציון נמוך על מהירות האיסוף ועל עזרת הצוות (<bdi>6.5</bdi>).', 'A very low price, but low marks for pick-up speed and staff help (<bdi>6.5</bdi>).'] },
+  { id: 'icr', name: 'Italy Car Rent', abbr: 'IC', col: '#1565c0', price: 65, comp: 76, auto: 65, autoComp: 0, score: '', reviews: 0,
     hours: ['', ''], where: ['Terminal 1', 'Terminal 1'], low: true,
     rib: ['זול בטרמינל', 'Cheap in the terminal'],
     note: ['זול, עם דלפק בטרמינל. רוב התלונות על חיובי נזק אחרי ההחזרה: כדאי ביטוח ביטול השתתפות עצמית בביטוח הנסיעות, ולצלם את הרכב בווידאו באיסוף ובהחזרה.',
            'Cheap, with a terminal desk. Most complaints are about damage charges after return: get excess cover with your travel insurance and video the car at pick-up and return.'] },
-  { id: 'sixt', name: 'SIXT', abbr: 'SX', col: '#ff5f00', price: 271, comp: 282, score: '7.9', reviews: 274,
+  { id: 'sixt', name: 'SIXT', abbr: 'SX', col: '#ff5f00', price: 271, comp: 282, auto: 282, autoComp: 292, score: '7.9', reviews: 274,
     hours: ['24 שעות', '24 hours'], where: ['Terminal 1', 'Terminal 1'],
     rib: ['פתוח 24 שעות', 'Open 24 h'],
     note: ['יקר יותר, אבל הדלפק פתוח כל הלילה – למי שנוחת מאוחר.', 'Dearer, but the desk is open all night – for late arrivals.'] }
 ];
+var REC_CAR_AUTO = false;
+function _recCarAuto(on) { REC_CAR_AUTO = !!on; _recCarRender(); }
 function _recCarRender() {
   var box = document.getElementById('rec-cars');
   if (!box) return;
   var url = TP_LINKS.car.MXP;
+  // the cheapest of the two searches gets the 'cheapest' ribbon
+  var low = Math.min.apply(null, REC_CARS.map(function (c) { return REC_CAR_AUTO ? c.auto : c.price; }));
   var cards = REC_CARS.map(function (c) {
+    // the same search with automatic ticked (3.12); 0 = no bigger one
+    var pr = REC_CAR_AUTO ? c.auto : c.price, cp = REC_CAR_AUTO ? c.autoComp : c.comp;
+    var rib = pr === low ? ['הכי זול', 'Cheapest'] : c.rib;
     var facts = (c.score ? '<span class="sc">★ <bdi>' + c.score + '/10</bdi> · <bdi>' + c.reviews + '</bdi> ' + L('חוות דעת', 'reviews') + '</span>'
                          : '<span class="low">' + L('ציונים נמוכים', 'Low scores') + '</span>')
       + '<span>🛬 ' + L(c.where[0], c.where[1]).replace(/(Terminal \d)/g, '<bdi>$1</bdi>') + '</span>'
       + (c.hours[0] ? '<span>🕐 ' + L(c.hours[0], c.hours[1]).replace(/(\d\d:\d\d–\d\d:\d\d)/, '<bdi>$1</bdi>') + '</span>' : '');
     return '<div class="rcar">'
       + '<div class="rcar-top" style="background:linear-gradient(135deg,' + c.col + ',' + c.col + 'cc)">'
-      + (c.rib ? '<span class="rcar-rib">' + L(c.rib[0], c.rib[1]) + '</span>' : '')
+      + (rib ? '<span class="rcar-rib">' + L(rib[0], rib[1]) + '</span>' : '')
       + '<span class="rcar-logo" style="color:' + c.col + '">' + c.abbr + '</span>'
       + '<span><b><bdi>' + c.name + '</bdi></b><small>' + L('מלפנסה · דלפק בטרמינל', 'Malpensa · desk in the terminal') + '</small></span></div>'
       + '<div class="rcar-body"><div class="rcar-facts">' + facts + '</div>'
       + '<div class="rcar-note">' + L(c.note[0], c.note[1]) + '</div>'
-      + '<div class="rcar-price"><small>' + L('מ-', 'from ') + '</small><b><bdi>' + c.price + ' €</bdi></b><small>' + L('ל-5 ימים', 'for 5 days') + ' · ≈<bdi>' + Math.round(c.price / 5) + ' €</bdi> ' + L('ליום', 'a day') + '</small></div>'
-      + (c.comp ? '<div class="rcar-more">' + L('רכב קצת גדול יותר (Compact): מ-', 'A size up (Compact): from ') + '<bdi>' + c.comp + ' €</bdi></div>' : '')
+      + '<div class="rcar-price"><small>' + L('מ-', 'from ') + '</small><b><bdi>' + pr + ' €</bdi></b><small>' + L('ל-5 ימים', 'for 5 days') + ' · ≈<bdi>' + Math.round(pr / 5) + ' €</bdi> ' + L('ליום', 'a day') + '</small></div>'
+      + (cp > pr ? '<div class="rcar-more">' + L('רכב קצת גדול יותר (Compact): מ-', 'A size up (Compact): from ') + '<bdi>' + cp + ' €</bdi></div>' : '')
       + '<a class="rec-cta" href="' + esc(url) + '" target="_blank" rel="noopener sponsored">' + L('להשוואה והזמנה ←', 'Compare and book ←') + '</a>'
       + '</div></div>';
   }).join('');
   box.innerHTML = '<div class="rec-car-wrap">'
-    + '<div class="rec-head"><b>🚗 ' + L('חברות השכרה שבחרנו במלפנסה', 'Rental desks we picked at Malpensa') + '</b></div>'
-    + '<div class="rec-sub">' + L('כולן עם דלפק בתוך הטרמינל. מחירים לדוגמה לרכב הזול של כל חברה: איסוף ביום ראשון <bdi>10.1.2027</bdi> ב-<bdi>10:00</bdi>, החזרה ביום שישי <bdi>15.1</bdi> ב-<bdi>10:00</bdi>, כולל מסים. נבדק ב-<bdi>3.12.2026</bdi>; המחיר משתנה.',
-        'All with a desk inside the terminal. Sample prices for each company\'s cheapest car: pick-up Sunday <bdi>10.1.2027</bdi> at <bdi>10:00</bdi>, back Friday <bdi>15.1</bdi> at <bdi>10:00</bdi>, taxes in. Checked on <bdi>3.12.2026</bdi>; prices change.') + '</div>'
+    + '<div class="rec-head"><b>🚗 ' + L('חברות השכרה שבחרנו במלפנסה', 'Rental desks we picked at Malpensa') + '</b>'
+    + '<label class="rcar-auto"><input type="checkbox"' + (REC_CAR_AUTO ? ' checked' : '') + ' onchange="_recCarAuto(this.checked)"> 🔄 ' + L('אוטומטי', 'Automatic') + '</label></div>'
+    + '<div class="rec-sub">' + L('כולן עם דלפק בתוך הטרמינל. מחירים לדוגמה לרכב הזול של כל חברה' + (REC_CAR_AUTO ? ' עם גיר אוטומטי' : ', גיר ידני') + ': איסוף ביום ראשון <bdi>10.1.2027</bdi> ב-<bdi>10:00</bdi>, החזרה ביום שישי <bdi>15.1</bdi> ב-<bdi>10:00</bdi>, כולל מסים. נבדק ב-<bdi>3.12.2026</bdi>; המחיר משתנה.',
+        'All with a desk inside the terminal. Sample prices for each company\'s cheapest ' + (REC_CAR_AUTO ? 'automatic' : 'manual') + ' car: pick-up Sunday <bdi>10.1.2027</bdi> at <bdi>10:00</bdi>, back Friday <bdi>15.1</bdi> at <bdi>10:00</bdi>, taxes in. Checked on <bdi>3.12.2026</bdi>; prices change.') + '</div>'
     + '<div class="rec-row">' + cards + '</div>'
     + '<div class="rec-foot">' + L('בחורף חובה ציוד שלג בעמק אאוסטה: בהשוואה סמן "Winter tires / snow chains" (באותם תאריכים מ-<bdi>112 €</bdi>). בחר את החברה בסינון "Suppliers". הציונים מ-EconomyBookings; הקישור הוא קישור שותפים – בלי תוספת למחיר שלך, והאתר מקבל עמלה קטנה.',
         'In winter snow gear is the law in the Aosta Valley: tick "Winter tires / snow chains" (from <bdi>€112</bdi> for the same dates). Pick the company under "Suppliers". Scores from EconomyBookings; the link is an affiliate link – no extra cost to you, the site earns a small commission.') + '</div>'
