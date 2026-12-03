@@ -1637,6 +1637,36 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
    the search somebody has already made. */
 .ftx{font-size:0.71rem;background:white;border:1px solid #dde6f0;border-radius:20px;padding:3px 10px;cursor:pointer;color:#8d9aa8;}
 .ftx:hover{background:#0a192f;color:white;border-color:#0a192f;}
+.rec-wrap{background:linear-gradient(160deg,#0f2f52 0%,#1b4f86 55%,#2a6db0 100%);border-radius:18px;padding:14px 0 12px;color:#fff;box-shadow:0 10px 30px rgba(15,47,82,.25)}
+.rec-head{padding:0 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rec-head b{font-size:1.02rem;flex:1;min-width:150px}
+.rec-seg{display:inline-flex;background:rgba(255,255,255,.14);border-radius:999px;padding:3px}
+.rec-seg button{border:0;background:transparent;color:#dbe8f7;font-family:inherit;font-size:.8rem;font-weight:700;padding:5px 12px;border-radius:999px;cursor:pointer}
+.rec-seg button.on{background:#fff;color:#0f3b66}
+.rec-sub{padding:4px 14px 10px;font-size:.72rem;color:#b9d0ea;line-height:1.5}
+.rec-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 14px 10px;-webkit-overflow-scrolling:touch}
+.rec-row::-webkit-scrollbar{height:6px}.rec-row::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:3px}
+.rec-card{flex:0 0 268px;scroll-snap-align:start;background:#fff;color:#1d2b3a;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.rec-img{position:relative;height:150px;background:#9fb8d3 center/cover no-repeat}
+.rec-img:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 35%,rgba(0,0,0,.68) 100%)}
+.rec-chips{position:absolute;top:8px;right:8px;left:8px;display:flex;gap:5px;z-index:1;flex-wrap:wrap}
+.rec-chip{background:rgba(255,255,255,.93);color:#0f3b66;border-radius:999px;padding:2px 8px;font-size:.68rem;font-weight:800}
+.rec-chip.sc{background:#0f9d58;color:#fff}.rec-chip.deal{background:#ffb300;color:#3d2a00}
+.rec-name{position:absolute;bottom:8px;right:10px;left:10px;z-index:1;color:#fff}
+.rec-name b{display:block;font-size:1rem;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.rec-name small{font-size:.72rem;opacity:.92}
+.rec-credit{font-size:.58rem;color:#9aa7b5;text-align:center;margin-top:-2px}
+.rec-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:7px;flex:1}
+.rec-tags{display:flex;flex-wrap:wrap;gap:4px}
+.rec-tags span{background:#eef4fb;color:#24507d;border-radius:7px;padding:2px 7px;font-size:.68rem;font-weight:700}
+.rec-why{font-size:.76rem;color:#4a5a6c;line-height:1.5}
+.rec-drive{font-size:.74rem;color:#0f6b3a;font-weight:700}
+.rec-price{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:auto}
+.rec-price b{font-size:1.25rem;color:#0f3b66}.rec-price small{font-size:.7rem;color:#6a7a8c}
+.rec-note{font-size:.66rem;color:#8a6d1a;background:#fff7e0;border-radius:6px;padding:3px 6px;line-height:1.45}
+.rec-cta{display:block;text-align:center;text-decoration:none;background:linear-gradient(135deg,#ff8f00,#ffb300);color:#3d2a00;font-weight:800;font-size:.86rem;padding:9px;border-radius:11px}
+.rec-sub bdi{white-space:nowrap}
+.rec-foot{padding:2px 14px 0;font-size:.66rem;color:#a9c3e0;line-height:1.5}
 @keyframes roadPulse{0%{box-shadow:0 0 0 0 rgba(229,57,53,.7)}70%{box-shadow:0 0 0 9px rgba(229,57,53,0)}100%{box-shadow:0 0 0 0 rgba(229,57,53,0)}}
 .road-pulse{animation:roadPulse 1.6s infinite}
 </style>
@@ -1768,7 +1798,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.100';
+  var v='v19.101';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -3766,6 +3796,8 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
         </span>
         <span style="color:#a08b5e;font-size:0.95rem;">‹</span>
       </button>
+      <!-- Places we picked (3.12): our own cards, filled by _recRender -->
+      <div id="rec-stays" style="margin-top:14px;"></div>
       <div id="hotel-results" style="display:none;margin-top:10px;"></div>
     </div>
 
@@ -16497,6 +16529,109 @@ function _stayMapOpen(btn) {
   document.body.appendChild(ov);
   document.addEventListener('keydown', _stayMapKey);
 }
+// ---- Places we picked (3.12) -------------------------------------------
+// Our own cards, checked by hand on Booking and Airbnb on 3.12.2026 for five
+// nights Sunday to Friday (10-15.1.2027) - a stay without a Shabbat there.
+// The picture is of the area, not the place: the places' own photos belong
+// to them, and Stay22's single-place card does not load at card size. Free
+// licence photos from Wikimedia Commons, credited on the card.
+var REC_DATES = { ci: '2027-01-10', co: '2027-01-15' };
+var REC_PIC = {
+  cervSq: { f: 'Breuil-Cervinia - panoramio (1).jpg', by: 'qwesy qwesy', lic: 'CC BY 3.0', at: 'Breuil-Cervinia' },
+  cervHi: { f: 'Breuil-Cervinia 2050 m - panoramio.jpg', by: 'qwesy qwesy', lic: 'CC BY 3.0', at: 'Breuil-Cervinia' },
+  cime:   { f: 'Cime Bianche.JPG', by: 'SteGrifo27', lic: 'CC BY-SA 3.0', at: 'Cime Bianche' },
+  valt:   { f: 'Panor Valtournenche abc1.jpg', by: 'Guillaume Baviere', lic: 'CC BY 2.0', at: 'Valtournenche' }
+};
+var REC = [
+  { id: '3chalets', who: ['family'], kind: 'apt', name: '3 Chalets Aparthotel', area: 'Breuil-Cervinia', pic: 'cervHi',
+    score: '9.6', of: 10, reviews: 237, src: 'Booking',
+    tags: [['80 מ"ר', '80 m²'], ['2 חדרי שינה', '2 bedrooms'], ['2 חדרי רחצה', '2 bathrooms']],
+    why: ['הציון הכי גבוה שמצאנו בעיירה, ועם הרבה חוות דעת.', 'The highest score we found in the village, with many reviews.'],
+    price: { family: 1895 }, book: 'booking', slug: 'it/3chalet-suite-amp-spa' },
+  { id: 'aimone', who: ['family'], kind: 'apt', name: 'Aimone', area: 'Breuil-Cervinia', pic: 'cervSq',
+    score: '4.97', of: 5, reviews: 30, src: 'Airbnb',
+    tags: [['75 מ"ר', '75 m²'], ['גינה', 'Garden'], ['חניה', 'Parking'], ['נוף למטרהורן', 'Matterhorn view']],
+    why: ['דירה עם גינה וחניה בעיירה עצמה – נדיר בצ\'רוויניה.', 'A flat with a garden and parking in the village itself – rare in Cervinia.'],
+    price: { family: 1500 }, book: 'airbnb', room: '1204316196862133188' },
+  { id: 'maen', who: ['family'], kind: 'apt', name: 'Casa di Maen', area: 'Valtournenche', pic: 'valt', lodge: 'valtournenche',
+    score: '9.0', of: 10, reviews: 11, src: 'Booking',
+    tags: [['80 מ"ר', '80 m²'], ['2 חדרי שינה', '2 bedrooms']],
+    why: ['דירה גדולה בחצי מהמחיר של העיירה.', 'A large flat at half the village price.'],
+    price: { family: 1041 }, genius: true, book: 'booking', slug: 'it/casa-di-maen' },
+  { id: 'cian', who: ['couple', 'family'], kind: 'hotel', name: 'Hotel Punta Cian', area: 'Valtournenche', pic: 'cime', lodge: 'valtournenche',
+    score: '9.0', of: 10, reviews: 43, src: 'Booking',
+    tags: [['מלון', 'Hotel']],
+    why: ['מלון עם ציון 9 במחיר נמוך בהרבה מהמלונות בעיירה.', 'A hotel scored 9 at far less than the hotels in the village.'],
+    price: { couple: 830, family: 1660 }, book: 'booking', slug: 'it/punta-cian' },
+  { id: 'dama', who: ['couple'], kind: 'hotel', name: 'Hotel Dama Bianca', area: 'Valtournenche', pic: 'cime', lodge: 'valtournenche',
+    score: '8.5', of: 10, reviews: 179, src: 'Booking',
+    tags: [['מלון', 'Hotel']],
+    why: ['הכי משתלם לזוג מבין המלונות שבדקנו.', 'The best value for a couple among the hotels we checked.'],
+    price: { couple: 627 }, book: 'booking', slug: 'it/dama-bianca' },
+  { id: 'miramonti', who: ['couple'], kind: 'apt', name: 'Miramonti', area: 'Valtournenche', pic: 'valt', lodge: 'valtournenche',
+    score: '8.5', of: 10, reviews: 364, src: 'Booking',
+    tags: [['דירה', 'Flat'], ['100 מ\' מהמרכז', '100 m from the centre']],
+    why: ['364 חוות דעת – מקום מוכר עם ניסיון של הרבה אורחים.', '364 reviews – a place many people have already tried.'],
+    price: { couple: 807 }, book: 'booking', slug: 'it/miramonti-valtournenche' }
+];
+var REC_WHO = 'couple';
+function _recPic(k) { return 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(REC_PIC[k].f) + '?width=640'; }
+function _recLink(r) {
+  var dr = (typeof getDateRange === 'function' && getDateRange()) || REC_DATES;
+  if (r.book === 'airbnb') return 'https://www.airbnb.com/rooms/' + r.room + '?check_in=' + dr.ci + '&check_out=' + dr.co
+    + '&adults=2' + (REC_WHO === 'family' ? '&children=2' : '');
+  return 'https://www.stay22.com/allez/booking/' + r.slug + '?aid=' + STAY22_AID + '&campaign=rec-' + r.id
+    + '&checkin=' + dr.ci + '&checkout=' + dr.co + '&adults=2';
+}
+function _recDrive(r) {
+  var lg = window._liveRow && window._liveRow.lifts_detail && window._liveRow.lifts_detail.roads && window._liveRow.lifts_detail.roads.lodge;
+  var x = r.lodge && lg && lg[r.lodge] && lg[r.lodge].cervinia;
+  if (!x || !x.wk || !x.wk.min) return r.lodge ? '' : '<div class="rec-drive">🎿 ' + L('בעיירה עצמה', 'In the village itself') + '</div>';
+  return '<div class="rec-drive">🚗 ' + L('עד חניון הרכבלים: ', 'To the cable car car park: ') + '<bdi>' + x.wk.min + '</bdi> '
+    + (x.sat && x.sat.min === x.wk.min ? L('דק\', גם ביום חול וגם בשבת', 'min, weekday or Saturday')
+      : L('דק\' ביום חול', 'min on a weekday') + (x.sat && x.sat.min ? ', <bdi>' + x.sat.min + '</bdi> ' + L('בשבת', 'on Saturday') : ''))
+    + ' <small style="color:#7b8798;font-weight:400;">(TomTom, <bdi>08:30</bdi>)</small></div>';
+}
+function _recPick(w) { REC_WHO = w; _recRender(); }
+function _recRender() {
+  var box = document.getElementById('rec-stays');
+  if (!box) return;
+  var list = REC.filter(function (r) { return r.who.indexOf(REC_WHO) >= 0 && r.price[REC_WHO]; });
+  var cards = list.map(function (r) {
+    var p = REC_PIC[r.pic], tot = r.price[REC_WHO];
+    return '<div class="rec-card">'
+      + '<div class="rec-img" style="background-image:url(\'' + _recPic(r.pic) + '\')">'
+      + '<div class="rec-chips"><span class="rec-chip sc">★ <bdi>' + r.score + '/' + r.of + '</bdi></span>'
+      + '<span class="rec-chip"><bdi>' + r.reviews + '</bdi> ' + L('חוות דעת', 'reviews') + ' · ' + r.src + '</span>'
+      + (r.genius ? '<span class="rec-chip deal">Genius</span>' : '') + '</div>'
+      + '<div class="rec-name"><b><bdi>' + r.name + '</bdi></b><small>' + (r.kind === 'hotel' ? '🏨 ' : '🏠 ') + '<bdi>' + r.area + '</bdi></small></div>'
+      + '</div>'
+      + '<div class="rec-body">'
+      + '<div class="rec-tags">' + r.tags.map(function (t) { return '<span>' + L(t[0], t[1]) + '</span>'; }).join('') + '</div>'
+      + '<div class="rec-why">' + L(r.why[0], r.why[1]) + '</div>'
+      + _recDrive(r)
+      + '<div class="rec-price"><b><bdi>' + tot.toLocaleString('en-US') + ' €</bdi></b><small>' + L('ל-5 לילות', 'for 5 nights') + ' · ≈<bdi>'
+      + Math.round(tot / 5) + ' €</bdi> ' + L('ללילה', 'a night') + '</small></div>'
+      + (r.genius ? '<div class="rec-note">' + L('מחיר עם הנחת Genius: רק למחוברים לחשבון ב-Booking, <bdi>10%–20%</bdi> לפי הדרגה.',
+          'Genius price: only when signed in to Booking, 10%–20% by level.') + '</div>' : '')
+      + '<a class="rec-cta" href="' + esc(_recLink(r)) + '" target="_blank" rel="noopener sponsored">'
+      + L('לתמונות ולהזמנה ב-', 'Photos and booking on ') + (r.book === 'airbnb' ? 'Airbnb' : 'Booking') + ' ←</a>'
+      + '<div class="rec-credit">' + L('בתמונה: ', 'Photo: ') + '<bdi>' + p.at + '</bdi> · <bdi>' + p.by + ', ' + p.lic + '</bdi></div>'
+      + '</div></div>';
+  }).join('');
+  box.innerHTML = '<div class="rec-wrap">'
+    + '<div class="rec-head"><b>⭐ ' + L('מקומות שבחרנו', 'Places we picked') + '</b>'
+    + '<span class="rec-seg"><button type="button" class="' + (REC_WHO === 'couple' ? 'on' : '') + '" onclick="_recPick(\'couple\')">💑 ' + L('לזוג', 'Couple') + '</button>'
+    + '<button type="button" class="' + (REC_WHO === 'family' ? 'on' : '') + '" onclick="_recPick(\'family\')">👨‍👩‍👧 ' + L('למשפחה', 'Family') + '</button></span></div>'
+    + '<div class="rec-sub">' + L('מחירים לדוגמה ל-5 לילות, ראשון עד שישי בבוקר – בלי שבת במקום (<bdi>10–15.1.2027</bdi>' + (REC_WHO === 'family' ? ', 2 מבוגרים ו-2 ילדים' : ', 2 מבוגרים') + '). נבדק ב-<bdi>3.12.2026</bdi>; המחיר משתנה.',
+        'Sample prices for 5 nights, Sunday to Friday morning – no Shabbat there (<bdi>10–15.1.2027</bdi>' + (REC_WHO === 'family' ? ', 2 adults and 2 children' : ', 2 adults') + '). Checked on <bdi>3.12.2026</bdi>; prices change.') + '</div>'
+    + '<div class="rec-row">' + cards + '</div>'
+    + '<div class="rec-foot">' + L('התמונות הן של האזור ולא של המקום עצמו. קישורי Booking הם קישורי שותפים: הזמנה דרכם לא עולה לך יותר, והאתר מקבל עמלה קטנה.',
+        'The photos show the area, not the place itself. Booking links are affiliate links: booking through them costs you nothing extra, and the site earns a small commission.') + '</div>'
+    + '</div>';
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { try { _recRender(); } catch (e) {} });
+else try { _recRender(); } catch (e) {}
 function _stayMapKey(e) { if (e.key === 'Escape') _stayMapClose(); }
 function _stayMapClose() {
   var ov = document.getElementById('stay-map-ov');
@@ -27846,6 +27981,7 @@ async function loadLiveData() {
           window._liveRow = rows[0];     // the ski router reads each lift's state from it
           try { _omLiveRepaint(); } catch (e) {}
           try { _roadsRender(); } catch (e) {}
+          try { _recRender(); } catch (e) {}
           renderLiveBar(rows[0]);
           showDataSourceBadge('live', rows[0].updated_at);
           return;
