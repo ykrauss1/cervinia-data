@@ -1668,6 +1668,20 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 .rec-cta{display:block;text-align:center;text-decoration:none;background:linear-gradient(135deg,#ff8f00,#ffb300);color:#3d2a00;font-weight:800;font-size:.86rem;padding:9px;border-radius:11px}
 .rec-sub bdi{white-space:nowrap}
 .rec-live{border:1.5px solid #1a73e8;background:#fff;color:#1a73e8;font-family:inherit;font-weight:800;font-size:.8rem;padding:7px;border-radius:11px;cursor:pointer}
+.rec-car-wrap{background:linear-gradient(160deg,#2b1a05 0%,#7a4a0c 50%,#c9781a 100%);border-radius:18px;padding:14px 0 12px;color:#fff;box-shadow:0 10px 30px rgba(90,50,5,.28)}
+.rec-car-wrap .rec-sub{color:#f3d9b4}.rec-car-wrap .rec-foot{color:#f0d2a6}
+.rcar{flex:0 0 238px;scroll-snap-align:start;background:#fff;color:#1d2b3a;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.rcar-top{position:relative;padding:14px 12px 10px;color:#fff;display:flex;align-items:center;gap:10px}
+.rcar-logo{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.95);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1rem;flex:0 0 auto}
+.rcar-top b{font-size:1rem;line-height:1.2;display:block}.rcar-top small{font-size:.7rem;opacity:.9}
+.rcar-rib{position:absolute;top:0;left:0;background:#ffd54f;color:#3d2a00;font-size:.64rem;font-weight:900;padding:3px 9px;border-bottom-right-radius:10px}
+.rcar-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:7px;flex:1}
+.rcar-facts{display:flex;flex-wrap:wrap;gap:4px}
+.rcar-facts span{background:#fff4e5;color:#7a4a0c;border-radius:7px;padding:2px 7px;font-size:.68rem;font-weight:700}
+.rcar-facts span.sc{background:#0f9d58;color:#fff}.rcar-facts span.low{background:#fdecea;color:#b3261e}
+.rcar-note{font-size:.74rem;color:#4a5a6c;line-height:1.5}
+.rcar-price{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:auto}
+.rcar-price b{font-size:1.3rem;color:#7a4a0c}.rcar-price small{font-size:.7rem;color:#6a7a8c}
 .rec-foot{padding:2px 14px 0;font-size:.66rem;color:#a9c3e0;line-height:1.5}
 @keyframes roadPulse{0%{box-shadow:0 0 0 0 rgba(229,57,53,.7)}70%{box-shadow:0 0 0 9px rgba(229,57,53,0)}100%{box-shadow:0 0 0 0 rgba(229,57,53,0)}}
 .road-pulse{animation:roadPulse 1.6s infinite}
@@ -1800,7 +1814,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.103';
+  var v='v19.104';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -3657,6 +3671,8 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
         </span>
         <span style="color:#7a9cc0;">‹</span>
       </button>
+      <!-- Rental desks we picked at Malpensa (3.12), filled by _recCarRender -->
+      <div id="rec-cars" style="margin-top:14px;"></div>
       <div id="car-results" style="display:none;margin-top:10px;"></div>
     </div>
 
@@ -16649,6 +16665,67 @@ function _recRender() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { try { _recRender(); } catch (e) {} });
 else try { _recRender(); } catch (e) {}
+// ---- Rental desks we picked at Malpensa (3.12) ---------------------------
+// Checked on EconomyBookings (our partner) on 3.12.2026: desks inside the
+// terminal only, pick-up Sunday 10.1.2027 10:00, back Friday 15.1 10:00.
+// Price = the cheapest car of that company for the five days, taxes in.
+// Scores from the same site; desk hours from the companies' own pages or
+// DiscoverCars. Yossi (3.12): no insurance talk without a clear price; show
+// price, reviews, a desk in the terminal and the hours.
+var REC_CARS = [
+  { id: 'locauto', name: 'Locauto', abbr: 'LA', col: '#0b6e4f', price: 110, score: '8.2', reviews: 430,
+    hours: ['כל יום 07:00–23:59', 'Daily 07:00–23:59'], where: ['Terminal 1, קומה ‎-1', 'Terminal 1, level -1'],
+    rib: ['הבחירה שלנו', 'Our pick'],
+    note: ['ציון גבוה, פתוח עד חצות, ושרשראות וגרבי שלג כלולים במחיר. נוחתים אחרי הסגירה? איסוף בתיאום במייל, בתוספת <bdi>43.20 €</bdi>.',
+           'High score, open till midnight, chains and snow socks included. Landing after closing? Pick-up by e-mail arrangement, <bdi>€43.20</bdi> extra.'] },
+  { id: 'sbc', name: 'Sicily by Car', abbr: 'SC', col: '#d32f2f', price: 128, score: '8.0', reviews: 935,
+    hours: ['כל יום 07:00–23:59', 'Daily 07:00–23:59'], where: ['Terminal 1 ו-Terminal 2', 'Terminal 1 and Terminal 2'],
+    note: ['הכי הרבה חוות דעת מבין החברות בטרמינל, עם ציון טוב.', 'The most reviews of the terminal desks, with a good score.'] },
+  { id: 'goldcar', name: 'Goldcar', abbr: 'GC', col: '#e6a100', price: 60, score: '7.3', reviews: 620,
+    hours: ['כל יום 08:30–22:30', 'Daily 08:30–22:30'], where: ['Terminal 1', 'Terminal 1'], low: true,
+    rib: ['הכי זול', 'Cheapest'],
+    note: ['הכי זול בטרמינל, אבל ציון נמוך על מהירות האיסוף ועל עזרת הצוות (<bdi>6.5</bdi>).', 'The cheapest in the terminal, but low marks for pick-up speed and staff help (<bdi>6.5</bdi>).'] },
+  { id: 'icr', name: 'Italy Car Rent', abbr: 'IC', col: '#1565c0', price: 65, score: '', reviews: 0,
+    hours: ['', ''], where: ['Terminal 1', 'Terminal 1'], low: true,
+    rib: ['זול בטרמינל', 'Cheap in the terminal'],
+    note: ['זול, עם דלפק בטרמינל. רוב התלונות על חיובי נזק אחרי ההחזרה: כדאי ביטוח ביטול השתתפות עצמית בביטוח הנסיעות, ולצלם את הרכב בווידאו באיסוף ובהחזרה.',
+           'Cheap, with a terminal desk. Most complaints are about damage charges after return: get excess cover with your travel insurance and video the car at pick-up and return.'] },
+  { id: 'sixt', name: 'SIXT', abbr: 'SX', col: '#ff5f00', price: 271, score: '7.9', reviews: 274,
+    hours: ['24 שעות', '24 hours'], where: ['Terminal 1', 'Terminal 1'],
+    rib: ['פתוח 24 שעות', 'Open 24 h'],
+    note: ['יקר יותר, אבל הדלפק פתוח כל הלילה – למי שנוחת מאוחר.', 'Dearer, but the desk is open all night – for late arrivals.'] }
+];
+function _recCarRender() {
+  var box = document.getElementById('rec-cars');
+  if (!box) return;
+  var url = TP_LINKS.car.MXP;
+  var cards = REC_CARS.map(function (c) {
+    var facts = (c.score ? '<span class="sc">★ <bdi>' + c.score + '/10</bdi> · <bdi>' + c.reviews + '</bdi> ' + L('חוות דעת', 'reviews') + '</span>'
+                         : '<span class="low">' + L('ציונים נמוכים', 'Low scores') + '</span>')
+      + '<span>🛬 ' + L(c.where[0], c.where[1]).replace(/(Terminal \d)/g, '<bdi>$1</bdi>') + '</span>'
+      + (c.hours[0] ? '<span>🕐 ' + L(c.hours[0], c.hours[1]).replace(/(\d\d:\d\d–\d\d:\d\d)/, '<bdi>$1</bdi>') + '</span>' : '');
+    return '<div class="rcar">'
+      + '<div class="rcar-top" style="background:linear-gradient(135deg,' + c.col + ',' + c.col + 'cc)">'
+      + (c.rib ? '<span class="rcar-rib">' + L(c.rib[0], c.rib[1]) + '</span>' : '')
+      + '<span class="rcar-logo" style="color:' + c.col + '">' + c.abbr + '</span>'
+      + '<span><b><bdi>' + c.name + '</bdi></b><small>' + L('מלפנסה · דלפק בטרמינל', 'Malpensa · desk in the terminal') + '</small></span></div>'
+      + '<div class="rcar-body"><div class="rcar-facts">' + facts + '</div>'
+      + '<div class="rcar-note">' + L(c.note[0], c.note[1]) + '</div>'
+      + '<div class="rcar-price"><small>' + L('מ-', 'from ') + '</small><b><bdi>' + c.price + ' €</bdi></b><small>' + L('ל-5 ימים', 'for 5 days') + ' · ≈<bdi>' + Math.round(c.price / 5) + ' €</bdi> ' + L('ליום', 'a day') + '</small></div>'
+      + '<a class="rec-cta" href="' + esc(url) + '" target="_blank" rel="noopener sponsored">' + L('להשוואה והזמנה ←', 'Compare and book ←') + '</a>'
+      + '</div></div>';
+  }).join('');
+  box.innerHTML = '<div class="rec-car-wrap">'
+    + '<div class="rec-head"><b>🚗 ' + L('חברות השכרה שבחרנו במלפנסה', 'Rental desks we picked at Malpensa') + '</b></div>'
+    + '<div class="rec-sub">' + L('כולן עם דלפק בתוך הטרמינל. מחירים לדוגמה לרכב הזול של כל חברה: איסוף ביום ראשון <bdi>10.1.2027</bdi> ב-<bdi>10:00</bdi>, החזרה ביום שישי <bdi>15.1</bdi> ב-<bdi>10:00</bdi>, כולל מסים. נבדק ב-<bdi>3.12.2026</bdi>; המחיר משתנה.',
+        'All with a desk inside the terminal. Sample prices for each company\'s cheapest car: pick-up Sunday <bdi>10.1.2027</bdi> at <bdi>10:00</bdi>, back Friday <bdi>15.1</bdi> at <bdi>10:00</bdi>, taxes in. Checked on <bdi>3.12.2026</bdi>; prices change.') + '</div>'
+    + '<div class="rec-row">' + cards + '</div>'
+    + '<div class="rec-foot">' + L('בחורף חובה ציוד שלג בעמק אאוסטה: בהשוואה סמן "Winter tires / snow chains" (באותם תאריכים מ-<bdi>112 €</bdi>). בחר את החברה בסינון "Suppliers". הציונים מ-EconomyBookings; הקישור הוא קישור שותפים – בלי תוספת למחיר שלך, והאתר מקבל עמלה קטנה.',
+        'In winter snow gear is the law in the Aosta Valley: tick "Winter tires / snow chains" (from <bdi>€112</bdi> for the same dates). Pick the company under "Suppliers". Scores from EconomyBookings; the link is an affiliate link – no extra cost to you, the site earns a small commission.') + '</div>'
+    + '</div>';
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { try { _recCarRender(); } catch (e) {} });
+else try { _recCarRender(); } catch (e) {}
 function _stayMapKey(e) { if (e.key === 'Escape') _stayMapClose(); }
 function _stayMapClose() {
   var ov = document.getElementById('stay-map-ov');
