@@ -153,16 +153,16 @@ async function driveAhead(key) {
 // car car park in Cervinia, and for the villages down the valley also to the
 // Valtournenche gondola. Read once a day, by TomTom's typical traffic for the
 // next weekday morning at 08:30 and the next Saturday at 08:30 (Rome time),
-// with the time on an empty road beside them. 30 calls a day.
+// with the time on an empty road beside them. 34 calls a day.
 const LODGE = {
   giomein: [45.9370, 7.6363], cieloalto: [45.9296, 7.6311],
-  valtournenche: [45.8788, 7.6258], pessey: [45.8881, 7.6339],
+  valtournenche: [45.8788, 7.6258], maen: [45.8687, 7.6160], pessey: [45.8881, 7.6339],
   buisson: [45.8314, 7.5999], antey: [45.8065, 7.5982],
   lamagdeleine: [45.8141, 7.6219], torgnon: [45.8240, 7.5657],
   chatillon: [45.7509, 7.6167]
 };
 const VT_GONDOLA = [45.8786, 7.6240];
-const DOWN_VALLEY = ['pessey', 'buisson', 'antey', 'lamagdeleine', 'torgnon', 'chatillon'];
+const DOWN_VALLEY = ['maen', 'pessey', 'buisson', 'antey', 'lamagdeleine', 'torgnon', 'chatillon'];
 // the next given weekday (0 Sunday .. 6 Saturday; -1 the next Monday to
 // Friday) at hh:mm in Rome, as an ISO time in UTC
 function nextRome(dow, hh, mm) {
