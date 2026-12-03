@@ -1799,7 +1799,7 @@ html[data-panel] #kosherModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.102';
+  var v='v19.103';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -16606,8 +16606,9 @@ function _recLive(r) {
 }
 function _recPick(w) { REC_WHO = w; _recRender(); }
 function _recRender() {
-  var box = document.getElementById('rec-stays');
-  if (!box) return;
+  // the same frame in two places: the lodging search and the lodging guide
+  var boxes = ['rec-stays', 'rec-stays-2'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+  if (!boxes.length) return;
   var list = REC.filter(function (r) { return r.who.indexOf(REC_WHO) >= 0 && r.price[REC_WHO]; });
   var cards = list.map(function (r) {
     var p = REC_PIC[r.pic], tot = r.price[REC_WHO];
@@ -16633,7 +16634,7 @@ function _recRender() {
       + '<div class="rec-credit">' + L('בתמונה: ', 'Photo: ') + '<bdi>' + p.at + '</bdi> · <bdi>' + p.by + ', ' + p.lic + '</bdi></div>'
       + '</div></div>';
   }).join('');
-  box.innerHTML = '<div class="rec-wrap">'
+  var html = '<div class="rec-wrap">'
     + '<div class="rec-head"><b>⭐ ' + L('מקומות שבחרנו', 'Places we picked') + '</b>'
     + '<span class="rec-seg"><button type="button" class="' + (REC_WHO === 'couple' ? 'on' : '') + '" onclick="_recPick(\'couple\')">💑 ' + L('לזוג', 'Couple') + '</button>'
     + '<button type="button" class="' + (REC_WHO === 'family' ? 'on' : '') + '" onclick="_recPick(\'family\')">👨‍👩‍👧 ' + L('למשפחה', 'Family') + '</button></span></div>'
@@ -16643,6 +16644,7 @@ function _recRender() {
     + '<div class="rec-foot">' + L('התמונות הן של האזור ולא של המקום עצמו. קישורי Booking הם קישורי שותפים: הזמנה דרכם לא עולה לך יותר, והאתר מקבל עמלה קטנה.',
         'The photos show the area, not the place itself. Booking links are affiliate links: booking through them costs you nothing extra, and the site earns a small commission.') + '</div>'
     + '</div>';
+  boxes.forEach(function (b) { b.innerHTML = html; });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { try { _recRender(); } catch (e) {} });
 else try { _recRender(); } catch (e) {}
@@ -25203,6 +25205,13 @@ function renderLodgingGuide(lg) {
   var box = document.getElementById('lodging-body');
   if (!box || !lg) return;
   box.innerHTML = _groupsHtml(lg, { fold: true });
+  // the places we picked (3.12) open the guide, under its title and intro
+  var rec = document.createElement('div');
+  rec.id = 'rec-stays-2';
+  rec.style.margin = '0 0 14px';
+  var after = box.querySelector(':scope > p') || box.querySelector(':scope > h3');
+  if (after) after.insertAdjacentElement('afterend', rec); else box.insertBefore(rec, box.firstChild);
+  try { _recRender(); } catch (e) {}
   buildPanelToc('lodgingModal');
 }
 function _groupsHtml(tr, opt) {
