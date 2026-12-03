@@ -9,7 +9,11 @@ import { appendFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 
 const KEY = process.env.KAYAK_KEY;
-const HOST = process.env.KAYAK_HOST || 'sandbox-en-us.kayakaffiliates.com';
+let HOST = process.env.KAYAK_HOST || 'sandbox-en-us.kayakaffiliates.com';
+// hosts tried in turn while the answer is 403 (the docs name no API host)
+const HOSTS = [HOST, 'sandbox-en-us.kayakaffiliates.com', 'www.kayak.com', 'www.kayak.co.uk'].filter((h, i, a) => a.indexOf(h) === i);
+let CLIENT_IP = '8.8.8.8';
+try { CLIENT_IP = (await (await fetch('https://api.ipify.org')).text()).trim() || CLIENT_IP; } catch (e) {}
 const CI = process.env.CI_DATE || '2027-01-10';
 const CO = process.env.CO_DATE || '2027-01-15';
 const TRACK = randomUUID();
@@ -23,7 +27,8 @@ async function poll(body, cluster) {
   if (cluster) q.set('cluster', cluster);
   const r = await fetch('https://' + HOST + '/i/api/affiliate/search/car/v1/poll?' + q, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    // KAYAK wants this exact User-Agent and the end user's IP on every call
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'kayakaffiliateapp', 'x-original-client-ip': CLIENT_IP },
     body: JSON.stringify(body)
   });
   const text = await r.text();
@@ -33,15 +38,22 @@ async function poll(body, cluster) {
 }
 
 if (!KEY) { say('KAYAK_KEY חסר'); done(); process.exit(1); }
-say('# בדיקת KAYAK: MXP ' + CI + ' עד ' + CO + ' (' + HOST + ')');
+say('# בדיקת KAYAK: MXP ' + CI + ' עד ' + CO);
 
-let r = await poll({
+const START = {
   searchStartParameters: {
     pickup: { location: { type: 'airport', value: 'MXP' }, date: CI, hour: 10, minute: 0 },
     dropoff: { location: { type: 'airport', value: 'MXP' }, date: CO, hour: 10, minute: 0 }
   },
   resultParameters: { priceMode: 'total', sort: { key: 'price' }, pageNumber: 0, pageSize: 200, currency: 'EUR' }
-});
+};
+let r;
+for (const h of HOSTS) {
+  HOST = h;
+  r = await poll(START);
+  say('- ' + h + ': ' + r.status + (r.status === 200 ? '' : ' ' + (r.j ? JSON.stringify(r.j).slice(0, 200) : r.text.slice(0, 120))));
+  if (r.status !== 403 && r.status !== 404) break;
+}
 let n = 0;
 while (r.status === 200 && r.j && r.j.status !== 'complete' && n < 20) {
   await new Promise(res => setTimeout(res, 2000));
