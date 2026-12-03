@@ -1,0 +1,36 @@
+# A hand-run check of the KAYAK Cars Search API at Milan Malpensa: the
+# cheapest terminal-desk car per rental company. Prints to the run's summary
+# only; nothing is committed or stored.
+name: kayak-probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      ci:
+        description: 'Pick-up (YYYY-MM-DD)'
+        default: '2027-01-10'
+      co:
+        description: 'Drop-off (YYYY-MM-DD)'
+        default: '2027-01-15'
+      host:
+        description: 'API host'
+        default: 'sandbox-en-us.kayakaffiliates.com'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node scripts/kayak-probe.mjs
+        env:
+          KAYAK_KEY: ${{ secrets.KAYAK_KEY }}
+          KAYAK_HOST: ${{ inputs.host }}
+          CI_DATE: ${{ inputs.ci }}
+          CO_DATE: ${{ inputs.co }}
