@@ -1,0 +1,32 @@
+# A hand-run check of the Stay22 Direct Travel API: which of our picked
+# places it prices, and whether the price follows the number of guests.
+# Prints to the run's summary only; nothing is committed or stored.
+name: stay22-probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      ci:
+        description: 'Check-in (YYYY-MM-DD)'
+        default: '2027-01-10'
+      co:
+        description: 'Check-out (YYYY-MM-DD)'
+        default: '2027-01-15'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node scripts/stay22-probe.mjs
+        env:
+          STAY22_KEY: ${{ secrets.STAY22_KEY }}
+          CI_DATE: ${{ inputs.ci }}
+          CO_DATE: ${{ inputs.co }}
