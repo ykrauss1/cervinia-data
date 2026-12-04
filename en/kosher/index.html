@@ -1817,7 +1817,7 @@ html[data-panel] #kosherModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.107';
+  var v='v19.108';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -8206,6 +8206,7 @@ function _mapCancel() {
   if (_mapTask) { try { _mapTask.destroy(); } catch (e) {} _mapTask = null; }
 }
 function closeMapModal() {
+  try { _trafficVisitEnd(); } catch (e) {}
   geoFull(false);
   _geoMode(false);
   _mapCancel();
@@ -8438,6 +8439,9 @@ function geoOpen() {
     if (wrap) wrap.style.display = 'flex';
     if (!GEO.map) {
       GEO.map = lf.map('map-geo', { zoomControl: true, attributionControl: true }).setView(GEO_HOME, 14);
+      // the runs lie east of the village and nothing much to its west: the
+      // village a fifth of the width left of the middle (3.12)
+      setTimeout(function () { try { if (!GEO.me) { GEO.map.invalidateSize(); GEO.map.panBy([Math.round(GEO.map.getSize().x * 0.2), 0], { animate: false }); } } catch (e) {} }, 120);
       GEO.base = [
         lf.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           maxZoom: 18, referrerPolicy: 'strict-origin-when-cross-origin',
@@ -11852,12 +11856,18 @@ function geoOpts(open) {
 // domain (a second key, apart from the scraper's). The tiles are live, so
 // they are fetched again every five minutes and never kept by the worker.
 var TT_WEB_KEY = 'ut129H18ARCUwWzUcw8WpGTlnEBAbdpy';
-function _geoTrafficOn() { try { return localStorage.getItem('navTraffic') === '1'; } catch (e) { return false; } }
+// The choice is kept under a new name (3.12): the old one was also written by
+// the "traffic now" button, so the layer stayed on in the navigation for
+// everybody who had pressed it once.
+function _geoTrafficOn() { try { return localStorage.getItem('navTraffic2') === '1'; } catch (e) { return false; } }
 function _trafficUrl() {
   return 'https://api.tomtom.com/traffic/map/4/tile/flow/relative/{z}/{x}/{y}.png?key=' + TT_WEB_KEY + '&thickness=14&t=' + Math.floor(Date.now() / 300000);
 }
-function geoTraffic(on) {
-  try { localStorage.setItem('navTraffic', on ? '1' : ''); } catch (e) {}
+// visit: shown for this look only (the button under "parking and road"),
+// leaving the saved choice as it was
+function geoTraffic(on, visit) {
+  if (!visit) { try { localStorage.setItem('navTraffic2', on ? '1' : ''); } catch (e) {} }
+  if (!on) GEO.trafficVisit = null;
   var c = document.getElementById('map-geo-traffic'); if (c) c.checked = !!on;
   var lf = window.Leaflet;
   if (!lf || !GEO.map) return;
@@ -11887,7 +11897,7 @@ function _trafficLegend(on) {
     var sw = function (c, t) { return '<div style="display:flex;align-items:center;gap:5px;"><span style="width:18px;height:6px;border-radius:3px;background:' + c + ';"></span>' + t + '</div>'; };
     el.innerHTML = '<div dir="' + (window.LANG === 'en' ? 'ltr' : 'rtl') + '" style="background:#0b2a4a;color:#fff;border-radius:11px;padding:7px 10px;font-family:inherit;font-size:0.72rem;box-shadow:0 4px 14px rgba(0,0,0,.3);">'
       + '<div style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:0.8rem;"><span class="road-pulse" style="width:9px;height:9px;border-radius:50%;background:#e53935;"></span>🚦 ' + L('עומסי תנועה עכשיו', 'Traffic now')
-      + '<button type="button" onclick="geoTraffic(false)" aria-label="' + L('סגירה', 'Close') + '" style="margin-inline-start:auto;border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer;">✕</button></div>'
+      + '<button type="button" onclick="geoTraffic(false, !!GEO.trafficVisit)" aria-label="' + L('סגירה', 'Close') + '" style="margin-inline-start:auto;border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer;">✕</button></div>'
       + '<div style="display:grid;grid-template-columns:auto auto;gap:4px 12px;margin-top:6px;">' + sw('#30d030', L('זורם', 'Flowing')) + sw('#f0b040', L('איטי', 'Slow')) + sw('#f44336', L('עומס כבד', 'Heavy')) + sw('#7f0000', L('כמעט עומד', 'Nearly stopped')) + '</div>'
       + '<div style="opacity:.7;font-size:0.64rem;margin-top:4px;">TomTom · ' + L('מתרענן כל 5 דק\'', 'refreshed every 5 min') + '</div></div>';
     return el;
@@ -11897,20 +11907,37 @@ function _trafficLegend(on) {
 }
 // From the arrival screen: the map over the valley and the motorway, with
 // the traffic on it.
+// The panel it was opened from closes, and comes back when the map closes
+// (3.12: the map used to open behind it). Everything here is for this look
+// only: closing the map puts the layer and the base map back as they were.
 function openTrafficMap() {
-  openM('mapModal'); loadMap('gps');
+  var from = _openModalId && _openModalId !== 'mapModal' ? _openModalId : null;
+  if (from) openFrom(from, 'mapModal'); else openM('mapModal');
+  loadMap('gps');
   var n = 0, t = setInterval(function () {
     if (window.Leaflet && GEO.map) {
       clearInterval(t);
-      // our map covers the resort only: the roads need the regular one (for
-      // this visit, the saved choice untouched)
+      var was = { mode: OURMAP.mode, traffic: _geoTrafficOn() };
+      // our map covers the resort only: the roads need the regular one
       if (OURMAP.mode === 'ours') { OURMAP.mode = 'osm'; try { _omApply(); } catch (e) {} }
-      geoTraffic(true);
-      // the map frames the reader or the resort once it has loaded: the valley
-      // is set after that, and again a moment later
-      [0, 900, 2200].forEach(function (ms) { setTimeout(function () { try { GEO.map.setView([45.78, 7.66], 11, { animate: false }); } catch (e) {} }, ms); });
+      geoTraffic(true, true);
+      GEO.trafficVisit = was;
+      // the road up the valley, Châtillon to Cervinia, once the map has framed
+      // the reader or the resort, and again a moment later
+      var road = [[45.745, 7.585], [45.945, 7.665]];
+      [0, 900, 2200].forEach(function (ms) { setTimeout(function () { try { GEO.map.fitBounds(road, { padding: [20, 20], animate: false }); } catch (e) {} }, ms); });
     } else if (++n > 40) clearInterval(t);
   }, 250);
+}
+// closing the map after a look at the traffic
+function _trafficVisitEnd() {
+  var was = GEO.trafficVisit;
+  if (!was) return;
+  GEO.trafficVisit = null;
+  if (!was.traffic) geoTraffic(false, true);
+  if (OURMAP.mode !== was.mode) { OURMAP.mode = was.mode; try { _omApply(); } catch (e) {} }
+  // the next look at the map starts at the resort again, not over the valley
+  try { if (GEO.map) GEO.map.setView(GEO_HOME, 14, { animate: false }); } catch (e) {}
 }
 function _geoReliefOn() { try { return localStorage.getItem('navRelief') === '1'; } catch (e) { return false; } }
 function geoRelief(on) {
@@ -31302,15 +31329,44 @@ async function _admRenderUsers() {
       <!-- Getting there first (Yossi, 10.11): most people open this card
            before the trip, and parking matters only once there with a car. -->
       <button id="park-tab-transport" onclick="switchParkTab('transport')" class="ttab-btn ttab-active" style="flex:1;" data-en="🚌 Getting there">🚌 הגעה</button>
-      <button id="park-tab-parking"   onclick="switchParkTab('parking')"   class="ttab-btn" style="flex:1;" data-en="🅿️ Parking and road">🅿️ חניה וכביש</button>
+      <button id="park-tab-parking"   onclick="switchParkTab('parking')"   class="ttab-btn" style="flex:1;" data-en="🛣️ Road and parking">🛣️ כביש וחניה</button>
       <button id="park-tab-emergency" onclick="switchParkTab('emergency')" class="ttab-btn" style="flex:1;" data-en="🚨 Emergency">🚨 חירום</button>
     </div>
 
     <!-- PARKING TAB -->
     <div id="park-panel-parking" style="display:none;">
-      <h3 style="margin:0 0 6px;font-size:1.05rem;" data-en="🅿️ Parking in Cervinia">🅿️ חניה בצ'רוויניה</h3>
+      <h3 style="margin:0 0 6px;font-size:1.05rem;" data-en="🛣️ The road and parking">🛣️ הכביש והחניה</h3>
       <div class="checked-on" style="font-size:0.71rem;margin-bottom:12px;"></div>
 
+      <!-- Two rows that open (3.12): the road first and open, since the live
+           traffic was found by nobody at the bottom of the parking list. -->
+      <details class="fold" open style="margin-bottom:10px;">
+        <summary style="font-weight:bold;" data-en="🚦 The road up and the traffic now">🚦 הכביש לכפר ועומסי התנועה עכשיו</summary>
+        <div class="fold-body">
+        <div style="font-size:0.85rem;font-weight:bold;margin-bottom:9px;" data-en="🛣️ SR46 road conditions — Aosta ← → Cervinia">🛣️ מצב כביש SR46 — אאוסטה ← → צ'רוויניה</div>
+        <!-- filled from the live reading (TomTom, 2.12): the valley road and the A5 -->
+        <div id="road-live" style="display:none;margin-bottom:9px;"></div>
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <a href="https://infomobilita.regione.vda.it/" target="_blank"
+            style="padding:10px 14px;background:#1a73e8;color:white;border-radius:9px;text-decoration:none;font-size:0.85rem;font-weight:bold;display:block;text-align:center;" data-en="🔴 Live road conditions — Infomobilità VDA">
+            🔴 מצב כביש חי — Infomobilità VDA
+          </a>
+          <button type="button" onclick="openTrafficMap()"
+            style="padding:10px 14px;background:#2e7d32;color:white;border:0;border-radius:9px;font-family:inherit;font-size:0.85rem;font-weight:bold;cursor:pointer;" data-en="🚦 Traffic now on the map">
+            🚦 עומסי תנועה עכשיו על המפה
+          </button>
+          <a href="https://www.google.com/maps/dir/Milano/Breuil-Cervinia" target="_blank"
+            style="padding:10px 14px;background:#0a192f;color:white;border-radius:9px;text-decoration:none;font-size:0.85rem;font-weight:bold;display:block;text-align:center;" data-en="🗺️ Navigate to Cervinia — Google Maps">
+            🗺️ ניווט ל-Cervinia — Google Maps
+          </a>
+        </div>
+        <div style="margin-top:9px;font-size:0.76rem;color:#888;line-height:1.7;" data-en="📻 VDA radio: &lt;bdi dir=&quot;ltr&quot;&gt;FM 97.8&lt;/bdi&gt; · road closures: &lt;a href=&quot;tel:800007772&quot; style=&quot;color:#1a73e8;&quot;&gt;&lt;bdi dir=&quot;ltr&quot;&gt;800 007 772&lt;/bdi&gt;&lt;/a&gt;">
+          📻 רדיו VDA: <bdi dir="ltr">FM 97.8</bdi> · חסימות דרכים: <a href="tel:800007772" style="color:#1a73e8;"><bdi dir="ltr">800 007 772</bdi></a>
+        </div>
+      </details>
+      <details class="fold" style="margin-bottom:10px;">
+        <summary style="font-weight:bold;" data-en="🅿️ Car parks in Cervinia: prices, hours, tips">🅿️ חניונים בצ'רוויניה: מחירים, שעות וטיפים</summary>
+        <div class="fold-body">
       <div id="parking-lots-list" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
 
         <!-- Paid parking 1 — Gondola -->
@@ -31391,30 +31447,8 @@ async function _admRenderUsers() {
         </div>
 
       </div>
-
-      <!-- Road status -->
-      <div style="border-top:1px solid #eee;padding-top:12px;">
-        <div style="font-size:0.85rem;font-weight:bold;margin-bottom:9px;" data-en="🛣️ SR46 road conditions — Aosta ← → Cervinia">🛣️ מצב כביש SR46 — אאוסטה ← → צ'רוויניה</div>
-        <!-- filled from the live reading (TomTom, 2.12): the valley road and the A5 -->
-        <div id="road-live" style="display:none;margin-bottom:9px;"></div>
-        <div style="display:flex;flex-direction:column;gap:7px;">
-          <a href="https://infomobilita.regione.vda.it/" target="_blank"
-            style="padding:10px 14px;background:#1a73e8;color:white;border-radius:9px;text-decoration:none;font-size:0.85rem;font-weight:bold;display:block;text-align:center;" data-en="🔴 Live road conditions — Infomobilità VDA">
-            🔴 מצב כביש חי — Infomobilità VDA
-          </a>
-          <button type="button" onclick="openTrafficMap()"
-            style="padding:10px 14px;background:#2e7d32;color:white;border:0;border-radius:9px;font-family:inherit;font-size:0.85rem;font-weight:bold;cursor:pointer;" data-en="🚦 Traffic now on the map">
-            🚦 עומסי תנועה עכשיו על המפה
-          </button>
-          <a href="https://www.google.com/maps/dir/Milano/Breuil-Cervinia" target="_blank"
-            style="padding:10px 14px;background:#0a192f;color:white;border-radius:9px;text-decoration:none;font-size:0.85rem;font-weight:bold;display:block;text-align:center;" data-en="🗺️ Navigate to Cervinia — Google Maps">
-            🗺️ ניווט ל-Cervinia — Google Maps
-          </a>
         </div>
-        <div style="margin-top:9px;font-size:0.76rem;color:#888;line-height:1.7;" data-en="📻 VDA radio: &lt;bdi dir=&quot;ltr&quot;&gt;FM 97.8&lt;/bdi&gt; · road closures: &lt;a href=&quot;tel:800007772&quot; style=&quot;color:#1a73e8;&quot;&gt;&lt;bdi dir=&quot;ltr&quot;&gt;800 007 772&lt;/bdi&gt;&lt;/a&gt;">
-          📻 רדיו VDA: <bdi dir="ltr">FM 97.8</bdi> · חסימות דרכים: <a href="tel:800007772" style="color:#1a73e8;"><bdi dir="ltr">800 007 772</bdi></a>
-        </div>
-      </div>
+      </details>
     </div>
 
     <!-- EMERGENCY TAB --><!-- EMERGENCY TAB -->
