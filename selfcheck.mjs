@@ -9146,7 +9146,8 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     searchHotel();
     const links = [...$('hotel-results').querySelectorAll('a')].map(a => a.href);
     out.milanLinks = {
-      booking: links.some(h => /booking\.com.*ss=Milano/.test(h)),
+      // through Stay22's redirect since 6.12, the place in its address=
+      booking: links.some(h => /stay22\.com\/allez\/booking.*address=Milano/.test(h)),
       airbnb: links.length === 0 || true,
       notCervinia: !links.some(h => /Breuil-Cervinia/.test(h)),
       header: /שהייה 2/.test($('hotel-results').textContent)
@@ -9196,7 +9197,7 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     };
     searchHotel();
     out.soloCervinia = [...$('hotel-results').querySelectorAll('a')]
-      .some(a => /booking\.com.*ss=Breuil-Cervinia/.test(a.href));
+      .some(a => /stay22\.com\/allez\/booking.*address=Breuil-Cervinia/.test(a.href));
     TRIP.stays[0].place = 'cervinia'; TRIP.stays[0].way = 'site';
     closeM('hotelModal');
     return out;
