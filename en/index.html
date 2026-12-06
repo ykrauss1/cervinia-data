@@ -1795,7 +1795,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.114';
+  var v='v19.116';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -16232,6 +16232,7 @@ function searchFlight() {
   const gfWithDates = gFlightsUrl(org, fCode, dr.ci, dr.co, pax);
   const links = [
     { icon: _svcIcon('ico-candle'), title: L('Kosher Fly — המנוע שלנו', 'Kosher Fly — our search engine') + ' <span style="font-size:0.62rem;font-weight:bold;background:#f0a500;color:#fff;border-radius:4px;padding:1px 5px;vertical-align:middle;">BETA</span>', desc: L('סינון שבת וחג ועוד אפשרויות רבות · בהרצה — ייתכנו טעויות', 'Filters out Shabbat and holidays, and much more · in testing — there may be errors'), url: kosherFlyUrl(fCode, dr.ci, dr.co, pax) },
+    { icon: '✈️', title: 'Aviasales', desc: L('השוואת מחירים והזמנה', 'Compare and book'), url: _aviaUrl(org, fCode, dr.ci, dr.co, pax) },
     { icon: '✈️', title: 'Google Flights', desc: L('לוח מחירים לפי תאריך' + (isDirect || org !== 'TLV' ? '' : ' · ללא ישיר'), 'Price calendar by date'), url: gfWithDates },
     { icon: '✈️', title: 'Skyscanner', desc: L('השוואת מחירים', 'Price comparison'), url: skUrl },
     { icon: '✈️', title: 'Kayak', desc: L('השוואה כוללת', 'Broad comparison'), url: 'https://www.kayak.com/flights/' + org + '-' + fCode + '/' + dr.ci + '/' + dr.co + '?adults=' + pax },
@@ -16616,6 +16617,13 @@ var TP_LINKS = {
 // 6.12). Filters ride in the URL: the desk in the terminal, the company, the
 // gearbox (names read off their filter panel, 6.12). plc is their place
 // code: Malpensa, Bergamo and Turin (EB_PLC; Linate not yet).
+// Aviasales' search for a route and dates, through Travelpayouts (the full
+// form of their link tool, 6.12) - a booking there is credited to the site
+var TP_AVIA = 'https://tp.media/r?campaign_id=100&marker=738641&p=4114&trs=610178&u=';
+function _aviaUrl(o, d, ci, co, pax) {
+  var dm = function (iso) { return String(iso).slice(8, 10) + String(iso).slice(5, 7); };
+  return TP_AVIA + encodeURIComponent('https://www.aviasales.com/search/' + String(o).toUpperCase() + dm(ci) + String(d).toUpperCase() + (co ? dm(co) : '') + Math.max(1, Math.min(9, parseInt(pax, 10) || 1)));
+}
 var TP_EB = 'https://tp.media/r?campaign_id=10&marker=738641&p=2018&trs=610178&u=';
 // their place codes, read off their search (6.12)
 var EB_PLC = { MXP: 2042, BGY: 38805, TRN: 11304 };
@@ -17035,6 +17043,7 @@ function searchAll() {
     { kind: 'flight', icon: _svcIcon('ico-candle'), title: L('Kosher Fly — המנוע שלנו', 'Kosher Fly — our search engine') + ' <span style="font-size:0.62rem;font-weight:bold;background:#f0a500;color:#fff;border-radius:4px;padding:1px 5px;vertical-align:middle;">BETA</span>', desc: L('סינון שבת וחג ועוד אפשרויות רבות · בהרצה — ייתכנו טעויות', 'Filters out Shabbat and holidays, and much more · in testing — there may be errors'), url: kosherFlyUrl(airCode, dr.ci, dr.co, adults) },
     { kind: 'flight', icon: '✈️', title: 'Google Flights', desc: L('לוח מחירים לפי תאריך', 'Price calendar by date'), url: gfUrl },
     { kind: 'flight', icon: '✈️', title: 'Skyscanner', desc: L('השוואת מחירים', 'Price comparison'), url: skUrl },
+    { kind: 'flight', icon: '✈️', title: 'Aviasales', desc: L('השוואת מחירים והזמנה', 'Compare and book'), url: _aviaUrl(flOrigin() || 'TLV', airCode, dr.ci, dr.co, adults) },
     { kind: 'flight', icon: '✈️', title: 'Kayak', desc: L('השוואה כוללת', 'Broad comparison'), url: 'https://www.kayak.com/flights/' + org + '-' + airCode + '/' + dr.ci + '/' + dr.co + '?adults=' + adults },
   ];
   if (hasHotel) {
@@ -25332,7 +25341,7 @@ function planTrip() {
   if (A) {
     html += '<div style="font-size:0.75rem;color:#8a95a3;margin:10px 0 7px;">🛬 ' + A.head + '</div>'
           + A.cards.join('') + _stayCard(ap, 'in', A, null) + _dayCard(ap, 'in', A, null);
-    if (!B) html += _tripDrive(pl, ap, pax, 'in', A);
+    // (the transfer and car cards come once, below: a one-way arrival had them twice)
   }
   if (B) {
     html += '<div style="font-size:0.75rem;color:#8a95a3;margin:10px 0 7px;">🛫 ' + B.head + '</div>'
@@ -25460,6 +25469,28 @@ function _showStay() {
   if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
+// Dereh Haski (דרך הסקי, Natan Moore): an Israeli transfer firm we work with
+// (6.12). Their own price list for 2027, each way, a van for up to 8:
+// Turin 320, Malpensa 430, Bergamo 520. They state a licensed service with
+// passenger insurance and English-speaking drivers waiting with a name
+// sign; cancellation up to 7 days before, less 5% or 100 shekels, whichever
+// is lower. Booking by WhatsApp, phone or e-mail.
+var DH = { TRN: 320, MXP: 430, BGY: 520, phone: '972506623395', mail: 'reservations@dereh-haski.co.il' };
+function _derehHaski(ap) {
+  if (!DH[ap]) return '';
+  var msg = L('שלום, הגעתי מ-CerviniaLive. אשמח להצעה להסעה מ' + TP_AP_HE[ap] + ' לצ\'רוויניה.\nתאריכים ושעות:\nמספר נוסעים (כולל ילדים):\nמטען:',
+              'Hello, I came from CerviniaLive. I would like a quote for a transfer from ' + TP_AP_EN[ap] + ' to Cervinia.\nDates and times:\nPassengers (including children):\nLuggage:');
+  return '<div style="margin-top:9px;padding-top:9px;border-top:1px dashed #b9d2ec;">'
+    + '<b>' + L('דרך הסקי', 'Dereh Haski') + '</b> <span style="font-size:0.72rem;color:#5a7a99;">' + L('· חברה ישראלית, שיתוף פעולה עם האתר', '· an Israeli firm we work with') + '</span><br>'
+    + L('<b>€' + DH[ap] + '</b> לכיוון לרכב עד 8 נוסעים, מ' + TP_AP_HE[ap] + ' עד צ\'רוויניה. לפי החברה: שירות מורשה עם ביטוח נוסעים, נהגים דוברי אנגלית שמחכים בשדה עם שלט ושמך. ביטול עד 7 ימים לפני, בניכוי 5% או 100 ש"ח, הנמוך מביניהם.',
+        '<b>€' + DH[ap] + '</b> each way for a vehicle of up to 8, ' + TP_AP_EN[ap] + ' to Cervinia. As they put it: a licensed service with passenger insurance, English-speaking drivers waiting with a name sign. Cancellation up to 7 days before, less 5% or 100 shekels, whichever is lower.')
+    + '<br><a href="https://wa.me/' + DH.phone + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener" style="color:#1a4f85;font-weight:bold;">' + L('💬 הזמנה בוואטסאפ ←', '💬 Book on WhatsApp →') + '</a>'
+    + ' · <a href="tel:+' + DH.phone + '" style="color:#1a4f85;"><bdi>+972-50-662-3395</bdi></a>'
+    + ' · <a href="mailto:' + DH.mail + '" style="color:#1a4f85;">' + L('מייל', 'e-mail') + '</a>'
+    + '<div style="font-size:0.72rem;color:#5a7a99;margin-top:3px;">' + L('לשלוח: שם מלא באנגלית, טלפון, מייל, מקום האיסוף וההחזרה, תאריכים ושעות, מספר נוסעים (ילדים ותינוקות), ומטען (מזוודות וציוד סקי).',
+        'Send: full name, phone, e-mail, pick-up and drop-off places, dates and times, passengers (children and infants), and luggage (cases and ski gear).') + '</div></div>';
+}
+
 // The two options that always work, priced for however many legs were asked.
 function _tripDrive(pl, ap, pax, mode, A, B) {
   if (mode === 'in' && A && B) return '';
@@ -25485,7 +25516,8 @@ function _tripDrive(pl, ap, pax, mode, A, B) {
         ? ' בחזרה — <b>צאו מהמלון ב-' + _hhmm(B.leaveBy - ap.drive_min) + '</b>.'
         : '')
     + (TP_LINKS.transfer[(ap.id || '').toUpperCase()] ? '<br><a href="' + TP_LINKS.transfer[(ap.id || '').toUpperCase()] + '" target="_blank" rel="noopener sponsored" style="color:#1a4f85;font-weight:bold;">'
-        + L('🔎 מחיר והזמנה ב-Kiwitaxi ←', '🔎 Price and booking on Kiwitaxi →') + '</a>' + _affNote() : ''));
+        + L('🔎 מחיר והזמנה ב-Kiwitaxi ←', '🔎 Price and booking on Kiwitaxi →') + '</a>' + _affNote() : '')
+    + _derehHaski((ap.id || '').toUpperCase()));
   var desk = A && A.desk;
   var tint = desk ? (desk.level === 2 ? ['#fff6f3', '#e8a088', '#9c3b16']
                                       : ['#fffaf0', '#e8c488', '#8a5a00'])
