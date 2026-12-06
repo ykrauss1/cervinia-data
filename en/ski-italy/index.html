@@ -1688,6 +1688,10 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 .rec-foot{padding:2px 14px 0;font-size:.66rem;color:#a9c3e0;line-height:1.5}
 @keyframes roadPulse{0%{box-shadow:0 0 0 0 rgba(229,57,53,.7)}70%{box-shadow:0 0 0 9px rgba(229,57,53,0)}100%{box-shadow:0 0 0 0 rgba(229,57,53,0)}}
 .road-pulse{animation:roadPulse 1.6s infinite}
+/* the car cards' airport (6.12) */
+.rcar-aps { display: flex; gap: 6px; margin: 2px 0 8px; flex-wrap: wrap; }
+.rcar-aps button { border: 1px solid #c9d8ea; background: #fff; color: #2c4a6b; border-radius: 16px; padding: 5px 13px; font: 700 0.8rem inherit; cursor: pointer; }
+.rcar-aps button.on { background: #1a5fb4; border-color: #1a5fb4; color: #fff; }
 /* recent searches (6.12) */
 .rs-row:empty { display: none; }
 .rs-row { margin-bottom: 10px; }
@@ -1825,7 +1829,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.112';
+  var v='v19.113';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -16319,9 +16323,9 @@ function searchCar() {
       desc: picked.length ? picked.join(L(' ו', ' and ')) + L(' — לסמן בדף', ' — tick them on the site') : L('השוואת מחירים', 'Price comparison'),
       url: skyCarUrl(cCode, dr.ci, dr.co) },
   ];
-  if (cCode === 'MXP')
-    links.push({ icon: '🚗', title: 'EconomyBookings', desc: L('השוואת מחירים במלפנסה — התאריכים, השעות' + (picked.length ? ' ו' + picked.join(' ו') : '') + ' עוברים בקישור', 'Price comparison at Malpensa — dates, times' + (picked.length ? ', ' + picked.join(', ') : '') + ' passed on in the link'),
-      url: _ebResults({ ci: dr.ci, co: dr.co, up: pickup, back: dropoff, auto: automatic ? true : null, term: !!atTerminal }) });
+  if (EB_PLC[cCode])
+    links.push({ icon: '🚗', title: 'EconomyBookings', desc: L('השוואת מחירים ב' + TP_AP_HE[cCode] + ' — התאריכים, השעות' + (picked.length ? ' ו' + picked.join(' ו') : '') + ' עוברים בקישור', 'Price comparison at ' + TP_AP_EN[cCode] + ' — dates, times' + (picked.length ? ', ' + picked.join(', ') : '') + ' passed on in the link'),
+      url: _ebResults({ ap: cCode, ci: dr.ci, co: dr.co, up: pickup, back: dropoff, auto: automatic ? true : null, term: !!atTerminal }) });
   else if (TP_LINKS.car[cCode])
     links.push({ icon: '🚗', title: 'EconomyBookings', desc: L('השוואת מחירים ב' + TP_AP_HE[cCode] + ' — התאריכים נבחרים בדף', 'Price comparison at ' + TP_AP_EN[cCode] + ' — pick the dates on the site'), url: TP_LINKS.car[cCode] });
   try { _rsSave('car', { at: cCode, ci: dr.ci, co: dr.co, up: pickup, back: dropoff, auto: !!automatic, term: !!atTerminal }); } catch (e) {}
@@ -16644,9 +16648,11 @@ var TP_LINKS = {
 // EconomyBookings' results page for a search, through Travelpayouts' own
 // redirect so the booking is credited (the full form of their link tool,
 // 6.12). Filters ride in the URL: the desk in the terminal, the company, the
-// gearbox (names read off their filter panel, 6.12). Malpensa only: plc is
-// their place code, known for MXP alone.
+// gearbox (names read off their filter panel, 6.12). plc is their place
+// code: Malpensa, Bergamo and Turin (EB_PLC; Linate not yet).
 var TP_EB = 'https://tp.media/r?campaign_id=10&marker=738641&p=2018&trs=610178&u=';
+// their place codes, read off their search (6.12)
+var EB_PLC = { MXP: 2042, BGY: 38805, TRN: 11304 };
 function _ebResults(o) {
   var a = String(o.ci).split('-'), b = String(o.co).split('-');
   var hm = function (t) { return String(t || '10:00').replace(':', ''); };
@@ -16657,7 +16663,7 @@ function _ebResults(o) {
   if (o.auto === false) f.push('carSpecificationsTransmission:manualTransmissionSpec');
   var u = 'https://www.economybookings.com/en/cars/results?cr=107&crcy=EUR&lang=en&age=35'
     + '&py=' + a[0] + '&pm=' + a[1] + '&pd=' + a[2] + '&dy=' + b[0] + '&dm=' + b[1] + '&dd=' + b[2]
-    + '&pt=' + hm(o.up) + '&dt=' + hm(o.back) + '&plc=2042&dlc=2042&pcntry=IT'
+    + '&pt=' + hm(o.up) + '&dt=' + hm(o.back) + '&plc=' + EB_PLC[o.ap || 'MXP'] + '&dlc=' + EB_PLC[o.ap || 'MXP'] + '&pcntry=IT'
     + (f.length ? '&filters=' + encodeURIComponent(f.join(';') + ';') : '')
     + (o.term !== false ? '&pfilters=' + encodeURIComponent('pickUpLocations:DeskInTerminal') : '');
   return TP_EB + encodeURIComponent(u);
@@ -16763,9 +16769,15 @@ async function _recLoad() {
     if (j.cars_checked) REC_CAR_CHECKED = j.cars_checked;
     // a place left out of the file this week had no price: its card hides
     if (j.stays) REC.forEach(function (s) { s.price = j.stays[s.id] || {}; });
-    if (j.cars) REC_CARS.forEach(function (c) {
-      var x = j.cars[c.id];
-      if (x) { c.price = x.price; c.comp = x.comp || 0; c.auto = x.auto; c.autoComp = x.autoComp || 0; }
+    // cars: Malpensa; cars_ap: every airport read (6.12)
+    var byAp = j.cars_ap || {};
+    if (j.cars && !byAp.MXP) byAp.MXP = j.cars;
+    Object.keys(byAp).forEach(function (a) {
+      (REC_CARS_AP[a] || []).forEach(function (c) {
+        var x = byAp[a][c.id];
+        if (x) { c.price = x.price; c.comp = x.comp || 0; c.auto = x.auto; c.autoComp = x.autoComp || 0; }
+        else { c.price = 0; c.auto = 0; }   // not read: its card hides
+      });
     });
     try { _recRender(); } catch (e) {}
     try { _recCarRender(); } catch (e) {}
@@ -16914,17 +16926,64 @@ var REC_CARS = [
     rib: ['פתוח 24 שעות', 'Open 24 h'],
     note: ['יקר יותר, אבל הדלפק פתוח כל הלילה – למי שנוחת מאוחר.', 'Dearer, but the desk is open all night – for late arrivals.'] }
 ];
+// Bergamo and Turin (6.12): the desks in the terminal there, picked the way
+// Malpensa's were - our pick, the cheap ones, a well-rated big name. Scores
+// and review counts are EconomyBookings' for that airport's desk, read on
+// 6.12; no opening hours where they were not checked.
+var REC_CARS_BGY = [
+  { id: 'locauto', name: 'Locauto', abbr: 'LA', col: '#0b6e4f', price: 115, comp: 141, auto: 169, autoComp: 169, score: '8.2', reviews: 110,
+    hours: ['', ''], where: ['בטרמינל', 'In the terminal'], rib: ['הבחירה שלנו', 'Our pick'],
+    note: ['הציון הגבוה ביותר מבין החברות הזולות בטרמינל, עם הרבה חוות דעת.', 'The best score among the cheaper terminal desks, with many reviews.'] },
+  { id: 'goldcar', name: 'Goldcar', abbr: 'GC', col: '#e6a100', price: 59, comp: 77, auto: 81, autoComp: 81, score: '6.8', reviews: 99,
+    hours: ['', ''], where: ['בטרמינל', 'In the terminal'], low: true,
+    note: ['מחיר נמוך מאוד וציון בינוני. כדאי ביטוח ביטול השתתפות עצמית בביטוח הנסיעות.', 'A very low price and a middling score. Get excess cover with your travel insurance.'] },
+  { id: 'icr', name: 'Italy Car Rent', abbr: 'IC', col: '#1565c0', price: 76, comp: 86, auto: 86, autoComp: 0, score: '6.7', reviews: 51,
+    hours: ['', ''], where: ['בטרמינל', 'In the terminal'], low: true,
+    note: ['זול, עם דלפק בטרמינל. כדאי לצלם את הרכב בווידאו באיסוף ובהחזרה.', 'Cheap, with a terminal desk. Video the car at pick-up and return.'] },
+  { id: 'alamo', name: 'Alamo', abbr: 'AL', col: '#00539b', price: 208, comp: 237, auto: 267, autoComp: 283, score: '8.9', reviews: 21,
+    hours: ['', ''], where: ['בטרמינל', 'In the terminal'], rib: ['הציון הכי גבוה', 'Top score'],
+    note: ['יקר יותר, עם הציון הגבוה ביותר בשדה.', 'Dearer, with the best score at the airport.'] },
+  { id: 'sixt', name: 'SIXT', abbr: 'SX', col: '#ff5f00', price: 257, comp: 257, auto: 286, autoComp: 297, score: '8.2', reviews: 31,
+    hours: ['', ''], where: ['בטרמינל', 'In the terminal'],
+    note: ['חברה גדולה עם ציון טוב.', 'A big name with a good score.'] }
+];
+var REC_CARS_TRN = [
+  { id: 'locauto', name: 'Locauto', abbr: 'LA', col: '#0b6e4f', price: 110, comp: 124, auto: 164, autoComp: 164, score: '8.7', reviews: 82,
+    hours: ['', ''], where: ['בטרמינל', 'In the terminal'], rib: ['הבחירה שלנו', 'Our pick'],
+    note: ['ציון גבוה מאוד במחיר בינוני.', 'A very high score at a middling price.'] },
+  { id: 'icr', name: 'Italy Car Rent', abbr: 'IC', col: '#1565c0', price: 65, comp: 118, auto: 70, autoComp: 0, score: '7.2', reviews: 68,
+    hours: ['', ''], where: ['בטרמינל', 'In the terminal'], rib: ['זול בטרמינל', 'Cheap in the terminal'],
+    note: ['זול, ובטורינו עם ציון סביר. כדאי לצלם את הרכב בווידאו באיסוף ובהחזרה.', 'Cheap, and in Turin with a fair score. Video the car at pick-up and return.'] },
+  { id: 'ecovia', name: 'Ecovia', abbr: 'EV', col: '#2e7d32', price: 76, comp: 90, auto: 82, autoComp: 93, score: '7.5', reviews: 21,
+    hours: ['', ''], where: ['בטרמינל', 'In the terminal'],
+    note: ['זול עם ציון טוב, גם באוטומט.', 'Cheap with a good score, automatics too.'] },
+  { id: 'maggiore', name: 'Maggiore', abbr: 'MG', col: '#0d47a1', price: 198, comp: 238, auto: 242, autoComp: 0, score: '8.4', reviews: 61,
+    hours: ['', ''], where: ['בטרמינל', 'In the terminal'],
+    note: ['חברה איטלקית ותיקה עם ציון גבוה.', 'An old Italian firm with a high score.'] },
+  { id: 'europcar', name: 'Europcar', abbr: 'EC', col: '#007a33', price: 241, comp: 288, auto: 234, autoComp: 314, score: '8.6', reviews: 21,
+    hours: ['', ''], where: ['בטרמינל', 'In the terminal'],
+    note: ['יקר יותר, עם ציון גבוה.', 'Dearer, with a high score.'] }
+];
+var REC_CARS_AP = { MXP: REC_CARS, BGY: REC_CARS_BGY, TRN: REC_CARS_TRN };
+var REC_CAR_AP = (function () { try { var a = localStorage.getItem('cl_car_ap'); return REC_CARS_AP[a] ? a : 'MXP'; } catch (e) { return 'MXP'; } })();
+function _recCarAp(a) { if (!REC_CARS_AP[a]) return; REC_CAR_AP = a; try { localStorage.setItem('cl_car_ap', a); } catch (e) {} _recCarRender(); }
+// picking the airport in the car search shows that airport's cards
+document.addEventListener('change', function (e) {
+  if (e.target && e.target.id === 'airport-select-car' && REC_CARS_AP[e.target.value]) _recCarAp(e.target.value);
+});
 var REC_CAR_AUTO = false;
 function _recCarAuto(on) { REC_CAR_AUTO = !!on; _recCarRender(); }
 // the companies as EconomyBookings' filter names them
-var _EB_SUP = { locauto: 'locauto', sbc: 'sicily by car', goldcar: 'goldcar', icr: 'italy car rent', sixt: 'sixt' };
+var _EB_SUP = { locauto: 'locauto', sbc: 'sicily by car', goldcar: 'goldcar', icr: 'italy car rent', sixt: 'sixt',
+                ecovia: 'ecovia', maggiore: 'maggiore', alamo: 'alamo', europcar: 'europcar' };
 function _recCarRender() {
   var box = document.getElementById('rec-cars');
   if (!box) return;
   var CD = REC_CAR_DATES || REC_DATES, CK = REC_CAR_CHECKED || REC_CHECKED;
+  var AP = REC_CAR_AP, LIST = REC_CARS_AP[AP];
   // the cheapest of the two searches gets the 'cheapest' ribbon
-  var low = Math.min.apply(null, REC_CARS.map(function (c) { return (REC_CAR_AUTO ? c.auto : c.price) || 1e9; }));
-  var cards = REC_CARS.filter(function (c) { return REC_CAR_AUTO ? c.auto : c.price; }).map(function (c) {
+  var low = Math.min.apply(null, LIST.map(function (c) { return (REC_CAR_AUTO ? c.auto : c.price) || 1e9; }));
+  var cards = LIST.filter(function (c) { return REC_CAR_AUTO ? c.auto : c.price; }).map(function (c) {
     // the same search with automatic ticked (3.12); 0 = no bigger one
     var pr = REC_CAR_AUTO ? c.auto : c.price, cp = REC_CAR_AUTO ? c.autoComp : c.comp;
     var rib = pr === low ? ['הכי זול', 'Cheapest'] : c.rib;
@@ -16936,24 +16995,26 @@ function _recCarRender() {
       + '<div class="rcar-top" style="background:linear-gradient(135deg,' + c.col + ',' + c.col + 'cc)">'
       + (rib ? '<span class="rcar-rib">' + L(rib[0], rib[1]) + '</span>' : '')
       + '<span class="rcar-logo" style="color:' + c.col + '">' + c.abbr + '</span>'
-      + '<span><b><bdi>' + c.name + '</bdi></b><small>' + L('מלפנסה · דלפק בטרמינל', 'Malpensa · desk in the terminal') + '</small></span></div>'
+      + '<span><b><bdi>' + c.name + '</bdi></b><small>' + L(TP_AP_HE[AP] + ' · דלפק בטרמינל', TP_AP_EN[AP] + ' · desk in the terminal') + '</small></span></div>'
       + '<div class="rcar-body"><div class="rcar-facts">' + facts + '</div>'
       + '<div class="rcar-note">' + L(c.note[0], c.note[1]) + '</div>'
       + '<div class="rcar-price"><small>' + L('מ-', 'from ') + '</small><b><bdi>' + pr + ' €</bdi></b><small>' + L('ל-5 ימים', 'for 5 days') + ' · ≈<bdi>' + Math.round(pr / 5) + ' €</bdi> ' + L('ליום', 'a day') + '</small></div>'
       + (cp > pr ? '<div class="rcar-more">' + L('רכב קצת גדול יותר (Compact): מ-', 'A size up (Compact): from ') + '<bdi>' + cp + ' €</bdi></div>' : '')
       // straight to this company's cars for the sample dates, the gearbox
       // as ticked, so the offer on the card is the first thing there (6.12)
-      + '<a class="rec-cta" href="' + esc(_ebResults({ ci: CD.ci, co: CD.co, supplier: _EB_SUP[c.id], auto: !!REC_CAR_AUTO })) + '" target="_blank" rel="noopener sponsored">' + L('להצעה של ' + c.name + ' ←', 'See the ' + c.name + ' offer →') + '</a>'
+      + '<a class="rec-cta" href="' + esc(_ebResults({ ap: AP, ci: CD.ci, co: CD.co, supplier: _EB_SUP[c.id], auto: !!REC_CAR_AUTO })) + '" target="_blank" rel="noopener sponsored">' + L('להצעה של ' + c.name + ' ←', 'See the ' + c.name + ' offer →') + '</a>'
       + '</div></div>';
   }).join('');
   box.innerHTML = '<div class="rec-car-wrap">'
-    + '<div class="rec-head"><b>🚗 ' + L('חברות השכרה שבחרנו במלפנסה', 'Rental desks we picked at Malpensa') + '</b>'
+    + '<div class="rec-head"><b>🚗 ' + L('חברות השכרה שבחרנו ב' + TP_AP_HE[AP], 'Rental desks we picked at ' + TP_AP_EN[AP]) + '</b>'
     + '<label class="rcar-auto"><input type="checkbox"' + (REC_CAR_AUTO ? ' checked' : '') + ' onchange="_recCarAuto(this.checked)"> 🔄 ' + L('אוטומטי', 'Automatic') + '</label></div>'
+    // which airport (6.12): Malpensa first, the choice remembered
+    + '<div class="rcar-aps">' + ['MXP', 'BGY', 'TRN'].map(function (a) { return '<button type="button"' + (a === AP ? ' class="on"' : '') + ' onclick="_recCarAp(\'' + a + '\')">' + L(TP_AP_HE[a], TP_AP_EN[a]) + '</button>'; }).join('') + '</div>'
     + '<div class="rec-sub">' + L('כולן עם דלפק בתוך הטרמינל. מחירים לדוגמה לרכב הזול של כל חברה' + (REC_CAR_AUTO ? ' עם גיר אוטומטי' : ', גיר ידני') + ': איסוף ביום ראשון <bdi>' + _recDmy(CD.ci) + '</bdi> ב-<bdi>10:00</bdi>, החזרה ביום שישי <bdi>' + _recDmy(CD.co) + '</bdi> ב-<bdi>10:00</bdi>, כולל מסים. נבדק ב-<bdi>' + _recDmy(CK) + '</bdi>; המחיר משתנה.',
         'All with a desk inside the terminal. Sample prices for each company\'s cheapest ' + (REC_CAR_AUTO ? 'automatic' : 'manual') + ' car: pick-up Sunday <bdi>' + _recDmy(CD.ci) + '</bdi> at <bdi>10:00</bdi>, back Friday <bdi>' + _recDmy(CD.co) + '</bdi> at <bdi>10:00</bdi>, taxes in. Checked on <bdi>' + _recDmy(CK) + '</bdi>; prices change.') + '</div>'
     + '<div class="rec-row">' + cards + '</div>'
-    + '<div class="rec-foot">' + L('בחורף חובה ציוד שלג בעמק אאוסטה: בהשוואה סמן "Winter tires / snow chains" (באותם תאריכים מ-<bdi>112 €</bdi>). הקישור בכל כרטיס פותח את הרכבים של אותה חברה בתאריכים האלה; את התאריכים אפשר לשנות שם. הציונים מ-EconomyBookings; הקישור הוא קישור שותפים – בלי תוספת למחיר שלך, והאתר מקבל עמלה קטנה.',
-        'In winter snow gear is the law in the Aosta Valley: tick "Winter tires / snow chains" (from <bdi>€112</bdi> for the same dates). Each card\'s link opens that company\'s cars for these dates; you can change the dates there. Scores from EconomyBookings; the link is an affiliate link – no extra cost to you, the site earns a small commission.') + '</div>'
+    + '<div class="rec-foot">' + L('בחורף חובה ציוד שלג בעמק אאוסטה: בהשוואה סמן "Winter tires / snow chains"' + (AP === 'MXP' ? ' (באותם תאריכים מ-<bdi>112 €</bdi>)' : '') + '. הקישור בכל כרטיס פותח את הרכבים של אותה חברה בתאריכים האלה; את התאריכים אפשר לשנות שם. הציונים מ-EconomyBookings; הקישור הוא קישור שותפים – בלי תוספת למחיר שלך, והאתר מקבל עמלה קטנה.',
+        'In winter snow gear is the law in the Aosta Valley: tick "Winter tires / snow chains"' + (AP === 'MXP' ? ' (from <bdi>€112</bdi> for the same dates)' : '') + '. Each card\'s link opens that company\'s cars for these dates; you can change the dates there. Scores from EconomyBookings; the link is an affiliate link – no extra cost to you, the site earns a small commission.') + '</div>'
     + '</div>';
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { try { _recCarRender(); } catch (e) {} });
@@ -17048,7 +17109,7 @@ function searchAll() {
     links.push({ kind: 'car', icon: '🚗', title: 'Skyscanner', desc: carDesc, url: skyCarUrl(airCode, cci, cco) });
     if (TP_LINKS.car[airCode])
       links.push({ kind: 'car', icon: '🚗', title: 'EconomyBookings', desc: L('השוואת מחירים ב' + TP_AP_HE[airCode], 'Price comparison at ' + TP_AP_EN[airCode]),
-        url: airCode === 'MXP' ? _ebResults({ ci: cci, co: cco, up: pickup, back: dropoff, auto: automatic ? true : null, term: !!atTerminal }) : TP_LINKS.car[airCode] });
+        url: EB_PLC[airCode] ? _ebResults({ ap: airCode, ci: cci, co: cco, up: pickup, back: dropoff, auto: automatic ? true : null, term: !!atTerminal }) : TP_LINKS.car[airCode] });
   }
 
   // רנדר תוצאות בתיבות
