@@ -1824,7 +1824,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.110';
+  var v='v19.111';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -16742,6 +16742,9 @@ var REC_DATES = { ci: '2027-01-10', co: '2027-01-15' };
 // month on when its Sunday is less than a week away. What is written here
 // is the fallback when the file cannot be read.
 var REC_CHECKED = '2026-12-03';
+// The rental desks have their own sample dates and day, read daily on
+// GitHub (cars.yml, 6.12); until the file says otherwise, the lodging's.
+var REC_CAR_DATES = null, REC_CAR_CHECKED = null;
 function _recDmy(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? (+p[2]) + '.' + (+p[1]) + '.' + p[0] : ''; }
 function _recRange() {
   var a = String(REC_DATES.ci).split('-'), b = String(REC_DATES.co).split('-');
@@ -16755,6 +16758,8 @@ async function _recLoad() {
     if (!j || !j.ci || !j.co) throw new Error('no dates in the file');
     REC_DATES = { ci: j.ci, co: j.co };
     if (j.checked) REC_CHECKED = j.checked;
+    if (j.cars_ci && j.cars_co) REC_CAR_DATES = { ci: j.cars_ci, co: j.cars_co };
+    if (j.cars_checked) REC_CAR_CHECKED = j.cars_checked;
     // a place left out of the file this week had no price: its card hides
     if (j.stays) REC.forEach(function (s) { s.price = j.stays[s.id] || {}; });
     if (j.cars) REC_CARS.forEach(function (c) {
@@ -16915,6 +16920,7 @@ var _EB_SUP = { locauto: 'locauto', sbc: 'sicily by car', goldcar: 'goldcar', ic
 function _recCarRender() {
   var box = document.getElementById('rec-cars');
   if (!box) return;
+  var CD = REC_CAR_DATES || REC_DATES, CK = REC_CAR_CHECKED || REC_CHECKED;
   // the cheapest of the two searches gets the 'cheapest' ribbon
   var low = Math.min.apply(null, REC_CARS.map(function (c) { return (REC_CAR_AUTO ? c.auto : c.price) || 1e9; }));
   var cards = REC_CARS.filter(function (c) { return REC_CAR_AUTO ? c.auto : c.price; }).map(function (c) {
@@ -16936,14 +16942,14 @@ function _recCarRender() {
       + (cp > pr ? '<div class="rcar-more">' + L('רכב קצת גדול יותר (Compact): מ-', 'A size up (Compact): from ') + '<bdi>' + cp + ' €</bdi></div>' : '')
       // straight to this company's cars for the sample dates, the gearbox
       // as ticked, so the offer on the card is the first thing there (6.12)
-      + '<a class="rec-cta" href="' + esc(_ebResults({ ci: REC_DATES.ci, co: REC_DATES.co, supplier: _EB_SUP[c.id], auto: !!REC_CAR_AUTO })) + '" target="_blank" rel="noopener sponsored">' + L('להצעה של ' + c.name + ' ←', 'See the ' + c.name + ' offer →') + '</a>'
+      + '<a class="rec-cta" href="' + esc(_ebResults({ ci: CD.ci, co: CD.co, supplier: _EB_SUP[c.id], auto: !!REC_CAR_AUTO })) + '" target="_blank" rel="noopener sponsored">' + L('להצעה של ' + c.name + ' ←', 'See the ' + c.name + ' offer →') + '</a>'
       + '</div></div>';
   }).join('');
   box.innerHTML = '<div class="rec-car-wrap">'
     + '<div class="rec-head"><b>🚗 ' + L('חברות השכרה שבחרנו במלפנסה', 'Rental desks we picked at Malpensa') + '</b>'
     + '<label class="rcar-auto"><input type="checkbox"' + (REC_CAR_AUTO ? ' checked' : '') + ' onchange="_recCarAuto(this.checked)"> 🔄 ' + L('אוטומטי', 'Automatic') + '</label></div>'
-    + '<div class="rec-sub">' + L('כולן עם דלפק בתוך הטרמינל. מחירים לדוגמה לרכב הזול של כל חברה' + (REC_CAR_AUTO ? ' עם גיר אוטומטי' : ', גיר ידני') + ': איסוף ביום ראשון <bdi>' + _recDmy(REC_DATES.ci) + '</bdi> ב-<bdi>10:00</bdi>, החזרה ביום שישי <bdi>' + _recDmy(REC_DATES.co) + '</bdi> ב-<bdi>10:00</bdi>, כולל מסים. נבדק ב-<bdi>' + _recDmy(REC_CHECKED) + '</bdi>; המחיר משתנה.',
-        'All with a desk inside the terminal. Sample prices for each company\'s cheapest ' + (REC_CAR_AUTO ? 'automatic' : 'manual') + ' car: pick-up Sunday <bdi>' + _recDmy(REC_DATES.ci) + '</bdi> at <bdi>10:00</bdi>, back Friday <bdi>' + _recDmy(REC_DATES.co) + '</bdi> at <bdi>10:00</bdi>, taxes in. Checked on <bdi>' + _recDmy(REC_CHECKED) + '</bdi>; prices change.') + '</div>'
+    + '<div class="rec-sub">' + L('כולן עם דלפק בתוך הטרמינל. מחירים לדוגמה לרכב הזול של כל חברה' + (REC_CAR_AUTO ? ' עם גיר אוטומטי' : ', גיר ידני') + ': איסוף ביום ראשון <bdi>' + _recDmy(CD.ci) + '</bdi> ב-<bdi>10:00</bdi>, החזרה ביום שישי <bdi>' + _recDmy(CD.co) + '</bdi> ב-<bdi>10:00</bdi>, כולל מסים. נבדק ב-<bdi>' + _recDmy(CK) + '</bdi>; המחיר משתנה.',
+        'All with a desk inside the terminal. Sample prices for each company\'s cheapest ' + (REC_CAR_AUTO ? 'automatic' : 'manual') + ' car: pick-up Sunday <bdi>' + _recDmy(CD.ci) + '</bdi> at <bdi>10:00</bdi>, back Friday <bdi>' + _recDmy(CD.co) + '</bdi> at <bdi>10:00</bdi>, taxes in. Checked on <bdi>' + _recDmy(CK) + '</bdi>; prices change.') + '</div>'
     + '<div class="rec-row">' + cards + '</div>'
     + '<div class="rec-foot">' + L('בחורף חובה ציוד שלג בעמק אאוסטה: בהשוואה סמן "Winter tires / snow chains" (באותם תאריכים מ-<bdi>112 €</bdi>). הקישור בכל כרטיס פותח את הרכבים של אותה חברה בתאריכים האלה; את התאריכים אפשר לשנות שם. הציונים מ-EconomyBookings; הקישור הוא קישור שותפים – בלי תוספת למחיר שלך, והאתר מקבל עמלה קטנה.',
         'In winter snow gear is the law in the Aosta Valley: tick "Winter tires / snow chains" (from <bdi>€112</bdi> for the same dates). Each card\'s link opens that company\'s cars for these dates; you can change the dates there. Scores from EconomyBookings; the link is an affiliate link – no extra cost to you, the site earns a small commission.') + '</div>'
