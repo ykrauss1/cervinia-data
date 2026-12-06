@@ -11,45 +11,50 @@ puppeteerExtra.use(StealthPlugin());
 const CI = process.env.CI_DATE || '2027-01-10', CO = process.env.CO_DATE || '2027-01-15';
 // the places on the cards and the parties each is priced for
 const PLACES = [
-  { id: '3chalets', name: '3 Chalets', match: /3\s*chalet/i, who: ['family'] },
-  { id: 'maen', name: 'Casa di Maen', match: /casa di maen/i, who: ['family'] },
-  { id: 'cian', name: 'Hotel Punta Cian', match: /punta cian/i, who: ['couple', 'family'] },
-  { id: 'dama', name: 'Hotel Dama Bianca', match: /dama bianca/i, who: ['couple'] },
-  { id: 'miramonti', name: 'Hotel Miramonti Valtournenche', match: /miramonti/i, who: ['couple'] },
+  // Booking's own page of the place (its slug, as on the cards)
+  { id: '3chalets', slug: 'it/3chalet-suite-amp-spa', who: ['family'] },
+  { id: 'maen', slug: 'it/casa-di-maen', who: ['family'] },
+  { id: 'cian', slug: 'it/punta-cian', who: ['couple', 'family'] },
+  { id: 'dama', slug: 'it/dama-bianca', who: ['couple'] },
+  { id: 'miramonti', slug: 'it/miramonti-valtournenche', who: ['couple'] },
   { id: 'aimone', room: '1204316196862133188', who: ['family'] }
 ];
 const out = [];
 const say = s => { console.log(s); out.push(s); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-function bookingUrl(p, who) {
-  const kids = who === 'family' ? '&group_children=2&age=8&age=10' : '&group_children=0';
-  return 'https://www.booking.com/searchresults.en-gb.html?ss=' + encodeURIComponent(p.name + ', Valtournenche, Italy')
-    + `&checkin=${CI}&checkout=${CO}&group_adults=2${kids}&no_rooms=1&selected_currency=EUR&lang=en-gb`;
-}
+// The place's page lists only the rooms that fit the party, each with its
+// price for the stay; the cheapest is the card's price (checked in Chrome,
+// 6.12: Casa di Maen, family, 1,041 €).
 async function booking(page, p, who) {
-  await page.goto(bookingUrl(p, who), { waitUntil: 'domcontentloaded', timeout: 60000 });
-  for (let i = 0; i < 20; i++) {
-    if (await page.$('[data-testid="property-card"]')) break;
+  const kids = who === 'family' ? '&group_children=2&age=8&age=10' : '&group_children=0';
+  const u = `https://www.booking.com/hotel/${p.slug}.en-gb.html?checkin=${CI}&checkout=${CO}&group_adults=2${kids}&no_rooms=1&selected_currency=EUR&lang=en-gb`;
+  for (let a = 0; a < 2; a++) {
+    try { await page.goto(u, { waitUntil: 'networkidle2', timeout: 60000 }); break; }
+    catch (e) { if (a) throw e; await wait(3000); }
+  }
+  for (let i = 0; i < 15; i++) {
+    if (await page.$('#hprt-table tbody tr, #no_availability_msg, .bui-alert--error')) break;
     await wait(1000);
   }
-  await wait(1500);
-  const r = await page.evaluate(() => ({
-    title: document.title,
-    cards: [...document.querySelectorAll('[data-testid="property-card"]')].slice(0, 8).map(c => ({
-      name: (c.querySelector('[data-testid="title"]') || {}).textContent || '',
-      price: ((c.querySelector('[data-testid="price-and-discounted-price"]') || {}).textContent || '').replace(/\s+/g, ' '),
-      text: c.innerText.replace(/\s+/g, ' ').slice(0, 160)
-    }))
-  }));
-  const hit = r.cards.find(c => p.match.test(c.name));
-  const num = hit && hit.price ? +(hit.price.match(/[\d,.]+(?!.*\d)/) || [''])[0].replace(/,/g, '') : 0;
-  return { price: Math.round(num) || 0, note: hit ? hit.name.trim() + ' · ' + (hit.price.trim() || 'no price: ' + hit.text) : 'not in the first ' + r.cards.length + ' (' + r.title.slice(0, 60) + ') ' + r.cards.slice(0, 3).map(c => c.name.trim()).join(' | ') };
+  const r = await page.evaluate(() => {
+    const prices = [...document.querySelectorAll('#hprt-table tbody tr .prco-valign-middle-helper, #hprt-table tbody tr .bui-price-display__value')]
+      .map(e => +(e.textContent.replace(/\s+/g, ' ').match(/[\d,.]+/) || ['0'])[0].replace(/,/g, '')).filter(Boolean);
+    const t = document.body.innerText.replace(/\s+/g, ' ');
+    return { prices, title: document.title, none: (t.match(/[^.]*(no availability|not available|sold out|unavailable)[^.]*/i) || [''])[0].slice(0, 120) };
+  });
+  const low = r.prices.length ? Math.round(Math.min(...r.prices)) : 0;
+  return { price: low, note: low ? r.prices.length + ' room options, cheapest ' + low + ' €' : 'no price · ' + (r.none || r.title.slice(0, 80)) };
 }
 async function airbnb(page, p, who) {
   const kids = who === 'family' ? '&children=2' : '';
   await page.goto(`https://www.airbnb.com/rooms/${p.room}?check_in=${CI}&check_out=${CO}&adults=2${kids}&currency=EUR&locale=en`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await wait(9000);
+  // the booking box is drawn late, and later still on a slow runner
+  for (let i = 0; i < 40; i++) {
+    if (await page.evaluate(() => /€\s?[\d,]+\s*total/i.test(document.body.innerText.replace(/[\u2066-\u2069\u200f\u00a0]/g, ' ')))) break;
+    if (i === 10) await page.evaluate(() => window.scrollBy(0, 600));
+    await wait(1000);
+  }
   const t = await page.evaluate(() => document.body.innerText.replace(/[⁦-⁩‏ ]/g, ' ').replace(/\s+/g, ' '));
   const tot = t.match(/Total(?: before taxes)?\s*€\s?([\d,]+)/i) || t.match(/€\s?([\d,]+)\s*total/i);
   return { price: tot ? +tot[1].replace(/,/g, '') : 0, note: tot ? tot[0] : 'no total · ' + t.slice(0, 160) };
