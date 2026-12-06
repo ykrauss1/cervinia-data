@@ -1687,6 +1687,14 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 .rec-foot{padding:2px 14px 0;font-size:.66rem;color:#a9c3e0;line-height:1.5}
 @keyframes roadPulse{0%{box-shadow:0 0 0 0 rgba(229,57,53,.7)}70%{box-shadow:0 0 0 9px rgba(229,57,53,0)}100%{box-shadow:0 0 0 0 rgba(229,57,53,0)}}
 .road-pulse{animation:roadPulse 1.6s infinite}
+/* recent searches (6.12) */
+.rs-row:empty { display: none; }
+.rs-row { margin-bottom: 10px; }
+.rs-fold { border: 1px solid #dbe5f0; border-radius: 10px; background: #f8fbfe; }
+.rs-fold summary { cursor: pointer; padding: 8px 12px; font-size: 0.84rem; font-weight: 700; color: #2c4a6b; }
+.rs-list { display: flex; flex-direction: column; gap: 6px; padding: 0 10px 10px; }
+.rs-list button { text-align: start; border: 1px solid #cfdcea; background: #fff; border-radius: 9px; padding: 8px 11px; font-size: 0.82rem; color: #1d3b5c; cursor: pointer; font-family: inherit; }
+.rs-list button:hover { background: #eef5fc; }
 </style>
 
   <!-- PWA -->
@@ -1816,7 +1824,7 @@ html[data-panel] #kosherModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.109';
+  var v='v19.110';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -3602,7 +3610,8 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
       </div>
       <div id="flight-offers" class="fl-offers" style="display:none;"></div>
       <!-- מספר הנוסעים נקבע בשורה העליונה של המודאל (משותף לכל הלשוניות) -->
-      <button onclick="searchFlight()" style="width:100%;padding:12px;background:#1a73e8;color:white;border:none;border-radius:9px;font-size:0.9rem;font-weight:bold;cursor:pointer;margin-bottom:8px;" data-en="🔍 Search flights">
+      <div id="rs-flight" class="rs-row"></div>
+      <button onclick="searchFlight()" style="width:100%;padding:16px 14px;color:white;border:none;border-radius:12px;font-size:1.08rem;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,40,100,0.28);letter-spacing:0.2px;background:linear-gradient(180deg,#2b83f0,#1a63d0);margin-bottom:8px;" data-en="🔍 Search flights">
         🔍 חפש טיסות
       </button>
       <div id="fl-snapshot" style="display:none;margin-top:10px;"></div>
@@ -3656,7 +3665,8 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
         <div data-en="⛽ Petrol rather than diesel if you can — diesel can freeze on a cold mountain night.">⛽ בנזין ולא סולר, אם אפשר: סולר עלול לקפוא בלילה קר בהר.</div>
         <button type="button" onclick="openCarGuide()" style="margin-top:6px;padding:6px 12px;border-radius:16px;border:1px solid #e3cf9c;background:#fff;color:#7a5a10;font-weight:700;font-size:0.78rem;cursor:pointer;font-family:inherit;" data-en="📋 All about a hired car and winter driving ›">📋 כל מה שצריך לדעת על רכב שכור ונהיגה בחורף ‹</button>
       </div>
-      <button onclick="searchCar()" style="width:100%;padding:12px;background:#2c3e50;color:white;border:none;border-radius:9px;font-size:0.9rem;font-weight:bold;cursor:pointer;" data-en="🔍 Search cars">
+      <div id="rs-car" class="rs-row"></div>
+      <button onclick="searchCar()" style="width:100%;padding:16px 14px;color:white;border:none;border-radius:12px;font-size:1.08rem;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,40,100,0.28);letter-spacing:0.2px;background:linear-gradient(180deg,#3d5570,#2c3e50);" data-en="🔍 Search cars">
         🔍 חפש רכב
       </button>
       <!-- A car is one of three ways up the valley. Somebody about to hire
@@ -3790,7 +3800,8 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
       <button id="stay-letter-btn" onclick="_stayLetter()" style="display:none;width:100%;padding:12px;background:#7a5a1c;color:white;border:none;border-radius:9px;font-size:0.9rem;font-weight:bold;cursor:pointer;margin-bottom:0;" data-en="✉️ A letter of enquiry for this stay">
         ✉️ מכתב פנייה לשהייה הזו
       </button>
-      <button id="hotel-search-btn" onclick="searchHotel()" style="width:100%;padding:12px;background:#003580;color:white;border:none;border-radius:9px;font-size:0.9rem;font-weight:bold;cursor:pointer;" data-en="🔍 Search lodging">
+      <div id="rs-hotel" class="rs-row"></div>
+      <button id="hotel-search-btn" onclick="searchHotel()" style="width:100%;padding:16px 14px;color:white;border:none;border-radius:12px;font-size:1.08rem;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,40,100,0.28);letter-spacing:0.2px;background:linear-gradient(180deg,#0a4aa6,#003580);" data-en="🔍 Search lodging">
         🔍 חפש לינה
       </button>
       <!-- Most of the apartment stock in an Italian ski village never
@@ -16254,6 +16265,7 @@ function searchFlight() {
     { icon: '✈️', title: 'Skyscanner', desc: L('השוואת מחירים', 'Price comparison'), url: skUrl },
     { icon: '✈️', title: 'Kayak', desc: L('השוואה כוללת', 'Broad comparison'), url: 'https://www.kayak.com/flights/' + org + '-' + fCode + '/' + dr.ci + '/' + dr.co + '?adults=' + pax },
   ];
+  try { _rsSave('flight', { org: org, origin: (document.getElementById('fl-origin') || {}).value || '', to: fCode, ci: dr.ci, co: dr.co, pax: pax }); } catch (e) {}
   const res = document.getElementById('flight-results');
   showResults(res);
   res.innerHTML = '<div style="background:#f0f7ff;border:1.5px solid #bcd;border-radius:11px;padding:12px 14px;">'
@@ -16306,8 +16318,12 @@ function searchCar() {
       desc: picked.length ? picked.join(L(' ו', ' and ')) + L(' — לסמן בדף', ' — tick them on the site') : L('השוואת מחירים', 'Price comparison'),
       url: skyCarUrl(cCode, dr.ci, dr.co) },
   ];
-  if (TP_LINKS.car[cCode])
+  if (cCode === 'MXP')
+    links.push({ icon: '🚗', title: 'EconomyBookings', desc: L('השוואת מחירים במלפנסה — התאריכים, השעות' + (picked.length ? ' ו' + picked.join(' ו') : '') + ' עוברים בקישור', 'Price comparison at Malpensa — dates, times' + (picked.length ? ', ' + picked.join(', ') : '') + ' passed on in the link'),
+      url: _ebResults({ ci: dr.ci, co: dr.co, up: pickup, back: dropoff, auto: automatic ? true : null, term: !!atTerminal }) });
+  else if (TP_LINKS.car[cCode])
     links.push({ icon: '🚗', title: 'EconomyBookings', desc: L('השוואת מחירים ב' + TP_AP_HE[cCode] + ' — התאריכים נבחרים בדף', 'Price comparison at ' + TP_AP_EN[cCode] + ' — pick the dates on the site'), url: TP_LINKS.car[cCode] });
+  try { _rsSave('car', { at: cCode, ci: dr.ci, co: dr.co, up: pickup, back: dropoff, auto: !!automatic, term: !!atTerminal }); } catch (e) {}
   const res = document.getElementById('car-results');
   showResults(res);
   res.innerHTML = '<div style="font-size:0.8rem;color:#888;margin-bottom:8px;">' + L('לחץ על אתר לפתיחה:', 'Tap a site to open it:') + '</div>' + makeResultLinks(links) + (TP_LINKS.car[cCode] ? _affNote() : '');
@@ -16457,6 +16473,74 @@ function _hotelsUrl(pl, dr, adults, rooms, ages) {
   return 'https://www.hotels.com/Hotel-Search?destination=' + encodeURIComponent(where) + '&startDate=' + dr.ci + '&endDate=' + dr.co
     + '&adults=' + _egAdults(adults, rooms) + _kidQS(ages || [], 'eg');
 }
+// ── recent searches (6.12) ──────────────────────────────────────────────
+// The last five searches of each kind, kept on this device. A row that
+// opens above the search button; a tap puts the search back and runs it.
+var RS_KEY = 'cl_recent';
+function _rsAll() { try { return JSON.parse(localStorage.getItem(RS_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function _rsLabel(k, s) {
+  var d = _stayDM(s.ci) + '–' + _stayDM(s.co);
+  if (k === 'hotel') return s.place + ' · ' + d + ' · ' + s.adults + (s.kids ? '+' + s.kids : '') + ' ' + L('אורחים', 'guests');
+  if (k === 'flight') return s.org + ' → ' + s.to + ' · ' + d + ' · ' + s.pax + ' ' + L('נוסעים', 'pax');
+  return (window.LANG === 'en' ? TP_AP_EN : TP_AP_HE)[s.at] + ' · ' + d + ' · ' + s.up + '–' + s.back + (s.auto ? ' · ' + L('אוטומט', 'automatic') : '');
+}
+function _rsSave(k, s) {
+  var all = _rsAll(), lab = _rsLabel(k, s);
+  var list = (all[k] || []).filter(function (x) { return _rsLabel(k, x) !== lab; });
+  list.unshift(s);
+  all[k] = list.slice(0, 5);
+  try { localStorage.setItem(RS_KEY, JSON.stringify(all)); } catch (e) {}
+  _rsRender(k);
+}
+function _rsRender(k) {
+  var box = document.getElementById('rs-' + k);
+  if (!box) return;
+  var today = _isoDay(new Date());
+  // a search whose dates have passed is no use again
+  var list = (_rsAll()[k] || []).filter(function (s) { return s.ci >= today; });
+  if (!list.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<details class="rs-fold"><summary>🕘 ' + L('חיפושים אחרונים', 'Recent searches') + ' (' + list.length + ')</summary><div class="rs-list">'
+    + list.map(function (s, i) { return '<button type="button" onclick="_rsUse(\'' + k + '\',' + i + ')"><bdi>' + esc(_rsLabel(k, s)) + '</bdi></button>'; }).join('')
+    + '</div></details>';
+}
+function _rsDates(id, ci, co) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.setAttribute('data-ci', ci); el.setAttribute('data-co', co);
+  if (el._flatpickr) el._flatpickr.setDate([_stayD(ci), _stayD(co)], id === 'trip-dates');
+}
+function _rsUse(k, i) {
+  var today = _isoDay(new Date());
+  var s = (_rsAll()[k] || []).filter(function (x) { return x.ci >= today; })[i];
+  if (!s) return;
+  var set = function (id, v) { var e = document.getElementById(id); if (e) e.textContent = v; };
+  if (k === 'hotel') {
+    HW.pl = s.pl || null; HW.typed = false;
+    var w = document.getElementById('hotel-where'); if (w) w.value = s.place;
+    _rsDates('hotel-dates', s.ci, s.co);
+    set('h-adults', s.adults); set('h-rooms', s.rooms || 1); set('h-children', s.kids || 0);
+    _kidAgesRender('h-children');
+    [].forEach.call(document.querySelectorAll('#h-children-ages select'), function (x, j) { if (s.ages && s.ages[j] != null) x.value = s.ages[j]; });
+    var r = document.querySelector('input[name="acc-type"][value="' + (s.acc || 'hotel') + '"]'); if (r) r.checked = true;
+    searchHotel();
+  } else if (k === 'flight') {
+    var o = document.getElementById('fl-origin'); if (o && s.origin) o.value = s.origin;
+    var fs = document.getElementById('airport-select-flight'); if (fs) fs.value = s.to;
+    set('fl-adults', s.pax);
+    _rsDates('trip-dates', s.ci, s.co);
+    searchFlight();
+  } else {
+    var cs = document.getElementById('airport-select-car'); if (cs) cs.value = s.at;
+    _rsDates('car-dates', s.ci, s.co);
+    var u = document.getElementById('car-pickup'); if (u) u.value = s.up;
+    var b = document.getElementById('car-dropoff'); if (b) b.value = s.back;
+    var a = document.getElementById('car-automatic'); if (a) a.checked = !!s.auto;
+    var t = document.getElementById('car-terminal'); if (t) t.checked = !!s.term;
+    searchCar();
+  }
+}
+function _rsInit() { ['hotel', 'flight', 'car'].forEach(_rsRender); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _rsInit); else _rsInit();
 function searchHotel() {
   _tripStepDone('hotel');
   const htlEl = document.getElementById('hotel-dates');
@@ -16474,28 +16558,70 @@ function searchHotel() {
   const PQ = encodeURIComponent(pl.where || pl.q);
   const bkUrl = _bookingUrl(dr.ci, dr.co, adults, kids, rooms, radius, accType, f, pl);
   const abUrl = _airbnbUrl(dr.ci, dr.co, adults, kids, accType, f, pl);
+  // Booking, Expedia, Hotels.com and VRBO go through Stay22's redirect, which
+  // credits the site's commission (a direct link to them earns nothing).
+  // The place, dates, adults and children's ages travel through it; the
+  // finer filters (type, budget, kitchen) do not, so the card says to tick
+  // them there (checked in Chrome, 6.12). Airbnb has no partner programme
+  // here and keeps its own link with every filter.
+  const ax = function (prov) { return _allez(prov, pl, dr, adults, f.ages); };
+  const tick = function (extra) {
+    var t = [].concat(extra || []);
+    if (f.min || f.max) t.push(L('תקציב', 'budget'));
+    if (f.kitchen) t.push(L('מטבח', 'kitchen'));
+    return t.length ? L(' · לסמן בדף: ', ' · tick on the site: ') + t.join(', ') : '';
+  };
   const links = accType === 'hotel' ? [
-    { icon: '🏨', title: 'Booking.com', desc: _stayDesc(L('מלונות, B&B, ספא בסביבת ' + radius + ' ק"מ', 'Hotels, B&Bs, spas within ' + radius + ' km'), accType, f), url: bkUrl },
-    { icon: '🏨', title: 'Hotels.com', desc: L('השוואת מחירי מלונות', 'Hotel price comparison'), url: _hotelsUrl(pl, dr, adults, rooms, f.ages) },
-    { icon: '🏨', title: 'Expedia', desc: L('מלונות + חבילות נסיעה', 'Hotels + package holidays'), url: (window.LANG === 'en' ? 'https://www.expedia.com' : 'https://www.expedia.co.il') + '/Hotel-Search?destination=' + PQ + '&startDate=' + dr.ci + '&endDate=' + dr.co + '&adults=' + _egAdults(adults, rooms) + _kidQS(f.ages, 'eg') },
+    { icon: '🏨', title: 'Booking.com', desc: L('מלונות, B&B וספא', 'Hotels, B&Bs and spas') + tick(), url: ax('booking') },
+    { icon: '🏨', title: 'Hotels.com', desc: L('השוואת מחירי מלונות', 'Hotel price comparison') + tick(), url: ax('hotelscom') },
+    { icon: '🏨', title: 'Expedia', desc: L('מלונות + חבילות נסיעה', 'Hotels + package holidays') + tick(), url: ax('expedia') },
   ] : accType === 'apt' ? [
     { icon: '🏠', title: 'Airbnb', desc: _stayDesc(L('דירות, בקתות, וילות', 'Apartments, chalets, villas'), accType, f), url: abUrl },
-    { icon: '🏠', title: 'VRBO', desc: L('בתי נופש להשכרה', 'Holiday homes to rent'), url: 'https://www.vrbo.com/search?destination=' + PQ + '&startDate=' + dr.ci + '&endDate=' + dr.co + '&adults=' + adults },
-    { icon: '🏠', title: L('Booking — דירות בלבד', 'Booking — apartments only'), desc: _stayDesc(L('מסוננות לדירות ואפרטמנטים', 'Filtered to apartments'), accType, f), url: bkUrl },
+    { icon: '🏠', title: 'VRBO', desc: L('בתי נופש להשכרה', 'Holiday homes to rent') + tick(), url: ax('vrbo') },
+    { icon: '🏠', title: 'Booking.com', desc: L('דירות ואפרטמנטים', 'Apartments') + tick([L('דירות', 'apartments')]), url: ax('booking') },
   ] : [
-    { icon: '🏨', title: 'Booking.com', desc: _stayDesc(L('כל סוגי הלינה', 'All types of lodging'), accType, f), url: bkUrl },
+    { icon: '🏨', title: 'Booking.com', desc: L('כל סוגי הלינה', 'All types of lodging') + tick(), url: ax('booking') },
     { icon: '🏠', title: 'Airbnb', desc: _stayDesc(L('דירות ובתי נופש', 'Apartments and holiday homes'), accType, f), url: abUrl },
-    { icon: '🏨', title: 'Hotels.com', desc: L('מלונות', 'Hotels'), url: _hotelsUrl(pl, dr, adults, rooms, f.ages) },
-    { icon: '🏠', title: 'VRBO', desc: L('בתי נופש', 'Holiday homes'), url: 'https://www.vrbo.com/search?destination=' + PQ + '&startDate=' + dr.ci + '&endDate=' + dr.co },
+    { icon: '🏨', title: 'Hotels.com', desc: L('מלונות', 'Hotels') + tick(), url: ax('hotelscom') },
+    { icon: '🏠', title: 'VRBO', desc: L('בתי נופש', 'Holiday homes') + tick(), url: ax('vrbo') },
   ];
   const res = document.getElementById('hotel-results');
   showResults(res);
   // In a trip with more than one stay, say which one these links are for.
   const which = (!_tripSolo() && TRIP.stays.length > 1)
     ? L('שהייה ', 'Stay ') + (TRIP.stayAt + 1) + ' · ' + _stayPlaceHtml(pl) + ' · ' : '';
-  res.innerHTML = '<div style="font-size:0.8rem;color:#888;margin-bottom:8px;">' + which + L('לחץ על אתר לפתיחה:', 'Tap a site to open it:') + '</div>' + makeResultLinks(links)
-    + _stayMapBox(pl, dr, { adults: adults, kids: kids, ages: f.ages, rooms: rooms, radius: radius,
-        min: f.min, max: f.max, cur: f.cur, hotelsOnly: accType === 'hotel' });
+  var mo = { adults: adults, kids: kids, ages: f.ages, rooms: rooms, radius: radius,
+             min: f.min, max: f.max, cur: f.cur, hotelsOnly: accType === 'hotel' };
+  // The places and their prices first, here on the page (6.12); the booking
+  // sites by name under them
+  res.innerHTML = _stayInline(pl, dr, mo, which)
+    + '<div style="font-size:0.84rem;font-weight:700;color:#334;margin:14px 0 6px;">' + L('או חיפוש ישירות באתר:', 'Or search a site directly:') + '</div>'
+    + makeResultLinks(links);
+  try { _rsSave('hotel', { pl: HW.pl || _hwTyped() || null, place: _stayPlaceText(pl), ci: dr.ci, co: dr.co, adults: +adults, kids: +kids, ages: f.ages, rooms: +rooms, acc: accType }); } catch (e) {}
+}
+// A booking site's search through Stay22 (Allez), credited to the site.
+function _allez(prov, pl, dr, adults, ages) {
+  var known = (ages || []).filter(function (a) { return a != null; });
+  return 'https://www.stay22.com/allez/' + prov + '?aid=' + STAY22_AID + '&campaign=cl_search'
+    + '&address=' + encodeURIComponent(pl.where || (pl.q + (pl.local ? ', Aosta Valley, Italy' : ', Italy')))
+    + '&checkin=' + dr.ci + '&checkout=' + dr.co + '&adults=' + (+adults || 2)
+    + ((ages || []).length ? '&children=' + ages.length + (known.length === ages.length ? '&childrenAges=' + known.join(',') : '') : '');
+}
+// Stay22's list and map of places with prices for the search, inside the
+// results. A phone gets the list (a map beside it does not fit); a wide
+// screen both. The button above it opens the same search full screen.
+function _stayInline(pl, dr, o, which) {
+  var wide = window.innerWidth >= 700;
+  var inl = _stayMapUrl(pl, dr, Object.assign({}, o, { view: wide ? 'all' : 'listview' }));
+  var big = _stayMapUrl(pl, dr, Object.assign({}, o, { view: 'all' }));
+  var n = Math.max(1, Math.round((_stayD(dr.co) - _stayD(dr.ci)) / 864e5));
+  return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">'
+    + '<b style="flex:1;font-size:0.9rem;color:#0f3b66;">' + which + L('מקומות לינה פנויים · מחיר ל-' + n + ' לילות', 'Places free · price for ' + n + ' nights') + '</b>'
+    + '<button type="button" onclick="_stayMapOpen(this)" data-src="' + esc(big) + '" style="border:1px solid #c9d8ea;background:#fff;color:#1a5fb4;border-radius:16px;padding:5px 11px;font-size:0.76rem;font-weight:700;cursor:pointer;font-family:inherit;">⛶ ' + L('מסך מלא', 'Full screen') + '</button></div>'
+    + '<iframe src="' + esc(inl) + '" title="' + L('מקומות לינה ומחירים', 'Places to stay and prices') + '" loading="lazy" allow="geolocation" style="width:100%;height:min(72vh,620px);border:1px solid #d6e2ef;border-radius:12px;background:#f7fafd;"></iframe>'
+    + '<div style="font-size:0.7rem;color:#7b8798;margin-top:5px;line-height:1.5;">'
+    + L('הרשימה של Stay22, עם מחירים מ-Booking, Expedia ואתרים נוספים. אם תזמין דרכה, האתר מקבל עמלה קטנה, בלי תוספת למחיר שלך.',
+        'The list is Stay22\'s, with prices from Booking, Expedia and other sites. If you book through it the site earns a small commission, at no extra cost to you.') + '</div>';
 }
 // ── the lodging map (Stay22, 2.12) ──
 // Places to stay around the lifts on a map, with prices and availability for
@@ -16514,6 +16640,27 @@ var TP_LINKS = {
   esimIT: 'https://airalo.tpx.lt/3vqdGuTC',
   esimEU: 'https://airalo.tpx.lt/1NPOyIN2'
 };
+// EconomyBookings' results page for a search, through Travelpayouts' own
+// redirect so the booking is credited (the full form of their link tool,
+// 6.12). Filters ride in the URL: the desk in the terminal, the company, the
+// gearbox (names read off their filter panel, 6.12). Malpensa only: plc is
+// their place code, known for MXP alone.
+var TP_EB = 'https://tp.media/r?campaign_id=10&marker=738641&p=2018&trs=610178&u=';
+function _ebResults(o) {
+  var a = String(o.ci).split('-'), b = String(o.co).split('-');
+  var hm = function (t) { return String(t || '10:00').replace(':', ''); };
+  var f = [];
+  if (o.term !== false) f.push('pickUpLocations:DeskInTerminal');
+  if (o.supplier) f.push('suppliers:' + o.supplier);
+  if (o.auto === true) f.push('carSpecificationsTransmission:autoTransmissionSpec');
+  if (o.auto === false) f.push('carSpecificationsTransmission:manualTransmissionSpec');
+  var u = 'https://www.economybookings.com/en/cars/results?cr=107&crcy=EUR&lang=en&age=35'
+    + '&py=' + a[0] + '&pm=' + a[1] + '&pd=' + a[2] + '&dy=' + b[0] + '&dm=' + b[1] + '&dd=' + b[2]
+    + '&pt=' + hm(o.up) + '&dt=' + hm(o.back) + '&plc=2042&dlc=2042&pcntry=IT'
+    + (f.length ? '&filters=' + encodeURIComponent(f.join(';') + ';') : '')
+    + (o.term !== false ? '&pfilters=' + encodeURIComponent('pickUpLocations:DeskInTerminal') : '');
+  return TP_EB + encodeURIComponent(u);
+}
 var TP_AP_HE = { MXP: 'מלפנסה', LIN: 'לינאטה', BGY: 'ברגמו', TRN: 'טורינו' };
 var TP_AP_EN = { MXP: 'Malpensa', LIN: 'Linate', BGY: 'Bergamo', TRN: 'Turin' };
 function _affNote() {
@@ -16537,9 +16684,16 @@ function _stayMapUrl(pl, dr) {
   if (o.ages && o.ages.length) { var ks = _kidSplit(o.ages); u += '&children=' + ks.children + (ks.infants ? '&infants=' + ks.infants : ''); }
   else if (o.kids != null) u += '&children=' + o.kids;
   if (o.rooms) u += '&rooms=' + o.rooms;
-  if (o.min) u += '&min=' + o.min;
-  if (o.max) u += '&max=' + o.max;
-  if ((o.min || o.max) && o.cur) u += '&currency=' + o.cur + '&priceper=nightly';
+  // The price for the whole stay, not a night (Yossi, 6.12). The budget in
+  // the form is a night's, so it is multiplied by the nights for the map.
+  var nights = dr && dr.ci && dr.co ? Math.max(1, Math.round((_stayD(dr.co) - _stayD(dr.ci)) / 864e5)) : 1;
+  if (o.min) u += '&min=' + o.min * nights;
+  if (o.max) u += '&max=' + o.max * nights;
+  if ((o.min || o.max) && o.cur) u += '&currency=' + o.cur;
+  u += '&priceper=total';
+  // Its "See accommodations" button stays: the booking site it opens (of
+  // Stay22's choosing) pays the commission like the map does (Yossi, 6.12)
+  if (o.view) u += '&viewmode=' + o.view + (o.view === 'all' ? '&listviewexpand=true' : '');
   if (o.hotelsOnly) u += '&showhotels=true';
   var r = +o.radius || 5;
   u += '&zoom=' + (r <= 1 ? 15 : r <= 3 ? 14 : r <= 6 ? 13 : r <= 12 ? 12 : 11);
@@ -16568,8 +16722,8 @@ function _stayMapOpen(btn) {
     + '<b style="flex:1;font-size:0.95rem;color:#0f3b66;">🗺️ ' + L('מקומות לינה ומחירים לתאריכים שלך', 'Places to stay and prices for your dates') + '</b>'
     + '<button type="button" onclick="_stayMapClose()" aria-label="' + L('סגירה', 'Close') + '" style="border:0;background:#eef3f8;border-radius:50%;width:34px;height:34px;font-size:1.05rem;cursor:pointer;">✕</button></div>'
     + '<div style="font-size:0.74rem;color:#5d6b7c;padding:6px 12px;line-height:1.55;background:#f7fafd;">'
-    + L('לחיצה על מקום מראה מחיר. הכפתור "See accommodations" פותח את אתר ההזמנות שנותן את המחיר הכי טוב כרגע – למשל Booking או Expedia. האתר מקבל עמלה קטנה מהזמנה דרך המפה, בלי תוספת למחיר שלך.',
-        'Tap a place to see its price. "See accommodations" opens whichever booking site has the best price now – Booking or Expedia, for example. The site earns a small commission on bookings made through the map, at no extra cost to you.')
+    + L('לחיצה על מקום מראה את המחיר לכל השהייה ואת האתר שמציע אותו. האתר מקבל עמלה קטנה מהזמנה דרך המפה, בלי תוספת למחיר שלך.',
+        'Tap a place to see the price for the whole stay and the site that offers it. The site earns a small commission on bookings made through the map, at no extra cost to you.')
     + '</div>'
     + '<iframe src="' + esc(src) + '" title="' + L('מפת מקומות לינה', 'Lodging map') + '" allow="geolocation" style="flex:1;width:100%;border:0;"></iframe></div>';
   ov.addEventListener('click', function (e) { if (e.target === ov) _stayMapClose(); });
@@ -16756,10 +16910,11 @@ var REC_CARS = [
 ];
 var REC_CAR_AUTO = false;
 function _recCarAuto(on) { REC_CAR_AUTO = !!on; _recCarRender(); }
+// the companies as EconomyBookings' filter names them
+var _EB_SUP = { locauto: 'locauto', sbc: 'sicily by car', goldcar: 'goldcar', icr: 'italy car rent', sixt: 'sixt' };
 function _recCarRender() {
   var box = document.getElementById('rec-cars');
   if (!box) return;
-  var url = TP_LINKS.car.MXP;
   // the cheapest of the two searches gets the 'cheapest' ribbon
   var low = Math.min.apply(null, REC_CARS.map(function (c) { return (REC_CAR_AUTO ? c.auto : c.price) || 1e9; }));
   var cards = REC_CARS.filter(function (c) { return REC_CAR_AUTO ? c.auto : c.price; }).map(function (c) {
@@ -16779,7 +16934,9 @@ function _recCarRender() {
       + '<div class="rcar-note">' + L(c.note[0], c.note[1]) + '</div>'
       + '<div class="rcar-price"><small>' + L('מ-', 'from ') + '</small><b><bdi>' + pr + ' €</bdi></b><small>' + L('ל-5 ימים', 'for 5 days') + ' · ≈<bdi>' + Math.round(pr / 5) + ' €</bdi> ' + L('ליום', 'a day') + '</small></div>'
       + (cp > pr ? '<div class="rcar-more">' + L('רכב קצת גדול יותר (Compact): מ-', 'A size up (Compact): from ') + '<bdi>' + cp + ' €</bdi></div>' : '')
-      + '<a class="rec-cta" href="' + esc(url) + '" target="_blank" rel="noopener sponsored">' + L('להשוואה והזמנה ←', 'Compare and book ←') + '</a>'
+      // straight to this company's cars for the sample dates, the gearbox
+      // as ticked, so the offer on the card is the first thing there (6.12)
+      + '<a class="rec-cta" href="' + esc(_ebResults({ ci: REC_DATES.ci, co: REC_DATES.co, supplier: _EB_SUP[c.id], auto: !!REC_CAR_AUTO })) + '" target="_blank" rel="noopener sponsored">' + L('להצעה של ' + c.name + ' ←', 'See the ' + c.name + ' offer →') + '</a>'
       + '</div></div>';
   }).join('');
   box.innerHTML = '<div class="rec-car-wrap">'
@@ -16788,8 +16945,8 @@ function _recCarRender() {
     + '<div class="rec-sub">' + L('כולן עם דלפק בתוך הטרמינל. מחירים לדוגמה לרכב הזול של כל חברה' + (REC_CAR_AUTO ? ' עם גיר אוטומטי' : ', גיר ידני') + ': איסוף ביום ראשון <bdi>' + _recDmy(REC_DATES.ci) + '</bdi> ב-<bdi>10:00</bdi>, החזרה ביום שישי <bdi>' + _recDmy(REC_DATES.co) + '</bdi> ב-<bdi>10:00</bdi>, כולל מסים. נבדק ב-<bdi>' + _recDmy(REC_CHECKED) + '</bdi>; המחיר משתנה.',
         'All with a desk inside the terminal. Sample prices for each company\'s cheapest ' + (REC_CAR_AUTO ? 'automatic' : 'manual') + ' car: pick-up Sunday <bdi>' + _recDmy(REC_DATES.ci) + '</bdi> at <bdi>10:00</bdi>, back Friday <bdi>' + _recDmy(REC_DATES.co) + '</bdi> at <bdi>10:00</bdi>, taxes in. Checked on <bdi>' + _recDmy(REC_CHECKED) + '</bdi>; prices change.') + '</div>'
     + '<div class="rec-row">' + cards + '</div>'
-    + '<div class="rec-foot">' + L('בחורף חובה ציוד שלג בעמק אאוסטה: בהשוואה סמן "Winter tires / snow chains" (באותם תאריכים מ-<bdi>112 €</bdi>). בחר את החברה בסינון "Suppliers". הציונים מ-EconomyBookings; הקישור הוא קישור שותפים – בלי תוספת למחיר שלך, והאתר מקבל עמלה קטנה.',
-        'In winter snow gear is the law in the Aosta Valley: tick "Winter tires / snow chains" (from <bdi>€112</bdi> for the same dates). Pick the company under "Suppliers". Scores from EconomyBookings; the link is an affiliate link – no extra cost to you, the site earns a small commission.') + '</div>'
+    + '<div class="rec-foot">' + L('בחורף חובה ציוד שלג בעמק אאוסטה: בהשוואה סמן "Winter tires / snow chains" (באותם תאריכים מ-<bdi>112 €</bdi>). הקישור בכל כרטיס פותח את הרכבים של אותה חברה בתאריכים האלה; את התאריכים אפשר לשנות שם. הציונים מ-EconomyBookings; הקישור הוא קישור שותפים – בלי תוספת למחיר שלך, והאתר מקבל עמלה קטנה.',
+        'In winter snow gear is the law in the Aosta Valley: tick "Winter tires / snow chains" (from <bdi>€112</bdi> for the same dates). Each card\'s link opens that company\'s cars for these dates; you can change the dates there. Scores from EconomyBookings; the link is an affiliate link – no extra cost to you, the site earns a small commission.') + '</div>'
     + '</div>';
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { try { _recCarRender(); } catch (e) {} });
@@ -16850,7 +17007,7 @@ function searchAll() {
     const f2 = _stayFilters();
     f2.ages = _kidAges('all-h-children');
     const bkUrl = _bookingUrl(hci, hco, hAdults, hKids, hRooms, null, accType, f2);
-    links.push({ kind: 'stay', icon: '🏨', title: L('Booking.com — לינה', 'Booking.com — lodging'), desc: _stayDesc((accType==='apt'?L('דירות', 'Apartments'):accType==='any'?L('כל סוגי הלינה', 'All types of lodging'):L('מלונות', 'Hotels')), accType, f2) + (hci!==dr.ci?L(' · תאריכים שונים', ' · different dates'):''), url: bkUrl });
+    links.push({ kind: 'stay', icon: '🏨', title: L('Booking.com — לינה', 'Booking.com — lodging'), desc: _stayDesc((accType==='apt'?L('דירות', 'Apartments'):accType==='any'?L('כל סוגי הלינה', 'All types of lodging'):L('מלונות', 'Hotels')), accType, f2) + (hci!==dr.ci?L(' · תאריכים שונים', ' · different dates'):''), url: _allez('booking', _stayPlace(), { ci: hci, co: hco }, hAdults, f2.ages) });
     links.push({ kind: 'stay', icon: '🏠', title: L('Airbnb — דירות', 'Airbnb — apartments'), desc: _stayDesc(L('דירות ובתי נופש', 'Apartments and holiday homes'), accType, f2), url: _airbnbUrl(hci, hco, hAdults, hKids, accType, f2) });
     // Beyond the two global platforms: the privately-owned apartments in
     // Cervinia are let through small local agencies, and most of that stock
@@ -16883,7 +17040,8 @@ function searchAll() {
                  url: kayakCarUrl(airCode, cci, cco, automatic, atTerminal) });
     links.push({ kind: 'car', icon: '🚗', title: 'Skyscanner', desc: carDesc, url: skyCarUrl(airCode, cci, cco) });
     if (TP_LINKS.car[airCode])
-      links.push({ kind: 'car', icon: '🚗', title: 'EconomyBookings', desc: L('השוואת מחירים ב' + TP_AP_HE[airCode], 'Price comparison at ' + TP_AP_EN[airCode]), url: TP_LINKS.car[airCode] });
+      links.push({ kind: 'car', icon: '🚗', title: 'EconomyBookings', desc: L('השוואת מחירים ב' + TP_AP_HE[airCode], 'Price comparison at ' + TP_AP_EN[airCode]),
+        url: airCode === 'MXP' ? _ebResults({ ci: cci, co: cco, up: pickup, back: dropoff, auto: automatic ? true : null, term: !!atTerminal }) : TP_LINKS.car[airCode] });
   }
 
   // רנדר תוצאות בתיבות
