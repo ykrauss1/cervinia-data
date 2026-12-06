@@ -1688,13 +1688,23 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 @keyframes roadPulse{0%{box-shadow:0 0 0 0 rgba(229,57,53,.7)}70%{box-shadow:0 0 0 9px rgba(229,57,53,0)}100%{box-shadow:0 0 0 0 rgba(229,57,53,0)}}
 .road-pulse{animation:roadPulse 1.6s infinite}
 /* the car cards' airport (6.12) */
-.rcar-dh { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #f4f9ff; border: 1px solid #c9dcf0; font-size: 0.82rem; color: #2c4a6b; line-height: 1.7; }
+.rcar-dh { font-size: 0.82rem; color: #2c4a6b; }
 .rcar-dh a { color: #1a5fb4; font-weight: 800; }
 .rcar-all { display: block; text-align: center; margin: 10px 0 4px; padding: 11px 12px; border: 1.5px solid #1a5fb4; border-radius: 10px; color: #1a5fb4; font-weight: 800; font-size: 0.88rem; text-decoration: none; background: #f3f8fe; }
 .rcar-all:hover { background: #e6f0fb; }
 .rcar-aps { display: flex; gap: 6px; margin: 2px 0 8px; flex-wrap: wrap; }
 .rcar-aps button { border: 1px solid #c9d8ea; background: #fff; color: #2c4a6b; border-radius: 16px; padding: 5px 13px; font: 700 0.8rem inherit; cursor: pointer; }
 .rcar-aps button.on { background: #1a5fb4; border-color: #1a5fb4; color: #fff; }
+/* Dereh Haski, a partner of the site: framed and marked (6.12) */
+.dh-box { position: relative; border: 1.5px solid #3b7fc4; background: linear-gradient(180deg, #f3f8ff, #fff); border-radius: 12px; padding: 16px 12px 10px; margin: 14px 0 8px; line-height: 1.7; box-shadow: 0 2px 10px rgba(30,90,160,0.10); }
+.dh-tag { position: absolute; top: -10px; inset-inline-start: 12px; background: #1a5fb4; color: #fff; font-size: 0.68rem; font-weight: 800; padding: 2px 9px; border-radius: 10px; }
+.dh-ico { width: 1.6em; height: 1.6em; border-radius: 6px; vertical-align: middle; margin-inline-end: 3px; }
+/* lodging results: list / map / both (6.12) */
+.sv-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.sv-tabs { display: inline-flex; background: #eef3f9; border-radius: 22px; padding: 3px; gap: 2px; }
+.sv-tab { border: 0; background: transparent; border-radius: 18px; padding: 7px 14px; font: 700 0.84rem inherit; color: #2c4a6b; cursor: pointer; }
+.sv-tab.on { background: #fff; color: #0f3b66; box-shadow: 0 1px 4px rgba(0,40,90,0.18); }
+.sv-act { border: 1px solid #c9d8ea; background: #fff; color: #1a5fb4; border-radius: 16px; padding: 6px 11px; font: 700 0.78rem inherit; cursor: pointer; }
 /* recent searches (6.12) */
 .rs-row:empty { display: none; }
 .rs-row { margin-bottom: 10px; }
@@ -1832,7 +1842,7 @@ html[data-panel] #kosherModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.118';
+  var v='v19.119';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -16620,17 +16630,42 @@ function _allez(prov, pl, dr, adults, ages) {
 // results. A phone gets the list (a map beside it does not fit); a wide
 // screen both. The button above it opens the same search full screen.
 function _stayInline(pl, dr, o, which) {
+  // List, map, or both, switched here above the frame the way Airbnb and
+  // Booking do it (6.12: the frame's own filter screen covered a phone and
+  // nothing said how to get back). "Back to the results" reloads the frame
+  // in the chosen view, whatever Stay22 opened inside it.
   var wide = window.innerWidth >= 700;
-  var inl = _stayMapUrl(pl, dr, Object.assign({}, o, { view: wide ? 'all' : 'listview' }));
-  var big = _stayMapUrl(pl, dr, Object.assign({}, o, { view: 'all' }));
+  var u = {
+    list: _stayMapUrl(pl, dr, Object.assign({}, o, { view: 'listview' })),
+    map: _stayMapUrl(pl, dr, Object.assign({}, o, { view: '' })),
+    all: _stayMapUrl(pl, dr, Object.assign({}, o, { view: 'all' }))
+  };
+  var first = wide ? 'all' : 'list';
   var n = Math.max(1, Math.round((_stayD(dr.co) - _stayD(dr.ci)) / 864e5));
-  return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">'
-    + '<b style="flex:1;font-size:0.9rem;color:#0f3b66;">' + which + L('מקומות לינה פנויים · מחיר ל-' + n + ' לילות', 'Places free · price for ' + n + ' nights') + '</b>'
-    + '<button type="button" onclick="_stayMapOpen(this)" data-src="' + esc(big) + '" style="border:1px solid #c9d8ea;background:#fff;color:#1a5fb4;border-radius:16px;padding:5px 11px;font-size:0.76rem;font-weight:700;cursor:pointer;font-family:inherit;">⛶ ' + L('מסך מלא', 'Full screen') + '</button></div>'
-    + '<iframe src="' + esc(inl) + '" title="' + L('מקומות לינה ומחירים', 'Places to stay and prices') + '" loading="lazy" allow="geolocation" style="width:100%;height:min(72vh,620px);border:1px solid #d6e2ef;border-radius:12px;background:#f7fafd;"></iframe>'
+  var tab = function (m, label) {
+    return '<button type="button" class="sv-tab' + (m === first ? ' on' : '') + '" data-m="' + m + '" onclick="_stayView(this)">' + label + '</button>';
+  };
+  return '<div class="sv-box" data-list="' + esc(u.list) + '" data-map="' + esc(u.map) + '" data-all="' + esc(u.all) + '">'
+    + '<div style="font-weight:800;font-size:0.9rem;color:#0f3b66;margin-bottom:7px;">' + which + L('מקומות לינה פנויים · מחיר ל-' + n + ' לילות', 'Places free · price for ' + n + ' nights') + '</div>'
+    + '<div class="sv-bar"><div class="sv-tabs">' + tab('list', '📋 ' + L('רשימה', 'List')) + tab('map', '🗺️ ' + L('מפה', 'Map'))
+    + (wide ? tab('all', '▦ ' + L('שניהם', 'Both')) : '') + '</div>'
+    + '<button type="button" class="sv-act" onclick="_stayView(this, true)">↺ ' + L('חזרה לתוצאות', 'Back to results') + '</button>'
+    + '<button type="button" class="sv-act" onclick="_stayMapOpen(this)" data-src="' + esc(u.all) + '">⛶ ' + L('מסך מלא', 'Full screen') + '</button></div>'
+    + '<iframe src="' + esc(u[first]) + '" title="' + L('מקומות לינה ומחירים', 'Places to stay and prices') + '" loading="lazy" allow="geolocation" style="width:100%;height:min(72vh,620px);border:1px solid #d6e2ef;border-radius:12px;background:#f7fafd;"></iframe>'
     + '<div style="font-size:0.7rem;color:#7b8798;margin-top:5px;line-height:1.5;">'
     + L('הרשימה של Stay22, עם מחירים מ-Booking, Expedia ואתרים נוספים. אם תזמין דרכה, האתר מקבל עמלה קטנה, בלי תוספת למחיר שלך.',
-        'The list is Stay22\'s, with prices from Booking, Expedia and other sites. If you book through it the site earns a small commission, at no extra cost to you.') + '</div>';
+        'The list is Stay22\'s, with prices from Booking, Expedia and other sites. If you book through it the site earns a small commission, at no extra cost to you.') + '</div></div>';
+}
+// a view tab, or "back to the results" (reset: the chosen view, reloaded)
+function _stayView(btn, reset) {
+  var box = btn.closest('.sv-box');
+  if (!box) return;
+  var cur = box.querySelector('.sv-tab.on');
+  var m = reset ? (cur ? cur.getAttribute('data-m') : 'list') : btn.getAttribute('data-m');
+  [].forEach.call(box.querySelectorAll('.sv-tab'), function (t) { t.classList.toggle('on', t.getAttribute('data-m') === m); });
+  var f = box.querySelector('iframe');
+  // the same address again still reloads: a blank first, then the view
+  if (f) { f.src = 'about:blank'; setTimeout(function () { f.src = box.getAttribute('data-' + m); }, 30); }
 }
 // ── the lodging map (Stay22, 2.12) ──
 // Places to stay around the lifts on a map, with prices and availability for
@@ -17030,7 +17065,7 @@ function _recCarRender() {
         'All with a desk inside the terminal. Sample prices for each company\'s cheapest ' + (REC_CAR_AUTO ? 'automatic' : 'manual') + ' car: pick-up Sunday <bdi>' + _recDmy(CD.ci) + '</bdi> at <bdi>10:00</bdi>, back Friday <bdi>' + _recDmy(CD.co) + '</bdi> at <bdi>10:00</bdi>, taxes in. Checked on <bdi>' + _recDmy(CK) + '</bdi>; prices change.') + '</div>'
     + '<div class="rec-row">' + cards + '</div>'
     // not driving in the snow at all (6.12): the Israeli transfer firm's price
-    + (DH[AP] ? '<div class="rcar-dh">🚐 ' + L('לא רוצה לנהוג בשלג? הסעה פרטית מ' + TP_AP_HE[AP] + ' עד צ\'רוויניה עם <b>דרך הסקי</b>, חברה ישראלית עם שירות בעברית: <b><bdi>€' + DH[AP] + '</bdi></b> לכיוון לרכב עד 8 נוסעים. ',
+    + (DH[AP] ? '<div class="rcar-dh dh-box"><span class="dh-tag">' + L('⭐ מומלץ · שותף של האתר', '⭐ Recommended · a partner of the site') + '</span><img src="img/dereh-haski-icon.png" class="dh-ico" alt=""> ' + L('לא רוצה לנהוג בשלג? הסעה פרטית מ' + TP_AP_HE[AP] + ' עד צ\'רוויניה עם <b>דרך הסקי</b>, חברה ישראלית עם שירות בעברית: <b><bdi>€' + DH[AP] + '</bdi></b> לכיוון לרכב עד 8 נוסעים. ',
         'Rather not drive in the snow? A private transfer from ' + TP_AP_EN[AP] + ' to Cervinia with <b>Dereh Haski</b>, an Israeli firm: <b><bdi>€' + DH[AP] + '</bdi></b> each way for up to 8. ')
       + '<a href="https://wa.me/' + DH.phone + '?text=' + encodeURIComponent(L('שלום, הגעתי מ-CerviniaLive. אשמח להצעה להסעה מ' + TP_AP_HE[AP] + ' לצ\'רוויניה.', 'Hello, I came from CerviniaLive. I would like a quote for a transfer from ' + TP_AP_EN[AP] + ' to Cervinia.')) + '" target="_blank" rel="noopener">' + L('💬 וואטסאפ', '💬 WhatsApp') + '</a></div>' : '')
     // every company with a desk in the terminal, not just our five (6.12)
@@ -25526,8 +25561,10 @@ function _derehHaski(ap) {
   if (!DH[ap]) return '';
   var msg = L('שלום, הגעתי מ-CerviniaLive. אשמח להצעה להסעה מ' + TP_AP_HE[ap] + ' לצ\'רוויניה.\nתאריכים ושעות:\nמספר נוסעים (כולל ילדים):\nמטען:',
               'Hello, I came from CerviniaLive. I would like a quote for a transfer from ' + TP_AP_EN[ap] + ' to Cervinia.\nDates and times:\nPassengers (including children):\nLuggage:');
-  return '<div style="margin-top:9px;padding-top:9px;border-top:1px dashed #b9d2ec;">'
-    + '<b>' + L('דרך הסקי', 'Dereh Haski') + '</b> <span style="font-size:0.72rem;color:#5a7a99;">' + L('· חברה ישראלית, שירות בעברית', '· an Israeli firm, service in Hebrew') + '</span><br>'
+  // framed and marked (6.12): the site has a benefit from them, so the
+  // reader is told, and the offer is easy to find among the rest
+  return '<div class="dh-box" style="margin-top:10px;"><span class="dh-tag">' + L('⭐ מומלץ · שותף של האתר', '⭐ Recommended · a partner of the site') + '</span>'
+    + '<img src="img/dereh-haski-icon.png" class="dh-ico" alt=""> <b>' + L('דרך הסקי', 'Dereh Haski') + '</b> <span style="font-size:0.72rem;color:#5a7a99;">' + L('· חברה ישראלית, שירות בעברית', '· an Israeli firm, service in Hebrew') + '</span><br>'
     + L('<b>€' + DH[ap] + '</b> לכיוון לרכב עד 8 נוסעים, מ' + TP_AP_HE[ap] + ' עד צ\'רוויניה. לפי החברה: שירות מורשה עם ביטוח נוסעים, נהגים דוברי אנגלית שמחכים בשדה עם שלט ושמך. ביטול עד 7 ימים לפני, בניכוי 5% או 100 ש"ח, הנמוך מביניהם.',
         '<b>€' + DH[ap] + '</b> each way for a vehicle of up to 8, ' + TP_AP_EN[ap] + ' to Cervinia. As they put it: a licensed service with passenger insurance, English-speaking drivers waiting with a name sign. Cancellation up to 7 days before, less 5% or 100 shekels, whichever is lower.')
     + '<br><a href="https://wa.me/' + DH.phone + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener" style="color:#1a4f85;font-weight:bold;">' + L('💬 הזמנה בוואטסאפ ←', '💬 Book on WhatsApp →') + '</a>'
