@@ -78,10 +78,10 @@ if (PICK) {
   for (const who of ['couple', 'family']) for (const area of CRIT.areas) {
     let list = [];
     try { list = await bookingSearch(page, area, who, CI, CO); } catch (e) { console.log('search failed', area, who, e.message); }
-    console.log(who, area, list.length, 'cards');
+    console.log(who, area, list.length, 'cards', list[0] ? '· prices for: ' + list[0].forTxt : '');
     for (const c of list) {
       const cap = CRIT.nightCap[who][c.apt ? 'apt' : 'hotel'];
-      const ok = c.score >= CRIT.minScore && c.reviews >= CRIT.minReviews && c.price / NIGHTS <= cap;
+      const ok = c.score >= CRIT.minScore && c.reviews >= CRIT.minReviews && c.night <= cap;
       if (ok && !cand[who].has(c.slug)) cand[who].set(c.slug, c);
     }
   }
@@ -119,7 +119,21 @@ if (PICK) {
     all.forEach(push);
     take.push(...airPick);
     chosen[who] = take;
-    console.log(who, '→', take.map(c => `${c.air ? 'Airbnb ' : ''}${c.name} (${c.air ? c.score5 + '/5' : c.score}/${c.reviews}, €${c.price}, ${c.apt ? 'flat' : 'hotel'}, ${c.air ? 'Breuil-Cervinia' : areaOf(c)})`).join(' | '));
+    console.log(who, '→', take.map(c => `${c.air ? 'Airbnb ' : ''}${c.name} (${c.air ? c.score5 + '/5' : c.score}/${c.reviews}, €${c.air ? c.price : c.night + '/night'}, ${c.apt ? 'flat' : 'hotel'}, ${c.air ? 'Breuil-Cervinia' : areaOf(c)})`).join(' | '));
+  }
+  // the price for the whole stay, from each Booking place's own page (the
+  // search shows one night on the runner); a party it cannot be read for
+  // drops the place for that party
+  for (const who of ['couple', 'family']) {
+    const keepIt = [];
+    for (const c of chosen[who]) {
+      if (c.air) { keepIt.push(c); continue; }
+      let r = {};
+      try { r = await booking(page, { slug: c.slug, id: c.slug }, who, CI, CO); } catch (e) { r = { note: e.message.slice(0, 80) }; }
+      console.log('  ', who, c.name, '· night', c.night, '· stay', r.price || '-', r.price ? '' : r.note);
+      if (r.price && r.price / NIGHTS <= CRIT.nightCap[who][c.apt ? 'apt' : 'hotel'] * 1.15) keepIt.push({ ...c, price: r.price });
+    }
+    chosen[who] = keepIt;
   }
   // one card per place, for one party or both
   const bySlug = new Map();
@@ -128,8 +142,6 @@ if (PICK) {
     o.who.push(who); o.price[who] = c.price; bySlug.set(c.slug, o);
   }
   // a place picked for one party may still have a price for the other
-  for (const [slug, o] of bySlug) for (const who of ['couple', 'family'])
-    if (!o.price[who] && cand[who].has(slug)) o.price[who] = cand[who].get(slug).price;
   // posOf holds Booking places only; an Airbnb one is in the village search
   for (const who of ['couple', 'family']) for (const c of air[who]) posOf[c.slug] = posOf[c.slug] || null;
   let n = 0;

@@ -82,7 +82,11 @@ export async function bookingSearch(page, area, who, CI, CO) {
         const price = +((pr.match(/[\d,]+(?:\.\d+)?(?!.*\d)/) || ['0'])[0]).replace(/,/g, '');
         const unit = txt('[data-testid="recommended-units"]');
         const dist = txt('[data-testid="distance"]');
-        return { name: txt('[data-testid="title"]'), slug, score, reviews, price: Math.round(price), unit, dist,
+        // what the price is for: on GitHub's runner Booking shows one night
+        // where a browser at home shows the whole stay
+        const forTxt = txt('[data-testid="price-for-x-nights"]');
+        const nights = +((forTxt.match(/(\d+)\s*nights?/i) || [])[1] || 1);
+        return { name: txt('[data-testid="title"]'), slug, score, reviews, price: Math.round(price), nights, night: Math.round(price / nights), forTxt, unit, dist,
                  apt: /apartment|chalet|studio|flat|villa|holiday home|entire/i.test(unit) };
       }).filter(x => x.slug && x.price));
     } catch (e) { if (a === 2) throw e; await wait(4000); }
@@ -111,7 +115,7 @@ export async function airbnbSearch(page, who, CI, CO) {
       for (let i = 0; i < 20; i++) { if (await page.$('[data-testid="card-container"]')) break; await wait(1000); }
       await wait(2000);
       if (!(await page.$('[data-testid="card-container"]'))) console.log('airbnb: no cards ·', await page.evaluate(() => document.title + ' · ' + document.querySelectorAll('a[href*="/rooms/"]').length + ' room links · ' + document.body.innerText.replace(/\s+/g, ' ').slice(0, 200)));
-      return await page.evaluate(() => [...document.querySelectorAll('[data-testid="card-container"]')].map(c => {
+      const cards = await page.evaluate(() => [...document.querySelectorAll('[data-testid="card-container"]')].map(c => {
         const txt = s => ((c.querySelector(s) || {}).innerText || '').replace(/[⁦-⁩‏ ]/g, ' ').replace(/\s+/g, ' ').trim();
         const all = c.innerText.replace(/[⁦-⁩‏ ]/g, ' ').replace(/\s+/g, ' ');
         const ra = c.querySelector('a[href*="/rooms/"]');
@@ -120,7 +124,10 @@ export async function airbnbSearch(page, who, CI, CO) {
         const pr = txt('[data-testid="price-availability-row"]').match(/€\s?([\d,]+)\s*total/i);
         return { room, name: txt('[data-testid="listing-card-name"]'), title: txt('[data-testid="listing-card-title"]'),
                  score5: r ? +r[1] : 0, reviews: r ? +r[2].replace(/,/g, '') : 0, price: pr ? +pr[1].replace(/,/g, '') : 0 };
-      }).filter(x => x.room && x.price));
+      }));
+      const ok = cards.filter(x => x.room && x.price);
+      if (!ok.length && cards.length) console.log('airbnb: cards unread ·', JSON.stringify(cards[0]).slice(0, 300), '·', await page.evaluate(() => (document.querySelector('[data-testid="card-container"]') || {}).innerText.replace(/\s+/g, ' ').slice(0, 300)));
+      return ok;
     } catch (e) { if (a === 2) throw e; await wait(5000); }
   }
   return [];
