@@ -1700,12 +1700,16 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 .dh-box { position: relative; border: 1.5px solid #3b7fc4; background: linear-gradient(180deg, #f3f8ff, #fff); border-radius: 12px; padding: 16px 12px 10px; margin: 14px 0 8px; line-height: 1.7; box-shadow: 0 2px 10px rgba(30,90,160,0.10); }
 .dh-tag { position: absolute; top: -10px; inset-inline-start: 12px; background: #1a5fb4; color: #fff; font-size: 0.68rem; font-weight: 800; padding: 2px 9px; border-radius: 10px; }
 .dh-ico { width: 1.6em; height: 1.6em; border-radius: 6px; vertical-align: middle; margin-inline-end: 3px; }
-/* lodging results: list / map / both (6.12) */
-.sv-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-.sv-tabs { display: inline-flex; background: #eef3f9; border-radius: 22px; padding: 3px; gap: 2px; }
-.sv-tab { border: 0; background: transparent; border-radius: 18px; padding: 7px 14px; font: 700 0.84rem inherit; color: #2c4a6b; cursor: pointer; }
-.sv-tab.on { background: #fff; color: #0f3b66; box-shadow: 0 1px 4px rgba(0,40,90,0.18); }
-.sv-act { border: 1px solid #c9d8ea; background: #fff; color: #1a5fb4; border-radius: 16px; padding: 6px 11px; font: 700 0.78rem inherit; cursor: pointer; }
+/* lodging results: map button, score chips, floating way back (6.12) */
+.sv-mapbtn { width: 100%; padding: 12px; margin-bottom: 8px; border: 0; border-radius: 12px; background: #1a73e8; color: #fff; font: 800 0.95rem inherit; cursor: pointer; box-shadow: 0 3px 10px rgba(26,115,232,0.28); }
+.sv-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; font-size: 0.78rem; color: #4a6380; }
+.sv-chip { border: 1px solid #c9d8ea; background: #fff; color: #2c4a6b; border-radius: 16px; padding: 5px 12px; font: 700 0.8rem inherit; cursor: pointer; }
+.sv-chip.on { background: #1a5fb4; border-color: #1a5fb4; color: #fff; }
+.sv-price select { padding: 5px 6px; border: 1px solid #c9d8ea; border-radius: 10px; font: 700 0.85rem inherit; background: #fff; }
+.rec-picked { display: block; font-size: 0.7rem; font-weight: 400; color: #6b7c90; }
+.sv-price input { width: 84px; padding: 5px 8px; border: 1px solid #c9d8ea; border-radius: 10px; font: 700 0.82rem inherit; }
+.sv-float { position: sticky; bottom: 12px; z-index: 5; display: flex; justify-content: center; gap: 8px; margin-top: -54px; margin-bottom: 14px; pointer-events: none; }
+.sv-float button { pointer-events: auto; border: 0; border-radius: 22px; padding: 10px 16px; background: #0f3b66; color: #fff; font: 800 0.85rem inherit; box-shadow: 0 4px 14px rgba(0,0,0,0.3); cursor: pointer; }
 /* recent searches (6.12) */
 .rs-row:empty { display: none; }
 .rs-row { margin-bottom: 10px; }
@@ -1807,7 +1811,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.119';
+  var v='v19.121';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -16595,42 +16599,68 @@ function _allez(prov, pl, dr, adults, ages) {
 // results. A phone gets the list (a map beside it does not fit); a wide
 // screen both. The button above it opens the same search full screen.
 function _stayInline(pl, dr, o, which) {
-  // List, map, or both, switched here above the frame the way Airbnb and
-  // Booking do it (6.12: the frame's own filter screen covered a phone and
-  // nothing said how to get back). "Back to the results" reloads the frame
-  // in the chosen view, whatever Stay22 opened inside it.
+  // Navigation as on a phone app (6.12): a list first (a phone) or list and
+  // map side by side (a wide screen); "show on map" opens the map over the
+  // whole window, with "back to the list" in its header; our own filters
+  // (score) instead of Stay22's filter screen, which covered a phone with no
+  // way back; and a pill that floats at the bottom while the results are in
+  // view: back to the results, and list or map. Stay22 has no sort order to
+  // ask for (its documented parameters, 6.12), so a score filter stands in.
   var wide = window.innerWidth >= 700;
-  var u = {
-    list: _stayMapUrl(pl, dr, Object.assign({}, o, { view: 'listview' })),
-    map: _stayMapUrl(pl, dr, Object.assign({}, o, { view: '' })),
-    all: _stayMapUrl(pl, dr, Object.assign({}, o, { view: 'all' }))
-  };
-  var first = wide ? 'all' : 'list';
+  var base = _stayMapUrl(pl, dr, Object.assign({}, o, { view: '' })) + '&hidefilters=true';
+  var first = wide ? 'all' : 'listview';
   var n = Math.max(1, Math.round((_stayD(dr.co) - _stayD(dr.ci)) / 864e5));
-  var tab = function (m, label) {
-    return '<button type="button" class="sv-tab' + (m === first ? ' on' : '') + '" data-m="' + m + '" onclick="_stayView(this)">' + label + '</button>';
-  };
-  return '<div class="sv-box" data-list="' + esc(u.list) + '" data-map="' + esc(u.map) + '" data-all="' + esc(u.all) + '">'
+  var chip = function (k, label) { return '<button type="button" class="sv-chip' + (k ? '' : ' on') + '" data-k="' + k + '" onclick="_svChip(this)">' + label + '</button>'; };
+  return '<div class="sv-box" data-base="' + esc(base) + '" data-view="' + first + '" data-score="">'
     + '<div style="font-weight:800;font-size:0.9rem;color:#0f3b66;margin-bottom:7px;">' + which + L('מקומות לינה פנויים · מחיר ל-' + n + ' לילות', 'Places free · price for ' + n + ' nights') + '</div>'
-    + '<div class="sv-bar"><div class="sv-tabs">' + tab('list', '📋 ' + L('רשימה', 'List')) + tab('map', '🗺️ ' + L('מפה', 'Map'))
-    + (wide ? tab('all', '▦ ' + L('שניהם', 'Both')) : '') + '</div>'
-    + '<button type="button" class="sv-act" onclick="_stayView(this, true)">↺ ' + L('חזרה לתוצאות', 'Back to results') + '</button>'
-    + '<button type="button" class="sv-act" onclick="_stayMapOpen(this)" data-src="' + esc(u.all) + '">⛶ ' + L('מסך מלא', 'Full screen') + '</button></div>'
-    + '<iframe src="' + esc(u[first]) + '" title="' + L('מקומות לינה ומחירים', 'Places to stay and prices') + '" loading="lazy" allow="geolocation" style="width:100%;height:min(72vh,620px);border:1px solid #d6e2ef;border-radius:12px;background:#f7fafd;"></iframe>'
+    + '<button type="button" class="sv-mapbtn" onclick="_svMap(this)">🗺️ ' + L('הצג על מפה', 'Show on a map') + '</button>'
+    + '<div class="sv-chips"><span>' + L('ציון אורחים:', 'Guest score:') + '</span>' + chip('', L('הכול', 'Any')) + chip('4', '8+') + chip('4.5', '9+') + '</div>'
+    // a price range for the whole stay, as on Airbnb (6.12): Stay22's own
+    // min / max, in euro
+    + '<div class="sv-chips sv-price"><span>' + L('מחיר לכל השהייה:', 'Price for the stay:') + '</span>'
+    + '<input type="number" inputmode="numeric" min="0" step="50" placeholder="' + L('מ-', 'from') + '" class="sv-min">'
+    + '<input type="number" inputmode="numeric" min="0" step="50" placeholder="' + L('עד', 'to') + '" class="sv-max">'
+    + '<select class="sv-cur"><option value="EUR">€</option><option value="USD">$</option><option value="ILS">₪</option></select>'
+    + '<button type="button" class="sv-chip" onclick="_svPrice(this)">' + L('הצג', 'Show') + '</button></div>'
+    + '<iframe src="' + esc(base + _svView(first)) + '" title="' + L('מקומות לינה ומחירים', 'Places to stay and prices') + '" loading="lazy" allow="geolocation" style="width:100%;height:min(74vh,640px);border:1px solid #d6e2ef;border-radius:12px;background:#f7fafd;"></iframe>'
+    + '<div class="sv-float"><button type="button" onclick="_svReset(this)">↺ ' + L('חזרה לתוצאות', 'Back to results') + '</button>'
+    + '<button type="button" onclick="_svMap(this)">🗺️ ' + L('מפה', 'Map') + '</button></div>'
     + '<div style="font-size:0.7rem;color:#7b8798;margin-top:5px;line-height:1.5;">'
     + L('הרשימה של Stay22, עם מחירים מ-Booking, Expedia ואתרים נוספים. אם תזמין דרכה, האתר מקבל עמלה קטנה, בלי תוספת למחיר שלך.',
         'The list is Stay22\'s, with prices from Booking, Expedia and other sites. If you book through it the site earns a small commission, at no extra cost to you.') + '</div></div>';
 }
-// a view tab, or "back to the results" (reset: the chosen view, reloaded)
-function _stayView(btn, reset) {
-  var box = btn.closest('.sv-box');
-  if (!box) return;
-  var cur = box.querySelector('.sv-tab.on');
-  var m = reset ? (cur ? cur.getAttribute('data-m') : 'list') : btn.getAttribute('data-m');
-  [].forEach.call(box.querySelectorAll('.sv-tab'), function (t) { t.classList.toggle('on', t.getAttribute('data-m') === m); });
+function _svView(v) { return v === 'all' ? '&viewmode=all&listviewexpand=true' : v === 'map' ? '&viewmode=map' : '&viewmode=listview'; }
+function _svUrl(box, view) {
+  var s = box.getAttribute('data-score'), lo = box.getAttribute('data-min'), hi = box.getAttribute('data-max');
+  var u = box.getAttribute('data-base');
+  // our range replaces the form's budget, if one was given
+  if (lo || hi) u = u.replace(/&(min|max|currency)=[^&]*/g, '') + (lo ? '&min=' + lo : '') + (hi ? '&max=' + hi : '') + '&currency=' + (box.getAttribute('data-cur') || 'EUR');
+  return u + _svView(view || box.getAttribute('data-view')) + (s ? '&minguestrating=' + s : '');
+}
+function _svPrice(btn) {
+  var box = btn.closest('.sv-box'); if (!box) return;
+  var lo = Math.max(0, parseInt(box.querySelector('.sv-min').value, 10) || 0), hi = Math.max(0, parseInt(box.querySelector('.sv-max').value, 10) || 0);
+  if (lo && hi && lo > hi) { var t = lo; lo = hi; hi = t; }
+  box.setAttribute('data-min', lo || ''); box.setAttribute('data-max', hi || '');
+  box.setAttribute('data-cur', box.querySelector('.sv-cur').value);
+  _svLoad(box);
+}
+function _svLoad(box) {
   var f = box.querySelector('iframe');
-  // the same address again still reloads: a blank first, then the view
-  if (f) { f.src = 'about:blank'; setTimeout(function () { f.src = box.getAttribute('data-' + m); }, 30); }
+  // the same address again still reloads: a blank first, then the list
+  if (f) { f.src = 'about:blank'; setTimeout(function () { f.src = _svUrl(box); }, 30); }
+}
+function _svReset(btn) { var box = btn.closest('.sv-box'); if (box) _svLoad(box); }
+function _svChip(btn) {
+  var box = btn.closest('.sv-box'); if (!box) return;
+  box.setAttribute('data-score', btn.getAttribute('data-k'));
+  [].forEach.call(box.querySelectorAll('.sv-chip'), function (c) { c.classList.toggle('on', c === btn); });
+  _svLoad(box);
+}
+// the map over the whole window; its header's button is the way back
+function _svMap(btn) {
+  var box = btn.closest('.sv-box'); if (!box) return;
+  _stayMapOpen({ getAttribute: function () { return _svUrl(box, 'map'); } }, L('‹ חזרה לרשימה', '‹ Back to the list'));
 }
 // ── the lodging map (Stay22, 2.12) ──
 // Places to stay around the lifts on a map, with prices and availability for
@@ -16729,7 +16759,7 @@ function _stayMapBox(pl, dr, o) {
     + L('המפה של Stay22 ומחירים מ-Booking ואתרים נוספים. אם תזמין דרכה, האתר מקבל עמלה קטנה, בלי תוספת למחיר שלך.',
         'The map is Stay22\'s, with prices from Booking and other sites. If you book through it the site earns a small commission, at no extra cost to you.') + '</div></div>';
 }
-function _stayMapOpen(btn) {
+function _stayMapOpen(btn, back) {
   var src = btn.getAttribute('data-src');
   _stayMapClose();
   var ov = document.createElement('div');
@@ -16738,7 +16768,8 @@ function _stayMapOpen(btn) {
   ov.innerHTML = '<div style="background:#fff;width:100%;max-width:1100px;margin:min(3vh,24px) min(2vw,16px);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,0.35);">'
     + '<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #e3eaf2;">'
     + '<b style="flex:1;font-size:0.95rem;color:#0f3b66;">🗺️ ' + L('מקומות לינה ומחירים לתאריכים שלך', 'Places to stay and prices for your dates') + '</b>'
-    + '<button type="button" onclick="_stayMapClose()" aria-label="' + L('סגירה', 'Close') + '" style="border:0;background:#eef3f8;border-radius:50%;width:34px;height:34px;font-size:1.05rem;cursor:pointer;">✕</button></div>'
+    // a way back that says so (6.12), not a bare ✕
+    + '<button type="button" onclick="_stayMapClose()" style="border:0;background:#1a5fb4;color:#fff;border-radius:18px;padding:8px 14px;font:800 0.86rem inherit;cursor:pointer;white-space:nowrap;">' + (back || L('‹ חזרה', '‹ Back')) + '</button></div>'
     + '<div style="font-size:0.74rem;color:#5d6b7c;padding:6px 12px;line-height:1.55;background:#f7fafd;">'
     + L('לחיצה על מקום מראה את המחיר לכל השהייה ואת האתר שמציע אותו. האתר מקבל עמלה קטנה מהזמנה דרך המפה, בלי תוספת למחיר שלך.',
         'Tap a place to see the price for the whole stay and the site that offers it. The site earns a small commission on bookings made through the map, at no extra cost to you.')
@@ -16778,8 +16809,11 @@ async function _recLoad() {
     if (j.checked) REC_CHECKED = j.checked;
     if (j.cars_ci && j.cars_co) REC_CAR_DATES = { ci: j.cars_ci, co: j.cars_co };
     if (j.cars_checked) REC_CAR_CHECKED = j.cars_checked;
+    // the places themselves, picked again every 3 days by the criteria in
+    // scripts/stays-update.mjs (6.12); before the first pick, ours by hand
+    if (j.picks && j.picks.length) { REC.length = 0; j.picks.forEach(function (p) { REC.push(p); }); REC_PICKED = j.picks_checked || null; }
     // a place left out of the file this week had no price: its card hides
-    if (j.stays) REC.forEach(function (s) { s.price = j.stays[s.id] || {}; });
+    else if (j.stays) REC.forEach(function (s) { s.price = j.stays[s.id] || {}; });
     // cars: Malpensa; cars_ap: every airport read (6.12)
     var byAp = j.cars_ap || {};
     if (j.cars && !byAp.MXP) byAp.MXP = j.cars;
@@ -16834,6 +16868,7 @@ var REC = [
     price: { couple: 807 }, book: 'booking', slug: 'it/miramonti-valtournenche' }
 ];
 var REC_WHO = 'couple';
+var REC_PICKED = null;   // the day the places were last picked (rec.json)
 function _recPic(k) { return 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(REC_PIC[k].f) + '?width=640'; }
 function _recLink(r) {
   var dr = (typeof getDateRange === 'function' && getDateRange()) || REC_DATES;
@@ -16894,6 +16929,7 @@ function _recRender() {
   }).join('');
   var html = '<div class="rec-wrap">'
     + '<div class="rec-head"><b>⭐ ' + L('מקומות שבחרנו', 'Places we picked') + '</b>'
+    + (REC_PICKED ? '<small class="rec-picked">' + L('ציון 8 ומעלה, בתקציב · נבחרו מחדש ב-<bdi>' + _recDmy(REC_PICKED) + '</bdi>', 'Score 8+, within budget · picked again on <bdi>' + _recDmy(REC_PICKED) + '</bdi>') + '</small>' : '')
     + '<span class="rec-seg"><button type="button" class="' + (REC_WHO === 'couple' ? 'on' : '') + '" onclick="_recPick(\'couple\')">💑 ' + L('לזוג', 'Couple') + '</button>'
     + '<button type="button" class="' + (REC_WHO === 'family' ? 'on' : '') + '" onclick="_recPick(\'family\')">👨‍👩‍👧 ' + L('למשפחה', 'Family') + '</button></span></div>'
     + '<div class="rec-sub">' + L('מחירים לדוגמה ל-5 לילות, ראשון עד שישי בבוקר – בלי שבת במקום (<bdi>' + _recRange() + '</bdi>' + (REC_WHO === 'family' ? ', 2 מבוגרים ו-2 ילדים' : ', 2 מבוגרים') + '). נבדק ב-<bdi>' + _recDmy(REC_CHECKED) + '</bdi>; המחיר משתנה.',
