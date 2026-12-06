@@ -1816,7 +1816,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.108';
+  var v='v19.109';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -28326,8 +28326,16 @@ function _zermattState(d) {
 }
 // The link as it stands now: the feed's OPEN holds for the day; before the
 // Plateau Rosa cable car runs it is 'BEFORE', after it stops 'AFTER'
+// The resort's feed resets for the day between 08:00 and 08:15 Rome (logs of
+// 3-4.12); until then it still holds last evening's word, link CLOSED and
+// every lift shut. Read before 08:30 that is not today's news: awaiting the
+// morning update, not "closed" (Yossi, 6.12).
+var SKI_RESET = '08:30';
 function _zermattNow(d) {
   var z = _zermattState(d);
+  if (z === 'CLOSED' && _skiRomeMin() < _skiHm(SKI_RESET) && _skiRomeMin() >= 3 * 60
+      && !((parseInt((d || {}).lifts_open_global, 10) || 0) + (parseInt((d || {}).lifts_open_local, 10) || 0))
+      && !(typeof SIM !== 'undefined' && SIM.on)) return 'BEFORE';
   if (z !== 'OPEN') return z;
   var hs = _skiHoursState('Plateau Rosa');
   return hs === 'later' ? 'BEFORE' : hs === 'closed' ? 'AFTER' : z;
