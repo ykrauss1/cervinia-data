@@ -1,0 +1,56 @@
+// Reading the lodging cards' prices with a headless browser: a place's own
+// Booking page (the rooms that sleep the party, cheapest first) and an
+// Airbnb room's booking box. Used by stays-update.mjs (stays.yml).
+export const wait = ms => new Promise(r => setTimeout(r, ms));
+export async function booking(page, p, who, CI, CO) {
+  const kids = who === 'family' ? '&group_children=2&age=8&age=10' : '&group_children=0';
+  const need = who === 'family' ? 4 : 2;
+  const u = `https://www.booking.com/hotel/${p.slug}.en-gb.html?checkin=${CI}&checkout=${CO}&group_adults=2${kids}&no_rooms=1&selected_currency=EUR&lang=en-gb`;
+  let r = null;
+  // some pages move once more after loading (3 Chalets did): read again
+  for (let a = 0; a < 3 && !r; a++) {
+    try {
+      await page.goto(u, { waitUntil: 'networkidle2', timeout: 60000 });
+      for (let i = 0; i < 15; i++) {
+        if (await page.$('#hprt-table tbody tr, #no_availability_msg, .bui-alert--error')) break;
+        await wait(1000);
+      }
+      await wait(1500);
+      r = await page.evaluate(() => {
+        // each room row: its price for the stay and how many it sleeps -
+        // "Max. people: 2", or adults and children counted apart
+        const rows = [...document.querySelectorAll('#hprt-table tbody tr')].map(tr => {
+          const t = tr.innerText.replace(/\s+/g, ' ');
+          const pe = t.match(/(?:max(?:imum)?\.?\s*(?:number of\s*)?(?:people|persons|guests))\D{0,4}(\d+)/i);
+          const ad = t.match(/adults?\D{0,4}(\d+)/i), ch = t.match(/child(?:ren)?\D{0,4}(\d+)/i);
+          const pr = tr.querySelector('.prco-valign-middle-helper, .bui-price-display__value');
+          return { cap: pe ? +pe[1] : (ad ? +ad[1] : 0) + (ch ? +ch[1] : 0),
+                   price: pr ? +(pr.textContent.match(/[\d,.]+/) || ['0'])[0].replace(/,/g, '') : 0 };
+        }).filter(x => x.price);
+        const t = document.body.innerText.replace(/\s+/g, ' ');
+        return { rows, title: document.title, none: (t.match(/[^.]*(no availability|not available|sold out|unavailable)[^.]*/i) || [''])[0].slice(0, 120) };
+      });
+    } catch (e) { if (a === 2) throw e; await wait(4000); }
+  }
+  const fit = r.rows.filter(x => x.cap >= need);
+  if (fit.length) { const low = Math.round(Math.min(...fit.map(x => x.price))); return { price: low, note: fit.length + '/' + r.rows.length + ' rooms sleep ' + need + ', cheapest ' + low + ' €' }; }
+  // a family in a place with no room for four: two rooms for two
+  const two = r.rows.filter(x => x.cap >= 2);
+  if (who === 'family' && two.length) { const low = Math.round(Math.min(...two.map(x => x.price))) * 2; return { price: low, note: 'no room sleeps 4: 2 rooms × ' + low / 2 + ' €' }; }
+  return { price: 0, note: 'no price · ' + (r.rows.length ? r.rows.map(x => x.cap + '@' + x.price).join(' ') : (r.none || r.title.slice(0, 80))) };
+}
+export async function airbnb(page, p, who, CI, CO) {
+  const kids = who === 'family' ? '&children=2' : '';
+  await page.goto(`https://www.airbnb.com/rooms/${p.room}?check_in=${CI}&check_out=${CO}&adults=2${kids}&currency=EUR&locale=en`, { waitUntil: 'networkidle2', timeout: 90000 });
+  // the booking box is drawn late, and later still on a slow runner
+  for (let i = 0; i < 40; i++) {
+    if (await page.evaluate(() => /€\s?[\d,]+\s*(total|for \d+ nights)|Total[^€]{0,30}€/i.test(document.body.innerText.replace(/[\u2066-\u2069\u200f\u00a0]/g, ' ').replace(/\s+/g, ' ')))) break;
+    if (i === 10) await page.evaluate(() => window.scrollBy(0, 600));
+    await wait(1000);
+  }
+  const t = await page.evaluate(() => document.body.innerText.replace(/[\u2066-\u2069\u200f\u00a0]/g, ' ').replace(/\s+/g, ' '));
+  const m = t.match(/€\s?([\d,]+)\s*(?:total|for 5 nights)/i) || t.match(/Total(?: before taxes)?[^€]{0,30}€\s?([\d,]+)/i);
+  if (m) return { price: +m[1].replace(/,/g, ''), note: m[0] };
+  const box = await page.evaluate(() => ((document.querySelector('[data-section-id="BOOK_IT_SIDEBAR"]') || {}).innerText || '').replace(/\s+/g, ' ').slice(0, 200));
+  return { price: 0, note: 'no total · ' + t.length + ' chars · box: ' + (box || 'none') };
+}

@@ -1,0 +1,94 @@
+# The lodging cards' sample prices, daily: each place's Booking page and the
+# Airbnb room, read by a headless browser (scripts/stays-update.mjs) into
+# data/rec.json. A
+# reading that looks wrong fails the run and writes nothing - GitHub mails
+# the failure.
+name: stays
+
+on:
+  schedule:
+    # 03:53 UTC, off the hour, after the cars run
+    - cron: "53 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cervinia-rec   # one at a time with cars.yml: both write data/rec.json
+  cancel-in-progress: false
+
+jobs:
+  cars:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Chromium dependencies
+        run: |
+          set -uo pipefail
+          sudo apt-get update || true
+
+          has_candidate() {
+            apt-cache policy "$1" 2>/dev/null \
+              | sed -n 's/^ *Candidate: *//p' | head -1 | grep -qv '^(none)$'
+          }
+          pick() {
+            for cand in "$1" "${1}t64"; do
+              if has_candidate "$cand"; then echo "$cand"; return 0; fi
+            done
+            return 1
+          }
+
+          want="ca-certificates fonts-liberation
+                libasound2 libatk-bridge2.0-0 libatk1.0-0 libcairo2 libcups2
+                libdbus-1-3 libexpat1 libfontconfig1 libgbm1 libglib2.0-0
+                libgtk-3-0 libnspr4 libnss3 libpango-1.0-0 libpangocairo-1.0-0
+                libx11-6 libx11-xcb1 libxcb1 libxcomposite1 libxcursor1
+                libxdamage1 libxext6 libxfixes3 libxi6 libxrandr2 libxrender1
+                libxtst6"
+
+          pkgs=""
+          for p in $want; do
+            if chosen="$(pick "$p")"; then
+              pkgs="$pkgs $chosen"
+              [ "$chosen" = "$p" ] || echo "note: using $chosen in place of $p"
+            else
+              echo "note: skipping $p - no installation candidate on this image"
+            fi
+          done
+          echo "installing:$pkgs"
+
+          # One go if it works; otherwise one at a time, so a single awkward
+          # name cannot take the whole run down with it.
+          if ! sudo apt-get install -y --no-install-recommends $pkgs; then
+            echo "::warning::batch install failed - retrying package by package"
+            for p in $pkgs; do
+              sudo apt-get install -y --no-install-recommends "$p" \
+                || echo "::warning::could not install $p - continuing"
+            done
+          fi
+
+      - name: Install Node dependencies
+        run: npm install
+
+      - name: Read the prices
+        run: node scripts/stays-update.mjs
+
+      - name: Commit data/rec.json
+        run: |
+          set -e
+          git config user.name  "cervinia-bot"
+          git config user.email "cervinia-bot@users.noreply.github.com"
+          git add data/rec.json
+          if git diff --cached --quiet -- data/rec.json; then
+            echo "prices unchanged - nothing to commit"
+            exit 0
+          fi
+          git commit -m "stays: daily sample lodging prices"
+          git pull --rebase --autostash
+          git push
