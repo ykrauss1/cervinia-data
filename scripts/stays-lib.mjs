@@ -72,7 +72,8 @@ export async function bookingSearch(page, area, who, CI, CO) {
       await wait(1500);
       return await page.evaluate(() => [...document.querySelectorAll('[data-testid="property-card"]')].map(c => {
         const txt = s => ((c.querySelector(s) || {}).innerText || '').replace(/\s+/g, ' ').trim();
-        const href = ((c.querySelector('a[data-testid="title-link"]') || {}).getAttribute || (() => ''))('href') || '';
+        const a = c.querySelector('a[data-testid="title-link"]');
+        const href = (a && a.getAttribute('href')) || '';
         const slug = (href.match(/\/hotel\/([a-z]{2}\/[^.?/]+)/) || [])[1] || '';
         const sc = txt('[data-testid="review-score"]');
         const score = +((sc.match(/(\d{1,2}(?:\.\d)?)/) || [])[1] || 0);
@@ -109,10 +110,12 @@ export async function airbnbSearch(page, who, CI, CO) {
       await page.goto(u, { waitUntil: 'networkidle2', timeout: 90000 });
       for (let i = 0; i < 20; i++) { if (await page.$('[data-testid="card-container"]')) break; await wait(1000); }
       await wait(2000);
+      if (!(await page.$('[data-testid="card-container"]'))) console.log('airbnb: no cards ·', await page.evaluate(() => document.title + ' · ' + document.querySelectorAll('a[href*="/rooms/"]').length + ' room links · ' + document.body.innerText.replace(/\s+/g, ' ').slice(0, 200)));
       return await page.evaluate(() => [...document.querySelectorAll('[data-testid="card-container"]')].map(c => {
         const txt = s => ((c.querySelector(s) || {}).innerText || '').replace(/[⁦-⁩‏ ]/g, ' ').replace(/\s+/g, ' ').trim();
         const all = c.innerText.replace(/[⁦-⁩‏ ]/g, ' ').replace(/\s+/g, ' ');
-        const room = ((c.querySelector('a[href*="/rooms/"]') || { getAttribute: () => '' }).getAttribute('href').match(/rooms\/(\d+)/) || [])[1] || '';
+        const ra = c.querySelector('a[href*="/rooms/"]');
+        const room = (((ra && ra.getAttribute('href')) || '').match(/rooms\/(\d+)/) || [])[1] || '';
         const r = all.match(/(\d\.\d{1,2}) out of 5 average rating,\s*([\d,]+) reviews?/i);
         const pr = txt('[data-testid="price-availability-row"]').match(/€\s?([\d,]+)\s*total/i);
         return { room, name: txt('[data-testid="listing-card-name"]'), title: txt('[data-testid="listing-card-title"]'),
