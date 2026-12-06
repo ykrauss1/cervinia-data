@@ -28,27 +28,44 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // 6.12: Casa di Maen, family, 1,041 €).
 async function booking(page, p, who) {
   const kids = who === 'family' ? '&group_children=2&age=8&age=10' : '&group_children=0';
+  const need = who === 'family' ? 4 : 2;
   const u = `https://www.booking.com/hotel/${p.slug}.en-gb.html?checkin=${CI}&checkout=${CO}&group_adults=2${kids}&no_rooms=1&selected_currency=EUR&lang=en-gb`;
-  for (let a = 0; a < 2; a++) {
-    try { await page.goto(u, { waitUntil: 'networkidle2', timeout: 60000 }); break; }
-    catch (e) { if (a) throw e; await wait(3000); }
+  let r = null;
+  // some pages move once more after loading (3 Chalets did): read again
+  for (let a = 0; a < 3 && !r; a++) {
+    try {
+      await page.goto(u, { waitUntil: 'networkidle2', timeout: 60000 });
+      for (let i = 0; i < 15; i++) {
+        if (await page.$('#hprt-table tbody tr, #no_availability_msg, .bui-alert--error')) break;
+        await wait(1000);
+      }
+      await wait(1500);
+      r = await page.evaluate(() => {
+        // each room row: its price for the stay and how many it sleeps -
+        // "Max. people: 2", or adults and children counted apart
+        const rows = [...document.querySelectorAll('#hprt-table tbody tr')].map(tr => {
+          const t = tr.innerText.replace(/\s+/g, ' ');
+          const pe = t.match(/(?:max(?:imum)?\.?\s*(?:number of\s*)?(?:people|persons|guests))\D{0,4}(\d+)/i);
+          const ad = t.match(/adults?\D{0,4}(\d+)/i), ch = t.match(/child(?:ren)?\D{0,4}(\d+)/i);
+          const pr = tr.querySelector('.prco-valign-middle-helper, .bui-price-display__value');
+          return { cap: pe ? +pe[1] : (ad ? +ad[1] : 0) + (ch ? +ch[1] : 0),
+                   price: pr ? +(pr.textContent.match(/[\d,.]+/) || ['0'])[0].replace(/,/g, '') : 0 };
+        }).filter(x => x.price);
+        const t = document.body.innerText.replace(/\s+/g, ' ');
+        return { rows, title: document.title, none: (t.match(/[^.]*(no availability|not available|sold out|unavailable)[^.]*/i) || [''])[0].slice(0, 120) };
+      });
+    } catch (e) { if (a === 2) throw e; await wait(4000); }
   }
-  for (let i = 0; i < 15; i++) {
-    if (await page.$('#hprt-table tbody tr, #no_availability_msg, .bui-alert--error')) break;
-    await wait(1000);
-  }
-  const r = await page.evaluate(() => {
-    const prices = [...document.querySelectorAll('#hprt-table tbody tr .prco-valign-middle-helper, #hprt-table tbody tr .bui-price-display__value')]
-      .map(e => +(e.textContent.replace(/\s+/g, ' ').match(/[\d,.]+/) || ['0'])[0].replace(/,/g, '')).filter(Boolean);
-    const t = document.body.innerText.replace(/\s+/g, ' ');
-    return { prices, title: document.title, none: (t.match(/[^.]*(no availability|not available|sold out|unavailable)[^.]*/i) || [''])[0].slice(0, 120) };
-  });
-  const low = r.prices.length ? Math.round(Math.min(...r.prices)) : 0;
-  return { price: low, note: low ? r.prices.length + ' room options, cheapest ' + low + ' €' : 'no price · ' + (r.none || r.title.slice(0, 80)) };
+  const fit = r.rows.filter(x => x.cap >= need);
+  if (fit.length) { const low = Math.round(Math.min(...fit.map(x => x.price))); return { price: low, note: fit.length + '/' + r.rows.length + ' rooms sleep ' + need + ', cheapest ' + low + ' €' }; }
+  // a family in a place with no room for four: two rooms for two
+  const two = r.rows.filter(x => x.cap >= 2);
+  if (who === 'family' && two.length) { const low = Math.round(Math.min(...two.map(x => x.price))) * 2; return { price: low, note: 'no room sleeps 4: 2 rooms × ' + low / 2 + ' €' }; }
+  return { price: 0, note: 'no price · ' + (r.rows.length ? r.rows.map(x => x.cap + '@' + x.price).join(' ') : (r.none || r.title.slice(0, 80))) };
 }
 async function airbnb(page, p, who) {
   const kids = who === 'family' ? '&children=2' : '';
-  await page.goto(`https://www.airbnb.com/rooms/${p.room}?check_in=${CI}&check_out=${CO}&adults=2${kids}&currency=EUR&locale=en`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto(`https://www.airbnb.com/rooms/${p.room}?check_in=${CI}&check_out=${CO}&adults=2${kids}&currency=EUR&locale=en`, { waitUntil: 'networkidle2', timeout: 90000 });
   // the booking box is drawn late, and later still on a slow runner
   for (let i = 0; i < 40; i++) {
     if (await page.evaluate(() => /€\s?[\d,]+\s*total/i.test(document.body.innerText.replace(/[\u2066-\u2069\u200f\u00a0]/g, ' ')))) break;
@@ -57,7 +74,7 @@ async function airbnb(page, p, who) {
   }
   const t = await page.evaluate(() => document.body.innerText.replace(/[⁦-⁩‏ ]/g, ' ').replace(/\s+/g, ' '));
   const tot = t.match(/Total(?: before taxes)?\s*€\s?([\d,]+)/i) || t.match(/€\s?([\d,]+)\s*total/i);
-  return { price: tot ? +tot[1].replace(/,/g, '') : 0, note: tot ? tot[0] : 'no total · ' + t.slice(0, 160) };
+  return { price: tot ? +tot[1].replace(/,/g, '') : 0, note: tot ? tot[0] : 'no total · ' + t.length + ' chars · sections ' + (await page.evaluate(() => [...document.querySelectorAll('[data-section-id]')].map(e => e.getAttribute('data-section-id')).join(','))).slice(0, 120) + ' · ' + t.slice(0, 80) };
 }
 
 const browser = await puppeteerExtra.launch({ headless: 'new', args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--disable-blink-features=AutomationControlled', '--lang=en-GB'] });
