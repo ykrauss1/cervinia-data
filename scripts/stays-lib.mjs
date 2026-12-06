@@ -121,7 +121,7 @@ export async function airbnbSearch(page, who, CI, CO) {
         const ra = c.querySelector('a[href*="/rooms/"]');
         const room = (((ra && ra.getAttribute('href')) || '').match(/rooms\/(\d+)/) || [])[1] || '';
         const r = all.match(/(\d\.\d{1,2}) out of 5 average rating,\s*([\d,]+) reviews?/i);
-        const pr = txt('[data-testid="price-availability-row"]').match(/€\s?([\d,]+)\s*total/i);
+        const pr = txt('[data-testid="price-availability-row"]').match(/€\s?([\d,]+)\s*(?:total|for \d+ nights?)/i);
         return { room, name: txt('[data-testid="listing-card-name"]'), title: txt('[data-testid="listing-card-title"]'),
                  score5: r ? +r[1] : 0, reviews: r ? +r[2].replace(/,/g, '') : 0, price: pr ? +pr[1].replace(/,/g, '') : 0 };
       }));

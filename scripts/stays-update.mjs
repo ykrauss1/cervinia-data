@@ -22,6 +22,8 @@ const FILE = 'data/rec.json';
 // qualifies keeps its card (no shuffling for its own sake).
 const CRIT = {
   nightCap: { couple: { apt: 200, hotel: 300 }, family: { apt: 400, hotel: 500 } },
+  // a little over the cap still goes in, as search engines do (Yossi, 6.12)
+  slack: { couple: 50, family: 100 },
   minScore: 8.0, minReviews: 20, perParty: 4, perArea: 3, everyDays: 3,
   // one of each party's four from Airbnb, for variety (Yossi, 6.12), when one
   // qualifies: Airbnb scores run high, so 4.8 of 5 and 10 reviews at least
@@ -80,8 +82,9 @@ if (PICK) {
     try { list = await bookingSearch(page, area, who, CI, CO); } catch (e) { console.log('search failed', area, who, e.message); }
     console.log(who, area, list.length, 'cards', list[0] ? '· prices for: ' + list[0].forTxt : '');
     for (const c of list) {
-      const cap = CRIT.nightCap[who][c.apt ? 'apt' : 'hotel'];
-      const ok = c.score >= CRIT.minScore && c.reviews >= CRIT.minReviews && c.night <= cap;
+      // the search's price can't be trusted on the runner (one night, though
+      // the card says five): the budget is checked on each place's own page
+      const ok = c.score >= CRIT.minScore && c.reviews >= CRIT.minReviews;
       if (ok && !cand[who].has(c.slug)) cand[who].set(c.slug, c);
     }
   }
@@ -89,7 +92,7 @@ if (PICK) {
   for (const who of ['couple', 'family']) {
     let list = [];
     try { list = await airbnbSearch(page, who, CI, CO); } catch (e) { console.log('airbnb search failed', who, e.message); }
-    air[who] = list.filter(c => c.score5 >= CRIT.airbnb.minScore && c.reviews >= CRIT.airbnb.minReviews && c.price / NIGHTS <= CRIT.nightCap[who].apt)
+    air[who] = list.filter(c => c.score5 >= CRIT.airbnb.minScore && c.reviews >= CRIT.airbnb.minReviews && c.price / NIGHTS <= CRIT.nightCap[who].apt + CRIT.slack[who])
       .map(c => ({ ...c, slug: 'airbnb/' + c.room, score: c.score5 * 2, apt: true, air: true, dist: '' }))
       .sort((a, b) => bayes(b) - bayes(a) || a.price - b.price);
     console.log(who, 'airbnb', list.length, 'cards,', air[who].length, 'qualify');
@@ -97,43 +100,46 @@ if (PICK) {
   const chosen = { couple: [], family: [] };
   const posOf = {};
   for (const p of prev) if (p.ll) posOf[p.slug] = p.ll;
-  for (const who of ['couple', 'family']) {
-    const all = [...cand[who].values()].sort((a, b) => bayes(b) - bayes(a) || a.price - b.price);
-    const keep = all.filter(c => prev.some(p => p.slug === c.slug && p.who.includes(who)));
-    const take = [];
-    // the Airbnb slot: last time's place if it still qualifies, else the best
-    const airPick = air[who].filter(c => prev.some(p => p.slug === c.slug)).concat(air[who]).slice(0, CRIT.airbnb.slots);
-    const areaCount = {};
-    const add = c => { if (take.length >= CRIT.perParty || take.includes(c)) return; take.push(c); };
-    // positions first: the area cap needs them
-    for (const c of all.slice(0, 12)) if (!posOf[c.slug]) posOf[c.slug] = await bookingLatLng(page, c.slug);
-    const areaOf = c => placeOf(posOf[c.slug]).area;
-    const fits = c => (areaCount[areaOf(c)] || 0) < CRIT.perArea;
-    const room = CRIT.perParty - airPick.length;
-    const push = c => { if (take.length < room && !take.includes(c) && fits(c)) { take.push(c); areaCount[areaOf(c)] = (areaCount[areaOf(c)] || 0) + 1; } };
-    keep.forEach(push);
-    // a hotel and a flat each, where one qualifies
-    const firstApt = all.find(c => c.apt), firstHotel = all.find(c => !c.apt);
-    if (firstApt && !take.some(c => c.apt)) push(firstApt);
-    if (firstHotel && !take.some(c => !c.apt)) push(firstHotel);
-    all.forEach(push);
-    take.push(...airPick);
-    chosen[who] = take;
-    console.log(who, '→', take.map(c => `${c.air ? 'Airbnb ' : ''}${c.name} (${c.air ? c.score5 + '/5' : c.score}/${c.reviews}, €${c.air ? c.price : c.night + '/night'}, ${c.apt ? 'flat' : 'hotel'}, ${c.air ? 'Breuil-Cervinia' : areaOf(c)})`).join(' | '));
-  }
-  // the price for the whole stay, from each Booking place's own page (the
-  // search shows one night on the runner); a party it cannot be read for
-  // drops the place for that party
-  for (const who of ['couple', 'family']) {
-    const keepIt = [];
-    for (const c of chosen[who]) {
-      if (c.air) { keepIt.push(c); continue; }
+  const stayOf = {};   // who/slug -> the price for the stay, from its own page
+  async function stay(who, c) {
+    const k = who + '/' + c.slug;
+    if (!(k in stayOf)) {
       let r = {};
       try { r = await booking(page, { slug: c.slug, id: c.slug }, who, CI, CO); } catch (e) { r = { note: e.message.slice(0, 80) }; }
-      console.log('  ', who, c.name, '· night', c.night, '· stay', r.price || '-', r.price ? '' : r.note);
-      if (r.price && r.price / NIGHTS <= CRIT.nightCap[who][c.apt ? 'apt' : 'hotel'] * 1.15) keepIt.push({ ...c, price: r.price });
+      stayOf[k] = r.price || 0;
+      console.log('  ', who, c.name, '·', r.price ? '€' + r.price + ' (€' + Math.round(r.price / NIGHTS) + '/night)' : 'no price · ' + r.note);
     }
-    chosen[who] = keepIt;
+    return stayOf[k];
+  }
+  for (const who of ['couple', 'family']) {
+    const all = [...cand[who].values()].sort((a, b) => bayes(b) - bayes(a));
+    const keep = all.filter(c => prev.some(p => p.slug === c.slug && p.who.includes(who)));
+    // the Airbnb slot: last time's place if it still qualifies, else the best
+    const airPick = air[who].filter(c => prev.some(p => p.slug === c.slug)).concat(air[who]).slice(0, CRIT.airbnb.slots);
+    const room = CRIT.perParty - airPick.length;
+    const take = [], areaCount = {};
+    let checks = 0;
+    const areaOf = c => placeOf(posOf[c.slug]).area;
+    // try a place: within the area cap, and its real price within the budget
+    async function tryIt(c) {
+      if (take.length >= room || take.some(t => t.slug === c.slug) || checks >= 16) return false;
+      if (!(c.slug in posOf)) posOf[c.slug] = await bookingLatLng(page, c.slug);
+      if ((areaCount[areaOf(c)] || 0) >= CRIT.perArea) return false;
+      checks++;
+      const p = await stay(who, c);
+      if (!p || p / NIGHTS > CRIT.nightCap[who][c.apt ? 'apt' : 'hotel'] + CRIT.slack[who]) return false;
+      take.push(Object.assign(c, { price: p }));
+      areaCount[areaOf(c)] = (areaCount[areaOf(c)] || 0) + 1;
+      return true;
+    }
+    for (const c of keep) await tryIt({ ...c });
+    // a flat and a hotel each, where one qualifies
+    if (!take.some(c => c.apt)) for (const c of all.filter(c => c.apt)) if (await tryIt({ ...c })) break;
+    if (!take.some(c => !c.apt)) for (const c of all.filter(c => !c.apt)) if (await tryIt({ ...c })) break;
+    for (const c of all) { if (take.length >= room) break; if (!take.some(t => t.slug === c.slug)) await tryIt({ ...c }); }
+    take.push(...airPick);
+    chosen[who] = take;
+    console.log(who, '→', take.map(c => `${c.air ? 'Airbnb ' : ''}${c.name} (${c.air ? c.score5 + '/5' : c.score}/${c.reviews}, €${c.price}, ${c.apt ? 'flat' : 'hotel'}, ${c.air ? 'Breuil-Cervinia' : areaOf(c)})`).join(' | '));
   }
   // one card per place, for one party or both
   const bySlug = new Map();
