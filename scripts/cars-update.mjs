@@ -10,8 +10,14 @@ import StealthPlugin from 'puppeteer-extra-plugin-stealth';
 puppeteerExtra.use(StealthPlugin());
 
 const FILE = 'data/rec.json';
-// the companies on the cards, as EconomyBookings' filter names them
-const SUP = { locauto: 'locauto', sbc: 'sicily by car', goldcar: 'goldcar', icr: 'italy car rent', sixt: 'sixt' };
+// the airports (EconomyBookings' place codes) and the companies on each
+// airport's cards, as EconomyBookings' filter names them (REC_CARS_AP in
+// index.html). cars: Malpensa, as before; cars_ap: every airport.
+const AIRPORTS = {
+  MXP: { plc: 2042, sup: { locauto: 'locauto', sbc: 'sicily by car', goldcar: 'goldcar', icr: 'italy car rent', sixt: 'sixt' } },
+  BGY: { plc: 38805, sup: { locauto: 'locauto', goldcar: 'goldcar', icr: 'italy car rent', alamo: 'alamo', sixt: 'sixt' } },
+  TRN: { plc: 11304, sup: { locauto: 'locauto', icr: 'italy car rent', ecovia: 'ecovia', maggiore: 'maggiore', europcar: 'europcar' } }
+};
 
 const iso = d => d.toISOString().slice(0, 10);
 const day = s => new Date(s + 'T12:00:00Z');
@@ -30,17 +36,17 @@ const co = new Date(ci); co.setUTCDate(co.getUTCDate() + 5);
 const CI = iso(ci), CO = iso(co);
 console.log('window', CI, CO);
 
-function url(sup, auto) {
+function url(plc, sup, auto) {
   const [py, pm, pd] = CI.split('-'), [dy, dm, dd] = CO.split('-');
   const f = ['pickUpLocations:DeskInTerminal', 'suppliers:' + sup,
              'carSpecificationsTransmission:' + (auto ? 'auto' : 'manual') + 'TransmissionSpec'];
   return 'https://www.economybookings.com/en/cars/results?cr=107&crcy=EUR&lang=en&age=35'
-    + `&py=${py}&pm=${pm}&pd=${pd}&dy=${dy}&dm=${dm}&dd=${dd}&pt=1000&dt=1000&plc=2042&dlc=2042&pcntry=IT`
+    + `&py=${py}&pm=${pm}&pd=${pd}&dy=${dy}&dm=${dm}&dd=${dd}&pt=1000&dt=1000&plc=${plc}&dlc=${plc}&pcntry=IT`
     + '&filters=' + encodeURIComponent(f.join(';') + ';')
     + '&pfilters=' + encodeURIComponent('pickUpLocations:DeskInTerminal');
 }
-async function read(page, sup, auto) {
-  await page.goto(url(sup, auto), { waitUntil: 'domcontentloaded', timeout: 60000 });
+async function read(page, plc, sup, auto) {
+  await page.goto(url(plc, sup, auto), { waitUntil: 'domcontentloaded', timeout: 60000 });
   for (let i = 0; i < 30; i++) {
     if (await page.evaluate(() => /Total price for|no (cars|results)/i.test(document.body.innerText))) break;
     await new Promise(r => setTimeout(r, 1000));
@@ -65,35 +71,48 @@ const browser = await puppeteerExtra.launch({ headless: 'new', args: ['--no-sand
 const page = await browser.newPage();
 await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36');
 await page.setViewport({ width: 1366, height: 900 });
-const cars = {};
-for (const [id, sup] of Object.entries(SUP)) {
-  const row = { price: 0, comp: 0, auto: 0, autoComp: 0 };
-  for (const auto of [false, true]) {
-    try {
-      const mine = (await read(page, sup, auto)).filter(c => c.sup === sup && c.tr === (auto ? 'Automatic' : 'Manual'));
-      const low = a => a.length ? Math.round(Math.min(...a.map(c => c.price))) : 0;
-      row[auto ? 'auto' : 'price'] = low(mine);
-      row[auto ? 'autoComp' : 'comp'] = low(mine.filter(c => c.cls === 'compact'));
-    } catch (e) { console.log(id, auto ? 'auto' : 'manual', 'failed:', e.message); }
+const byAp = {};
+for (const [ap, A] of Object.entries(AIRPORTS)) {
+  const cars = {};
+  for (const [id, sup] of Object.entries(A.sup)) {
+    const row = { price: 0, comp: 0, auto: 0, autoComp: 0 };
+    for (const auto of [false, true]) {
+      try {
+        const mine = (await read(page, A.plc, sup, auto)).filter(c => c.sup === sup && c.tr === (auto ? 'Automatic' : 'Manual'));
+        const low = a => a.length ? Math.round(Math.min(...a.map(c => c.price))) : 0;
+        row[auto ? 'auto' : 'price'] = low(mine);
+        row[auto ? 'autoComp' : 'comp'] = low(mine.filter(c => c.cls === 'compact'));
+      } catch (e) { console.log(ap, id, auto ? 'auto' : 'manual', 'failed:', e.message); }
+    }
+    console.log(ap, id, JSON.stringify(row));
+    // a company with no car at the terminal this time is left out; its card hides
+    if (row.price || row.auto) cars[id] = row;
   }
-  console.log(id, JSON.stringify(row));
-  // a company with no car at the terminal this time is left out; its card hides
-  if (row.price || row.auto) cars[id] = row;
+  byAp[ap] = cars;
 }
 await browser.close();
 
-// sanity: most companies read, and no price wildly off the last reading
+// sanity: Malpensa must read; another airport that reads badly keeps its
+// last prices rather than failing the run
 const bad = [];
-if (Object.keys(cars).length < 3) bad.push('only ' + Object.keys(cars).length + ' companies read');
-for (const [id, r] of Object.entries(cars)) {
-  const was = (rec.cars || {})[id] || {};
-  for (const k of ['price', 'auto']) {
-    if (r[k] && was[k] && (r[k] > was[k] * 3 || r[k] < was[k] / 3)) bad.push(`${id}.${k} ${was[k]} → ${r[k]}`);
+const was = rec.cars_ap || { MXP: rec.cars || {} };
+const out = {};
+for (const [ap, cars] of Object.entries(byAp)) {
+  const why = [];
+  if (Object.keys(cars).length < 3) why.push(ap + ': only ' + Object.keys(cars).length + ' companies read');
+  for (const [id, r] of Object.entries(cars)) {
+    const w = (was[ap] || {})[id] || {};
+    for (const k of ['price', 'auto']) if (r[k] && w[k] && (r[k] > w[k] * 3 || r[k] < w[k] / 3)) why.push(`${ap}.${id}.${k} ${w[k]} → ${r[k]}`);
   }
+  if (!why.length) out[ap] = cars;
+  else if (ap === 'MXP') bad.push(...why);
+  else { console.log('::warning::' + why.join('; ') + ' - last prices kept'); if (was[ap]) out[ap] = was[ap]; }
 }
 if (bad.length) { console.error('::error::car prices not written: ' + bad.join('; ')); process.exit(1); }
 
-rec.cars = cars;
+rec.cars = out.MXP;
+rec.cars_ap = out;
+
 rec.cars_ci = CI; rec.cars_co = CO;
 rec.cars_checked = iso(today);
 rec._comment = 'Sample prices for the picked places and rental desks. stays/ci/co/checked: the lodging, refreshed once a week (scheduled task), Sunday to Friday. cars/cars_ci/cars_co/cars_checked: the rental desks at Malpensa, read daily from EconomyBookings (cars.yml). A place or company without a price is left out and its card hides.';
