@@ -54,3 +54,71 @@ export async function airbnb(page, p, who, CI, CO) {
   const box = await page.evaluate(() => ((document.querySelector('[data-section-id="BOOK_IT_SIDEBAR"]') || {}).innerText || '').replace(/\s+/g, ' ').slice(0, 200));
   return { price: 0, note: 'no total · ' + t.length + ' chars · box: ' + (box || 'none') };
 }
+
+// ---- picking the places (6.12) ---------------------------------------------
+// One Booking search of an area for the sample stay and party, score 8+ and
+// sorted by score: each card's name, slug, score, reviews, the price for the
+// stay, whether it is a flat or a hotel room, and its distance from the
+// centre.
+export async function bookingSearch(page, area, who, CI, CO) {
+  const kids = who === 'family' ? '&group_children=2&age=8&age=10' : '&group_children=0';
+  const u = 'https://www.booking.com/searchresults.en-gb.html?ss=' + encodeURIComponent(area)
+    + `&checkin=${CI}&checkout=${CO}&group_adults=2${kids}&no_rooms=1&selected_currency=EUR&lang=en-gb`
+    + '&nflt=' + encodeURIComponent('review_score=80') + '&order=bayesian_review_score';
+  for (let a = 0; a < 3; a++) {
+    try {
+      await page.goto(u, { waitUntil: 'networkidle2', timeout: 60000 });
+      for (let i = 0; i < 15; i++) { if (await page.$('[data-testid="property-card"]')) break; await wait(1000); }
+      await wait(1500);
+      return await page.evaluate(() => [...document.querySelectorAll('[data-testid="property-card"]')].map(c => {
+        const txt = s => ((c.querySelector(s) || {}).innerText || '').replace(/\s+/g, ' ').trim();
+        const href = ((c.querySelector('a[data-testid="title-link"]') || {}).getAttribute || (() => ''))('href') || '';
+        const slug = (href.match(/\/hotel\/([a-z]{2}\/[^.?/]+)/) || [])[1] || '';
+        const sc = txt('[data-testid="review-score"]');
+        const score = +((sc.match(/(\d{1,2}(?:\.\d)?)/) || [])[1] || 0);
+        const reviews = +((sc.match(/([\d,]+)\s+reviews?/i) || [])[1] || '0').replace(/,/g, '');
+        const pr = txt('[data-testid="price-and-discounted-price"]');
+        const price = +((pr.match(/[\d,]+(?:\.\d+)?(?!.*\d)/) || ['0'])[0]).replace(/,/g, '');
+        const unit = txt('[data-testid="recommended-units"]');
+        const dist = txt('[data-testid="distance"]');
+        return { name: txt('[data-testid="title"]'), slug, score, reviews, price: Math.round(price), unit, dist,
+                 apt: /apartment|chalet|studio|flat|villa|holiday home|entire/i.test(unit) };
+      }).filter(x => x.slug && x.price));
+    } catch (e) { if (a === 2) throw e; await wait(4000); }
+  }
+  return [];
+}
+// a place's position, from its own page
+export async function bookingLatLng(page, slug) {
+  try {
+    await page.goto(`https://www.booking.com/hotel/${slug}.en-gb.html`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await wait(2500);
+    const s = await page.evaluate(() => (document.querySelector('[data-atlas-latlng]') || {}).getAttribute?.('data-atlas-latlng') || '');
+    const m = s.match(/(-?\d+\.\d+),(-?\d+\.\d+)/);
+    return m ? [+(+m[1]).toFixed(5), +(+m[2]).toFixed(5)] : null;
+  } catch (e) { return null; }
+}
+// One Airbnb search of the village for the sample stay and party (a family
+// gets two bedrooms at least): each card's room id, name, score (of 5),
+// reviews and the price for the stay. Airbnb lists whole homes only.
+export async function airbnbSearch(page, who, CI, CO) {
+  const kids = who === 'family' ? '&children=2&min_bedrooms=2' : '';
+  const u = `https://www.airbnb.com/s/Breuil-Cervinia/homes?checkin=${CI}&checkout=${CO}&adults=2${kids}&currency=EUR&locale=en`;
+  for (let a = 0; a < 3; a++) {
+    try {
+      await page.goto(u, { waitUntil: 'networkidle2', timeout: 90000 });
+      for (let i = 0; i < 20; i++) { if (await page.$('[data-testid="card-container"]')) break; await wait(1000); }
+      await wait(2000);
+      return await page.evaluate(() => [...document.querySelectorAll('[data-testid="card-container"]')].map(c => {
+        const txt = s => ((c.querySelector(s) || {}).innerText || '').replace(/[⁦-⁩‏ ]/g, ' ').replace(/\s+/g, ' ').trim();
+        const all = c.innerText.replace(/[⁦-⁩‏ ]/g, ' ').replace(/\s+/g, ' ');
+        const room = ((c.querySelector('a[href*="/rooms/"]') || { getAttribute: () => '' }).getAttribute('href').match(/rooms\/(\d+)/) || [])[1] || '';
+        const r = all.match(/(\d\.\d{1,2}) out of 5 average rating,\s*([\d,]+) reviews?/i);
+        const pr = txt('[data-testid="price-availability-row"]').match(/€\s?([\d,]+)\s*total/i);
+        return { room, name: txt('[data-testid="listing-card-name"]'), title: txt('[data-testid="listing-card-title"]'),
+                 score5: r ? +r[1] : 0, reviews: r ? +r[2].replace(/,/g, '') : 0, price: pr ? +pr[1].replace(/,/g, '') : 0 };
+      }).filter(x => x.room && x.price));
+    } catch (e) { if (a === 2) throw e; await wait(5000); }
+  }
+  return [];
+}

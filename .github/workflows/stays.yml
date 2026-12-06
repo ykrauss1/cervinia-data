@@ -10,6 +10,15 @@ on:
     # 03:53 UTC, off the hour, after the cars run
     - cron: "53 3 * * *"
   workflow_dispatch:
+    inputs:
+      dry:
+        description: 'Print the picks only, write nothing'
+        type: boolean
+        default: false
+      force:
+        description: 'Pick the places again today'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -78,6 +87,9 @@ jobs:
 
       - name: Read the prices
         run: node scripts/stays-update.mjs
+        env:
+          PICKS_DRY: ${{ inputs.dry && '1' || '' }}
+          PICKS_FORCE: ${{ inputs.force && '1' || '' }}
 
       - name: Commit data/rec.json
         run: |
