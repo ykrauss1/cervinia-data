@@ -132,3 +132,17 @@ export async function airbnbSearch(page, who, CI, CO) {
   }
   return [];
 }
+
+// the cheapest room on a place's own page for the stay, whoever it sleeps -
+// only to tell what the search cards' prices are for
+export async function bookingMin(page, slug, who, CI, CO) {
+  const kids = who === 'family' ? '&group_children=2&age=8&age=10' : '&group_children=0';
+  try {
+    await page.goto(`https://www.booking.com/hotel/${slug}.en-gb.html?checkin=${CI}&checkout=${CO}&group_adults=2${kids}&no_rooms=1&selected_currency=EUR&lang=en-gb`, { waitUntil: 'networkidle2', timeout: 60000 });
+    for (let i = 0; i < 15; i++) { if (await page.$('#hprt-table tbody tr')) break; await wait(1000); }
+    await wait(1500);
+    const p = await page.evaluate(() => [...document.querySelectorAll('#hprt-table .prco-valign-middle-helper, #hprt-table .bui-price-display__value')]
+      .map(e => +(e.textContent.match(/[\d,.]+/) || ['0'])[0].replace(/,/g, '')).filter(Boolean));
+    return p.length ? Math.round(Math.min(...p)) : 0;
+  } catch (e) { return 0; }
+}
