@@ -2979,6 +2979,22 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
   if (r.night !== 'closed,closed,AFTER' || r.dawn !== 'later,open,BEFORE' || r.noon !== 'open,open,OPEN') fail(T, JSON.stringify(r)); else ok();
 }
 
+// ── last evening's CLOSED, read before the morning reset, is awaiting (6.12) ──
+{
+  const T = 'before 08:30 a link CLOSED with every lift shut reads as awaiting the morning update';
+  const r = await page.evaluate(() => {
+    const keep = SKI.clock, out = {};
+    const shut = { zermatt_link: 'CLOSED', lifts_open_global: 0, lifts_open_local: 0 };
+    const some = { zermatt_link: 'CLOSED', lifts_open_global: 5, lifts_open_local: 2 };
+    for (const [k, m, d] of [['night', 1 * 60, shut], ['early', 7 * 60 + 50, shut], ['late', 9 * 60, shut], ['wind', 7 * 60 + 50, some]]) {
+      SKI.clock = m; out[k] = _zermattNow(d);
+    }
+    SKI.clock = keep;
+    return out;
+  });
+  if (r.night !== 'CLOSED' || r.early !== 'BEFORE' || r.late !== 'CLOSED' || r.wind !== 'CLOSED') fail(T, JSON.stringify(r)); else ok();
+}
+
 // ── a short walk on the snow or skiing all the way: he is asked (1.12) ──
 {
   const T = 'where the quickest way walks on the snow and a way on skis exists, he is asked which';
