@@ -156,6 +156,9 @@ async function driveAhead(key) {
 // with the time on an empty road beside them. 34 calls a day.
 const LODGE = {
   giomein: [45.9370, 7.6363], cieloalto: [45.9296, 7.6311],
+  // Avouil: a hamlet below the village, about 3 minutes by car, no skiing
+  // back to it (Yossi, 7.12 - 3 Chalets is there, not in Cervinia)
+  avouil: [45.9277, 7.6205],
   valtournenche: [45.8788, 7.6258], maen: [45.8687, 7.6160], pessey: [45.8881, 7.6339],
   buisson: [45.8314, 7.5999], antey: [45.8065, 7.5982],
   lamagdeleine: [45.8141, 7.6219], torgnon: [45.8240, 7.5657],
@@ -198,12 +201,14 @@ async function routeFull(key, a, b, departAt) {
   } finally { clearTimeout(t); }
 }
 async function lodgeTimes(key) {
-  const wk = nextRome(-1, 8, 30), sat = nextRome(6, 8, 30);
-  const out = { wk, sat };
+  // a weekday morning only - the site keeps Shabbat and says nothing of
+  // driving on it (Yossi, 7.12)
+  const wk = nextRome(-1, 8, 30);
+  const out = { wk };
   for (const [k, ll] of Object.entries(LODGE)) {
     try {
-      const o = { cervinia: { wk: await routeFull(key, ll, VILLAGE, wk), sat: await routeFull(key, ll, VILLAGE, sat) } };
-      if (DOWN_VALLEY.includes(k)) o.gondola = { wk: await routeFull(key, ll, VT_GONDOLA, wk), sat: await routeFull(key, ll, VT_GONDOLA, sat) };
+      const o = { cervinia: { wk: await routeFull(key, ll, VILLAGE, wk) } };
+      if (DOWN_VALLEY.includes(k)) o.gondola = { wk: await routeFull(key, ll, VT_GONDOLA, wk) };
       out[k] = o;
     } catch (e) { console.warn('Lodge ' + k + ' unavailable:', e.message); }
   }
@@ -214,7 +219,7 @@ async function lodgeTimes(key) {
 // 2,500 calls a day (a reading runs every five minutes through the day):
 // the incidents every 10 minutes (4 calls), the drive times now every 20
 // (8), the twelve hours ahead every 2 hours (48) - about 1,700 a day; the
-// villages once a day (30).
+// villages once a day (11).
 const EVERY = { inc: 9, now: 19, ahead: 119, lodge: 1439 };
 const fresh = (at, min) => at && (Date.now() - Date.parse(at)) / 60000 < min;
 

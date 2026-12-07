@@ -741,6 +741,16 @@ mark.cl-hit {
   display: flex; align-items: center; justify-content: center;
   background: linear-gradient(145deg,#eef4fb,#e2ecf7);
 }
+/* Cervinia with children (7.12) */
+#kidsModal .kids-grp { border: 1.5px solid #dfe7f1; border-radius: 12px; margin: 0 0 10px; background: #fbfdff; }
+#kidsModal .kids-grp > summary { cursor: pointer; padding: 12px 14px; font-weight: 700; color: #16314f; font-size: 0.95rem; list-style: none; }
+#kidsModal .kids-grp > summary::-webkit-details-marker { display: none; }
+#kidsModal .kids-grp > summary::after { content: '▾'; float: inline-end; color: #8a97a8; }
+#kidsModal .kids-grp[open] > summary::after { content: '▴'; }
+#kidsModal .kids-body { padding: 0 14px 12px; }
+#kidsModal .kids-body a { color: #1a4f85; }
+#kidsModal bdi { white-space: nowrap; unicode-bidi: isolate; direction: ltr; }
+#kidsModal .kids-link { background: #eef4fb; border: 1px solid #c5d8ee; color: #1a4f85; border-radius: 18px; padding: 7px 14px; font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
 .svc-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .svc-txt b { font-size: 0.95rem; color: #16314f; font-weight: 700; }
 .svc-txt small { font-size: 0.74rem; color: #7b8a99; font-weight: 400; line-height: 1.5; }
@@ -1758,6 +1768,7 @@ html[data-panel] #skipassModal > .modal-content { width: auto !important; max-wi
   max-height: none !important; height: auto !important; margin: 0 auto !important; border-radius: 0 0 18px 18px;
   overflow: visible !important; box-sizing: border-box; }
 html[data-panel] #skipassModal > .modal-content > .close-btn { display: none !important; }
+html[data-panel] #skipassModal button[onclick^="closeM('skipassModal')"] { display: none !important; }
 /* The copy-link button sat beside the close button; with that gone it landed
    on whatever opens the panel - in "getting there", on the last tab. It goes
    up beside the page's heading instead, which leaves room for it. */
@@ -1847,7 +1858,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.124';
+  var v='v19.126';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -6722,12 +6733,17 @@ var PANEL_LINKS = {
   help:     'helpModal',     zermatt: 'zermattForecastModal',
   summer:      'summerSkiModal',   'summer-hike':  'summerHikeModal',
   'summer-bike': 'summerBikeModal', 'summer-cross': 'summerCrossModal',
+  kids: 'kidsModal',
   'stay-local': 'localStayModal', cost: 'costModal', lodging: 'lodgingModal', snow: 'snowModal',
   // #gear was the equipment panel's own address before its two halves moved
   // into the planner and the hire panel. Links to it are already out there,
   // so it still opens - at the planner, where the buying half went.
   gear: 'hotelModal'
 };
+
+// a panel's short name, for counting which are opened (7.12)
+var _PANEL_NAME = {};
+for (var _pk in PANEL_LINKS) if (!_PANEL_NAME[PANEL_LINKS[_pk]] && _pk !== 'gear' && _pk !== 'why') _PANEL_NAME[PANEL_LINKS[_pk]] = _pk;
 
 // The panels that deliberately have NO link, and why. Everything here is a
 // dialog or somebody's own account - a link to it would either land the
@@ -7680,6 +7696,12 @@ function openM(id) {
   _openModalId = id;
   if (m) setTimeout(function () { _wireModalScroll(m); }, 40);
   if (id === 'parkingModal') try { _roadsRender(); } catch (e) {}
+  // which panels readers open (7.12): a GoatCounter event, once a visit
+  // (a topic page such as /kosher/ opens its panel as the page itself: that
+  // is a page view, already counted, not a panel opened)
+  var _tp = document.documentElement.getAttribute('data-panel');
+  if (_tp && !openM._first) { openM._first = 1; } else
+  try { if (m && typeof _gcEvent === 'function') _gcEvent('panel/' + (_PANEL_NAME[id] || id), 'Panel: ' + (_PANEL_NAME[id] || id)); } catch (e) {}
   // The heading may have just been rewritten from texts.json, so the icon is
   // re-applied on every open. The function is idempotent and returns at once
   // when the icon is already there.
@@ -16929,10 +16951,10 @@ var REC_PIC = {
   valt:   { f: 'Panor Valtournenche abc1.jpg', by: 'Guillaume Baviere', lic: 'CC BY 2.0', at: 'Valtournenche' }
 };
 var REC = [
-  { id: '3chalets', who: ['family'], kind: 'apt', name: '3 Chalets Aparthotel', area: 'Breuil-Cervinia', pic: 'cervHi', ll: [45.927698, 7.620451], hcid: 5529908,
+  { id: '3chalets', who: ['family'], kind: 'apt', name: '3 Chalets Aparthotel', area: 'Avouil', lodge: 'avouil', pic: 'cime', ll: [45.927698, 7.620451], hcid: 5529908,
     score: '9.6', of: 10, reviews: 237, src: 'Booking',
     tags: [['80 מ"ר', '80 m²'], ['2 חדרי שינה', '2 bedrooms'], ['2 חדרי רחצה', '2 bathrooms']],
-    why: ['הציון הכי גבוה שמצאנו בעיירה, ועם הרבה חוות דעת.', 'The highest score we found in the village, with many reviews.'],
+    why: ['הציון הכי גבוה שמצאנו באזור, ועם הרבה חוות דעת. ב-Avouil, כפר קטן כ-3 דקות נסיעה מצ\'רוויניה.', 'The highest score we found in the area, with many reviews. In Avouil, a hamlet about 3 minutes\' drive from Cervinia.'],
     price: { family: 1895 }, book: 'booking', slug: 'it/3chalet-suite-amp-spa' },
   { id: 'aimone', who: ['family'], kind: 'apt', name: 'Aimone', area: 'Breuil-Cervinia', pic: 'cervSq',
     score: '4.97', of: 5, reviews: 30, src: 'Airbnb',
@@ -16973,10 +16995,13 @@ function _recLink(r) {
 function _recDrive(r) {
   var lg = window._liveRow && window._liveRow.lifts_detail && window._liveRow.lifts_detail.roads && window._liveRow.lifts_detail.roads.lodge;
   var x = r.lodge && lg && lg[r.lodge] && lg[r.lodge].cervinia;
+  // an Airbnb place has no exact position (Airbnb hides it until booking):
+  // say nothing rather than "in the village" (7.12)
+  if (!r.lodge && !r.ll) return '';
   if (!x || !x.wk || !x.wk.min) return r.lodge ? '' : '<div class="rec-drive">🎿 ' + L('בעיירה עצמה', 'In the village itself') + '</div>';
+  // a weekday morning only: we keep Shabbat, and do not write about driving on it (Yossi, 7.12)
   return '<div class="rec-drive">🚗 ' + L('עד חניון הרכבלים: ', 'To the cable car car park: ') + '<bdi>' + x.wk.min + '</bdi> '
-    + (x.sat && x.sat.min === x.wk.min ? L('דק\', גם ביום חול וגם בשבת', 'min, weekday or Saturday')
-      : L('דק\' ביום חול', 'min on a weekday') + (x.sat && x.sat.min ? ', <bdi>' + x.sat.min + '</bdi> ' + L('בשבת', 'on Saturday') : ''))
+    + L('דק\' ביום חול בבוקר', 'min on a weekday morning')
     + ' <small style="color:#7b8798;font-weight:400;">(TomTom, <bdi>08:30</bdi>)</small></div>';
 }
 // Stay22's own window, full size, centred on the place: photos and a live
@@ -19392,6 +19417,7 @@ function planGo(which) {
   var bar = document.getElementById('plan-bar');
   if (!hub || !bar) return;
   which = PLAN_ALIAS[which] || which;
+  try { if (which && which !== 'hub') _gcEvent('panel/trip/' + which, 'Trip planner: ' + which); } catch (e) {}
   var open = PLAN_PANES[which] || null;
   // Hide by PANE id, not by key: four keys share #pane-search, so keyed, the
   // 'hotel' pass would hide the very pane the 'flight' pass had just shown.
@@ -29158,6 +29184,7 @@ const SEARCH_INDEX = [
   { text: 'סקי פס skipass', action: "openM('skipassModal')", icon: '🎫', label: 'סקי פס' },
   { text: 'השכרת ציוד סקי סנובורד', action: "openM('rentalModal')", icon: '<img src="img/rental-boots.png" alt="" aria-hidden="true" style="width:1.3em;height:1.3em;vertical-align:-0.3em;">', label: 'השכרת ציוד' },
   { text: 'הדרכת סקי שיעורים מורה', action: "openM('lessonsModal')", icon: '🏫', label: 'הדרכת סקי' },
+  { text: 'ילדים משפחה תינוק פעוט מיני קלאב פארק שלג טיובינג מזחלת kids children family', action: "openM('kidsModal')", icon: '⛄', label: 'צ\'רוויניה עם ילדים' },
   { text: 'כשר מסעדה אוכל', action: "openM('kosherModal')", icon: '🍽️', label: 'אוכל כשר' },
   { text: 'מצלמות webcam שידור חי', action: "openM('webcamModal')", icon: '📷', label: 'מצלמות חי' },
   { text: 'איפה לישון להתארח אירוח לינה מלון דירה אזור שכונה cielo alto giomein ולטורננש', action: "openM('lodgingModal')", icon: '🏘️', label: 'איפה להתארח בכפר' },
@@ -30965,6 +30992,7 @@ function _forumIsOpen() {
 }
 
 function forumOpen(scroll) {
+  try { _gcEvent('panel/forum', 'Panel: forum'); } catch (e) {}
   var card = document.getElementById('forum-card');
   if (!card) return;
   card.style.display = '';
@@ -31600,6 +31628,23 @@ async function _admRenderUsers() {
 
 
 <!-- 📷 Webcam Modal -->
+<!-- Cervinia with children (Yossi, 7.12: "we never gave it a place of its
+     own"). No card on the home page - it is crowded enough (Yossi, 7.12) -
+     so it is reached from the children's tab of the lessons, from the
+     search and at its own address, /kids/. What the site says elsewhere gathered for a family, and what it
+     did not say yet: the snow parks, the mini club, tubing. Sources: the lift
+     company (cervinia.it) and the region's tourism site (lovevda.it), checked
+     7.12.2026. -->
+<div id="kidsModal" class="modal" onclick="if(event.target===this)closeM('kidsModal')">
+  <div class="modal-content" style="max-width:620px;max-height:94vh;overflow-y:auto;padding:24px 20px;">
+    <span class="close-btn" onclick="closeM('kidsModal')">×</span>
+    <h3 style="margin:0 0 4px;font-size:1.15rem;" data-en="⛄ Cervinia with children">⛄ צ'רוויניה עם ילדים</h3>
+    <p style="color:#888;font-size:0.8rem;margin:0 0 14px;" data-en="Free ski passes up to 8, snow parks, a mini club, lessons and tubing">סקי פס חינם עד גיל 8 · פארקי שלג · מיני קלאב · שיעורים וטיובינג</p>
+    <details class="kids-grp"><summary data-en="🎟️ Ski passes for children">🎟️ סקי פס לילדים</summary><div class="kids-body"><p style="font-size:0.84rem;color:#33455c;line-height:1.85;margin:0 0 8px;" data-en="&lt;b&gt;Up to age 8 — free&lt;/b&gt;, when an adult (or a young person under 24) buys an identical pass for the same days at the same time. Without such a purchase the child&#x27;s rate applies. &lt;b&gt;From 8 to 16&lt;/b&gt; there is a discount, and for young people under 24 too."><b>עד גיל 8 — חינם</b>, כשמבוגר (או צעיר עד גיל 24) קונה באותו זמן פס זהה לאותם ימים. בלי קנייה כזו משלמים תעריף ילד. <b>מגיל 8 עד 16</b> יש הנחה, וכך גם לצעירים עד 24.</p><p style="font-size:0.84rem;color:#33455c;line-height:1.85;margin:0 0 8px;" data-en="The discounts are given only on the child&#x27;s ID, so bring their passport to the ticket office. Ski insurance for a child under 8 is €1.50 a day.">ההנחות ניתנות רק עם תעודה מזהה של הילד, אז כדאי להביא לקופה את הדרכון שלו. ביטוח הסקי לילד עד גיל 8 עולה €1.50 ליום.</p><button class="kids-link" onclick="openFrom('kidsModal','skipassModal')" data-en="The full price list →">למחירון המלא ←</button></div></details><details class="kids-grp"><summary data-en="🛝 The first steps on the snow">🛝 הצעדים הראשונים על השלג</summary><div class="kids-body"><p style="font-size:0.84rem;color:#33455c;line-height:1.85;margin:0 0 8px;" data-en="&lt;b&gt;Baby Snow Park&lt;/b&gt; — in the middle of the village, by the Cretaz chairlift&#x27;s base station, facing the Matterhorn. For ages 1 to 10: inflatables, slides, doughnuts, a little house, snow games and a moving carpet with two lanes to slide down. Sledges for hire, and deckchairs for the parents. &lt;a href=&quot;tel:+393391599155&quot;&gt;&lt;bdi&gt;339 159 9155&lt;/bdi&gt;&lt;/a&gt;."><b>Baby Snow Park</b> — במרכז הכפר, ליד תחנת המוצא של רכבל Cretaz ומול ה-Matterhorn. לגילאי 1 עד 10: מתנפחים, מגלשות, דונאטס, בקתה, משחקי שלג ומסוע עם שני מסלולי גלישה. יש השכרת מזחלות, וכיסאות נוח להורים. <a href="tel:+393391599155"><bdi>339 159 9155</bdi></a>.</p><p style="font-size:0.84rem;color:#33455c;line-height:1.85;margin:0 0 8px;" data-en="&lt;b&gt;Snow &amp;amp; Ice Park&lt;/b&gt; — on the Campetto at Cretaz, beside The Glow Village&#x27;s ice rink. For little ones there are inflatables, slides and snow games; sledges, moving carpets and deckchairs are included in the price. &lt;a href=&quot;tel:+393470490770&quot;&gt;&lt;bdi&gt;347 049 0770&lt;/bdi&gt;&lt;/a&gt;."><b>Snow &amp; Ice Park</b> — על ה-Campetto ב-Cretaz, ליד רחבת ההחלקה של The Glow Village. לקטנים יש מתנפחים, מגלשות ומשחקי שלג; מזחלות, מסועים וכיסאות נוח כלולים במחיר. <a href="tel:+393470490770"><bdi>347 049 0770</bdi></a>.</p><p style="font-size:0.84rem;color:#33455c;line-height:1.85;margin:0 0 8px;" data-en="&lt;b&gt;A first run:&lt;/b&gt; Baby Cretaz (run 14), the village&#x27;s learning slope, at the foot of the Campetto lift and moving carpet. This is where you stand on skis for the first time. Up at Plan Maison there is a new moving carpet for teaching beginners."><b>מסלול ראשון:</b> Baby Cretaz (מסלול 14), מדרון הלימוד של הכפר, לרגלי מעלית Campetto ומסוע Campetto. כאן עומדים בפעם הראשונה על מגלשיים. למעלה ב-Plan Maison יש מסוע חדש ללימוד מתחילים.</p><button class="kids-link" onclick="openFrom('kidsModal','pisteModal')" data-en="The runs for beginners →">למסלולים למתחילים ←</button></div></details><details class="kids-grp"><summary data-en="👶 A mini club for the children">👶 מיני קלאב — מסגרת לילדים</summary><div class="kids-body"><p style="font-size:0.84rem;color:#33455c;line-height:1.85;margin:0 0 8px;" data-en="&lt;b&gt;Fiocco di Neve&lt;/b&gt; — a mini club for children from 8 months to 11 years, with qualified staff, a sunny snow yard for the little ones and lunch on request. Open from &lt;bdi&gt;4.12.2026&lt;/bdi&gt; to &lt;bdi&gt;10.4.2027&lt;/bdi&gt;, &lt;bdi&gt;8:30–16:30&lt;/bdi&gt;, on Via Giomein."><b>Fiocco di Neve</b> — מסגרת לילדים מגיל 8 חודשים עד 11, עם צוות מקצועי, חצר שלג שטופת שמש לקטנים וארוחת צהריים לפי בקשה. פתוח מ-<bdi>4.12.2026</bdi> עד <bdi>10.4.2027</bdi>, בשעות <bdi>8:30–16:30</bdi>, ב-Via Giomein.</p><p style="font-size:0.84rem;color:#33455c;line-height:1.85;margin:0 0 8px;" data-en="Prices: a half day (up to 5 hours in a row) €70 · a full day €90 · 5 full days €430 · 10 full days €840 · 5 half days €320. From age 5 a group lesson with the Cervino ski school can be added. Places are limited — book ahead: &lt;a href=&quot;tel:+393881417651&quot;&gt;&lt;bdi&gt;388 141 7651&lt;/bdi&gt;&lt;/a&gt;.">מחירים: חצי יום (עד 5 שעות ברצף) €70 · יום מלא €90 · 5 ימים מלאים €430 · 10 ימים מלאים €840 · 5 חצאי ימים €320. מגיל 5 אפשר לשלב שיעור קבוצתי של בית הספר לסקי Cervino. המקומות מוגבלים — צריך להזמין מראש: <a href="tel:+393881417651"><bdi>388 141 7651</bdi></a>.</p></div></details><details class="kids-grp"><summary data-en="🎿 Ski lessons for children">🎿 שיעורי סקי לילדים</summary><div class="kids-body"><p style="font-size:0.84rem;color:#33455c;line-height:1.85;margin:0 0 8px;" data-en="Up to age 5 Cervinia&#x27;s ski school gives private lessons only, an hour long. Full-day groups, lunch included, start at age 7 and need an intermediate level. Other schools in the village run groups for children from 5. The prices and details are in the lessons panel.">עד גיל 5 בית הספר לסקי של צ'רוויניה נותן רק שיעורים פרטיים, של שעה. קבוצות ליום שלם, עם ארוחת צהריים, הן מגיל 7 וברמת ביניים. בבתי ספר אחרים בכפר יש קבוצות לילדים מגיל 5. המחירים והפרטים — בחלון השיעורים.</p><button class="kids-link" onclick="openFrom('kidsModal','lessonsModal')" data-en="Lessons and prices →">לשיעורים ולמחירים ←</button></div></details><details class="kids-grp"><summary data-en="🛷 Snow tubing and sledging">🛷 מגלשות שלג ומזחלות</summary><div class="kids-body"><p style="font-size:0.84rem;color:#33455c;line-height:1.85;margin:0 0 8px;" data-en="&lt;b&gt;Valtournenche&lt;/b&gt; — at the top station of the Valtournenche–Salette gondola there is a park with a 124-metre snow-tubing slope, games and two moving carpets."><b>ולטורננש (Valtournenche)</b> — בתחנה העליונה של רכבל Valtournenche–Salette יש פארק עם מגלשת סנו־טיובינג של 124 מטר, משחקים ושני מסועים.</p><p style="font-size:0.84rem;color:#33455c;line-height:1.85;margin:0 0 8px;" data-en="&lt;b&gt;Winter Park Torgnon&lt;/b&gt; — at the top of the cable car from the centre of Torgnon: snow tubing, snakegliss, zibob and sledges on their own slopes, two moving carpets, a beginners&#x27; area and an area for little ones with inflatables and trampolines. Entry €15."><b>Winter Park Torgnon</b> — בראש הרכבל ממרכז Torgnon: סנו־טיובינג, snakegliss, zibob ומזחלות על מדרונות ייעודיים, שני מסועים, אזור למתחילים ואזור לקטנים עם מתנפחים וטרמפולינות. כניסה €15.</p><p style="font-size:0.84rem;color:#33455c;line-height:1.85;margin:0 0 8px;" data-en="On all of these — tubing, sledges and zibob — an approved helmet is compulsory.">בכל הגלישות האלה — טיובינג, מזחלות ו-zibob — קסדה מאושרת היא חובה.</p></div></details><details class="kids-grp"><summary data-en="⛸️ After skiing">⛸️ אחרי הסקי</summary><div class="kids-body"><p style="font-size:0.84rem;color:#33455c;line-height:1.85;margin:0 0 8px;" data-en="A natural ice rink in the middle of the village with skate hire, and husky sledding with rides for children too — the details are in the &quot;What to do around&quot; panel.">רחבת החלקה על קרח טבעי במרכז הכפר עם השכרת מחליקיים, ומזחלות כלבים עם סיורים גם לילדים — הפרטים בחלון "מה לעשות באזור".</p><button class="kids-link" onclick="openFrom('kidsModal','aroundModal')" data-en="What to do around →">מה לעשות באזור ←</button></div></details><details class="kids-grp"><summary data-en="🪖 What you must know">🪖 מה חובה לדעת</summary><div class="kids-body"><p style="font-size:0.84rem;color:#33455c;line-height:1.85;margin:0 0 8px;" data-en="&lt;b&gt;A helmet&lt;/b&gt; — compulsory in Italy for every skier of every age, and on sledges and tubing too. Every hire shop has them. &lt;b&gt;Third-party insurance&lt;/b&gt; — compulsory for every skier, children included; it is bought with the ski pass."><b>קסדה</b> — חובה באיטליה לכל גולש, בכל גיל, וגם במזחלות ובטיובינג. אפשר לשכור בכל חנות השכרה. <b>ביטוח צד ג'</b> — חובה לכל גולש, גם לילדים; קונים אותו יחד עם הסקי פס.</p><p style="font-size:0.84rem;color:#33455c;line-height:1.85;margin:0 0 8px;" data-en="&lt;b&gt;The altitude:&lt;/b&gt; the village sits at about 2,000 metres. On the first day let the children rest, drink plenty and wear sunscreen even in the cold."><b>הגובה:</b> הכפר יושב בגובה של כ-2,000 מטר. ביום הראשון כדאי לתת לילדים לנוח, לשתות הרבה ולמרוח קרם הגנה גם כשקר.</p><button class="kids-link" onclick="openFrom('kidsModal','rentalModal')" data-en="Gear and hire →">לציוד ולהשכרה ←</button></div></details>
+    <p style="color:#8a97a8;font-size:0.72rem;margin:14px 0 0;line-height:1.7;" data-en="From the lift company and the Aosta Valley's tourism site, checked in December 2026. Hours and prices change — call before you go.">מתוך אתר חברת הרכבלים ואתר התיירות של עמק אאוסטה, נבדק בדצמבר 2026. שעות ומחירים משתנים — כדאי להתקשר לפני שהולכים.</p>
+  </div>
+</div>
+
 <div id="webcamModal" class="modal" onclick="if(event.target===this)closeM('webcamModal')">
   <div class="modal-content" style="max-width:660px;max-height:94vh;overflow-y:auto;padding:24px 20px;">
     <span class="close-btn" onclick="closeM('webcamModal')">×</span>

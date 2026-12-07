@@ -118,6 +118,139 @@ TOPICS = {
             'other': 'עברית',
         },
     },
+    'lodging': {
+        'modal': 'lodgingModal',
+        'he': {
+            'title': "לינה בצ'רוויניה: איפה להתארח, סוגי לינה ומחירים · צ׳רוויניה לייב",
+            'h1': "איפה להתארח בצ'רוויניה (Cervinia)",
+            'desc': 'שלושת האזורים בכפר והעיירות בעמק, כמה עולה שבוע בכל אחד, סוגי לינה ומה לברר לפני שמזמינים; דירות מסוכנויות מקומיות, חניה, וחיפוש מלונות ודירות עם מחירים.',
+            'full': 'לאתר המלא',
+            'full_long': 'לאתר המלא: מצב רכבלים ומסלולים, ניווט על ההר, שלג ותכנון טיול',
+            'other': 'English',
+        },
+        'en': {
+            'title': 'Where to stay in Cervinia: areas, kinds of lodging and prices · Cervinia Live',
+            'h1': 'Where to stay in Cervinia',
+            'desc': "The village's three areas and the towns down the valley, what a week costs in each, the kinds of lodging and what to ask before booking; flats from local agencies, parking, and a hotel and flat search with prices.",
+            'full': 'The full site',
+            'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
+            'other': 'עברית',
+        },
+    },
+    'cost': {
+        'modal': 'costModal',
+        'he': {
+            'title': "כמה עולה חופשת סקי בצ'רוויניה? מחשבון עלויות · צ׳רוויניה לייב",
+            'h1': "כמה עולה חופשת סקי בצ'רוויניה (Cervinia)",
+            'desc': "מחשבון לחופשת סקי בצ'רוויניה: סקי פס לפי המחירון הרשמי, לינה, ציוד, שיעורים, אוכל והגעה, לפי מספר הגולשים, הילדים והימים; ביורו, בדולר או בשקלים, עם טיפים לחסוך או להתפנק.",
+            'full': 'לאתר המלא',
+            'full_long': 'לאתר המלא: מצב רכבלים ומסלולים, ניווט על ההר, שלג ותכנון טיול',
+            'other': 'English',
+        },
+        'en': {
+            'title': 'What does a ski holiday in Cervinia cost? A cost calculator · Cervinia Live',
+            'h1': 'What a ski holiday in Cervinia costs',
+            'desc': 'A calculator for a ski holiday in Cervinia: the ski pass from the official price list, lodging, gear, lessons, food and getting there, by skiers, children and days; in euros, dollars or shekels, with tips to save or splurge.',
+            'full': 'The full site',
+            'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
+            'other': 'עברית',
+        },
+    },
+    'lessons': {
+        'modal': 'lessonsModal',
+        'he': {
+            'title': "שיעורי סקי וסנובורד בצ'רוויניה: מחירים, קבוצות, פרטי וילדים · צ׳רוויניה לייב",
+            'h1': "שיעורי סקי וסנובורד בצ'רוויניה (Cervinia)",
+            'desc': "מחירון 2026/27 של בתי הספר לסקי בצ'רוויניה: שיעורים קבוצתיים, פרטיים ולילדים, שעות, גילים ורמות, ואיך מזמינים; וסרטוני הדרכה למתחילים ולמתקדמים.",
+            'full': 'לאתר המלא',
+            'full_long': 'לאתר המלא: מצב רכבלים ומסלולים, ניווט על ההר, שלג ותכנון טיול',
+            'other': 'English',
+        },
+        'en': {
+            'title': 'Ski and snowboard lessons in Cervinia: prices, groups, private and children · Cervinia Live',
+            'h1': 'Ski and snowboard lessons in Cervinia',
+            'desc': "The 2026/27 prices of the ski schools in Cervinia: group, private and children's lessons, hours, ages and levels, and how to book; with instruction videos for beginners and the more advanced.",
+            'full': 'The full site',
+            'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
+            'other': 'עברית',
+        },
+    },
+    'rental': {
+        'modal': 'rentalModal',
+        'he': {
+            'title': "השכרת ציוד סקי בצ'רוויניה: מחירים, חנויות וטיפים · צ׳רוויניה לייב",
+            'h1': "השכרת ציוד סקי וסנובורד בצ'רוויניה (Cervinia)",
+            'desc': "מחירון השכרת ציוד בצ'רוויניה, כל חנויות ההשכרה עם טלפון ומפה, ואיך לבחור מגפיים, מגלשיים, סנובורד וקסדה; ומתי עדיף לשכור מעיל ומכנסיים ומתי לקנות.",
+            'full': 'לאתר המלא',
+            'full_long': 'לאתר המלא: מצב רכבלים ומסלולים, ניווט על ההר, שלג ותכנון טיול',
+            'other': 'English',
+        },
+        'en': {
+            'title': 'Ski hire in Cervinia: prices, shops and tips · Cervinia Live',
+            'h1': 'Ski and snowboard hire in Cervinia',
+            'desc': 'Ski hire prices in Cervinia, every hire shop with its phone and map, and how to choose boots, skis, a snowboard and a helmet; and when to hire a jacket and trousers and when to buy them.',
+            'full': 'The full site',
+            'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
+            'other': 'עברית',
+        },
+    },
+    'weather': {
+        'modal': 'forecastModal',
+        'he': {
+            'title': "מזג אוויר ושלג בצ'רוויניה: תחזית, גובה שלג וסכנת מפולות · צ׳רוויניה לייב",
+            'h1': "מזג אוויר בצ'רוויניה (Cervinia): תחזית ושלג",
+            'desc': "תחזית מזג האוויר לצ'רוויניה, ולטורננש ושמואה לימים הקרובים, גובה השלג בכפר ובהר, ורמת סכנת המפולות, מתעדכנים כל הזמן.",
+            'full': 'לאתר המלא',
+            'full_long': 'לאתר המלא: מצב רכבלים ומסלולים, ניווט על ההר, שלג ותכנון טיול',
+            'other': 'English',
+        },
+        'en': {
+            'title': 'Cervinia weather and snow: forecast, snow depth and avalanche danger · Cervinia Live',
+            'h1': 'Cervinia weather: forecast and snow',
+            'desc': 'The weather forecast for Cervinia, Valtournenche and Chamois for the coming days, the snow depth in the village and on the mountain, and the avalanche danger level, kept up to date.',
+            'full': 'The full site',
+            'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
+            'other': 'עברית',
+        },
+    },
+    'pistes': {
+        'modal': 'pisteModal',
+        'he': {
+            'title': "מסלולי הסקי בצ'רוויניה: מדריך מסלולים, מפה ומה פתוח · צ׳רוויניה לייב",
+            'h1': "מסלולי הסקי בצ'רוויניה (Cervinia) והאזור",
+            'desc': "כל מסלולי הסקי של צ'רוויניה, ולטורננש וצרמט לפי דרגה, עם המלצות, בקתות ואפרה סקי, מפה וניווט על ההר, ומה פתוח היום.",
+            'full': 'לאתר המלא',
+            'full_long': 'לאתר המלא: מצב רכבלים ומסלולים, ניווט על ההר, שלג ותכנון טיול',
+            'other': 'English',
+        },
+        'en': {
+            'title': "Cervinia's ski runs: a piste guide, map and what is open · Cervinia Live",
+            'h1': "Cervinia's ski runs and the area",
+            'desc': 'Every run in Cervinia, Valtournenche and Zermatt by grade, with recommendations, mountain huts and après-ski, a map and navigation on the mountain, and what is open today.',
+            'full': 'The full site',
+            'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
+            'other': 'עברית',
+        },
+    },
+    'kids': {
+        'modal': 'kidsModal',
+        'he': {
+            'title': "צ'רוויניה עם ילדים: סקי פס חינם עד גיל 8, פארקי שלג, מיני קלאב ושיעורים · צ׳רוויניה לייב",
+            'h1': "צ'רוויניה (Cervinia) עם ילדים",
+            'desc': "חופשת סקי משפחתית בצ'רוויניה: סקי פס חינם לילדים עד גיל 8, פארקי שלג לקטנים במרכז הכפר, מיני קלאב מגיל 8 חודשים, שיעורי סקי לילדים, סנו־טיובינג ומזחלות, ומה חובה לדעת.",
+            'full': 'לאתר המלא',
+            'full_long': 'לאתר המלא: מצב רכבלים ומסלולים, ניווט על ההר, שלג ותכנון טיול',
+            'other': 'English',
+        },
+        'en': {
+            'title': 'Cervinia with children: free ski passes up to 8, snow parks, a mini club and lessons · Cervinia Live',
+            'h1': 'Cervinia with children',
+            'desc': "A family ski holiday in Cervinia: free ski passes for children under 8, snow parks for little ones in the village, a mini club from 8 months, children's ski lessons, snow tubing and sledging, and what you must know.",
+            'full': 'The full site',
+            'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
+            'other': 'עברית',
+        },
+    },
 }
 
 esc = build_en.esc
@@ -138,6 +271,7 @@ html[data-panel] #%(modal)s > .modal-content { width: auto !important; max-width
   max-height: none !important; height: auto !important; margin: 0 auto !important; border-radius: 0 0 18px 18px;
   overflow: visible !important; box-sizing: border-box; }
 html[data-panel] #%(modal)s > .modal-content > .close-btn { display: none !important; }
+html[data-panel] #%(modal)s button[onclick^="closeM('%(modal)s')"] { display: none !important; }
 /* The copy-link button sat beside the close button; with that gone it landed
    on whatever opens the panel - in "getting there", on the last tab. It goes
    up beside the page's heading instead, which leaves room for it. */

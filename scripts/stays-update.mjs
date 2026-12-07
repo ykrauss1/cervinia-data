@@ -32,7 +32,7 @@ const CRIT = {
 };
 const NIGHTS = 5;
 const CERVINIA = [45.9339, 7.6302];
-const AREA_NAME = { giomein: 'Breuil-Cervinia', cieloalto: 'Breuil-Cervinia', valtournenche: 'Valtournenche',
+const AREA_NAME = { avouil: 'Avouil', giomein: 'Breuil-Cervinia', cieloalto: 'Breuil-Cervinia', valtournenche: 'Valtournenche',
   maen: 'Maen, Valtournenche', pessey: 'Pessey, Valtournenche', buisson: 'Buisson, Antey-Saint-André',
   antey: 'Antey-Saint-André', lamagdeleine: 'La Magdeleine', torgnon: 'Torgnon', chatillon: 'Châtillon' };
 
@@ -58,7 +58,12 @@ const km = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dl = r(b[0] -
   return 2 * R * Math.asin(Math.sqrt(Math.sin(dl / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dn / 2) ** 2)); };
 // where a place is: in the village, or the nearest of the valley's villages
 function placeOf(ll) {
-  if (!ll || km(ll, CERVINIA) < 1.6) return { area: 'Breuil-Cervinia' };
+  if (!ll) return { area: 'Breuil-Cervinia' };
+  // a hamlet next to the village is not the village (Avouil, 7.12): within
+  // 600 m of one of the valley's places outside the village, it is that place
+  for (const [k, p] of Object.entries(LODGE))
+    if (k !== 'giomein' && k !== 'cieloalto' && km(ll, p) < 0.6) return { area: AREA_NAME[k] || k, lodge: k };
+  if (km(ll, CERVINIA) < 1.6) return { area: 'Breuil-Cervinia' };
   let best = null, d = 1e9;
   for (const [k, p] of Object.entries(LODGE)) { const x = km(ll, p); if (x < d) { d = x; best = k; } }
   return best === 'giomein' || best === 'cieloalto' ? { area: 'Breuil-Cervinia' } : { area: AREA_NAME[best] || 'Valtournenche', lodge: best };
@@ -154,8 +159,8 @@ if (PICK) {
         id: 'abnb' + c.room, who, kind: 'apt', name: c.name || c.title, area: pl.area, pic: n++ % 2 ? 'cervSq' : 'cervHi',
         score: c.score5.toFixed(2), of: 5, reviews: c.reviews, src: 'Airbnb',
         tags: [['דירה שלמה', 'Whole home'], ['Airbnb', 'Airbnb']],
-        why: [`ציון ${c.score5.toFixed(2)} מתוך 5 מ-${c.reviews} חוות דעת, ובערך ${n8} € ללילה, בתוך התקציב שקבענו.`,
-              `Rated ${c.score5.toFixed(2)} of 5 from ${c.reviews} reviews, at about €${n8} a night, within the budget we set.`],
+        why: [`ציון ${c.score5.toFixed(2)} מתוך 5 מ-${c.reviews} חוות דעת, ובתוך התקציב שקבענו.`,
+              `Rated ${c.score5.toFixed(2)} of 5 from ${c.reviews} reviews, within the budget we set.`],
         price, book: 'airbnb', room: c.room, slug: c.slug
       };
     }
@@ -168,8 +173,8 @@ if (PICK) {
       ll, score: c.score.toFixed(1), of: 10, reviews: c.reviews, src: 'Booking',
       tags: [kind === 'apt' ? ['דירה', 'Flat'] : ['מלון', 'Hotel']].concat(dist ? [[dist + ' ק"מ מהמרכז', dist + ' km from the centre']] : []),
       why: [
-        `ציון ${c.score.toFixed(1)} מ-${c.reviews} חוות דעת, ובערך ${n8} € ללילה, בתוך התקציב שקבענו.`,
-        `Scored ${c.score.toFixed(1)} from ${c.reviews} reviews, at about €${n8} a night, within the budget we set.`
+        `ציון ${c.score.toFixed(1)} מ-${c.reviews} חוות דעת, ובתוך התקציב שקבענו.`,
+        `Scored ${c.score.toFixed(1)} from ${c.reviews} reviews, within the budget we set.`
       ],
       price, book: 'booking', slug: c.slug
     };
