@@ -1696,8 +1696,9 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 .rcar-aps { display: flex; gap: 6px; margin: 2px 0 8px; flex-wrap: wrap; }
 .rcar-aps button { border: 1px solid #c9d8ea; background: #fff; color: #2c4a6b; border-radius: 16px; padding: 5px 13px; font: 700 0.8rem inherit; cursor: pointer; }
 .rcar-aps button.on { background: #1a5fb4; border-color: #1a5fb4; color: #fff; }
-/* Dereh Haski, a partner of the site: framed and marked (6.12) */
+/* Dereh Haski: framed and marked "service in Hebrew" - not a recommendation, no experience with them yet (6.12, 7.12) */
 .dh-box { position: relative; border: 1.5px solid #3b7fc4; background: linear-gradient(180deg, #f3f8ff, #fff); border-radius: 12px; padding: 16px 12px 10px; margin: 14px 0 8px; line-height: 1.7; box-shadow: 0 2px 10px rgba(30,90,160,0.10); }
+.dh-box.dh-flash { box-shadow: 0 0 0 4px rgba(46,108,191,0.35); transition: box-shadow .4s; }
 .dh-tag { position: absolute; top: -10px; inset-inline-start: 12px; background: #1a5fb4; color: #fff; font-size: 0.68rem; font-weight: 800; padding: 2px 9px; border-radius: 10px; }
 .dh-ico { width: 1.6em; height: 1.6em; border-radius: 6px; vertical-align: middle; margin-inline-end: 3px; }
 /* lodging results: map button, score chips, floating way back (6.12) */
@@ -1847,7 +1848,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.121';
+  var v='v19.122';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -7474,6 +7475,25 @@ var PANEL_ACTIONS = {
   }
 };
 PANEL_ACTIONS.gps = PANEL_ACTIONS.navigate;
+// Dereh Haski's notes, opened and in view: a link for the company to see
+// where the site shows them (7.12). #derehhaski lands on the transfers,
+// #derehhaski-stay on the lodging search, #derehhaski-car on the car desks.
+function _dhShow(modal, before, sel) {
+  if (_openModalId && _openModalId !== modal) closeM(_openModalId);
+  openM(modal);
+  try { before(); } catch (e) {}
+  setTimeout(function () {
+    var box = document.querySelector(sel);
+    if (!box) return;
+    var g = box.closest('details'); if (g) g.open = true;
+    box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    box.classList.add('dh-flash');
+    setTimeout(function () { box.classList.remove('dh-flash'); }, 2600);
+  }, 700);
+}
+PANEL_ACTIONS.derehhaski = function () { _dhShow('parkingModal', function () { switchParkTab('transport'); }, '#grp-transfer .dh-box'); };
+PANEL_ACTIONS['derehhaski-stay'] = function () { _dhShow('lodgingModal', function () {}, '#grp-search .dh-box'); };
+PANEL_ACTIONS['derehhaski-car'] = function () { _dhShow('hotelModal', function () { planGo('car'); }, '#rec-cars .dh-box'); };
 
 function openPanelFromHash() {
   var h = (location.hash || '').replace(/^#/, '').toLowerCase();
@@ -17102,7 +17122,7 @@ function _recCarRender() {
         'All with a desk inside the terminal. Sample prices for each company\'s cheapest ' + (REC_CAR_AUTO ? 'automatic' : 'manual') + ' car: pick-up Sunday <bdi>' + _recDmy(CD.ci) + '</bdi> at <bdi>10:00</bdi>, back Friday <bdi>' + _recDmy(CD.co) + '</bdi> at <bdi>10:00</bdi>, taxes in. Checked on <bdi>' + _recDmy(CK) + '</bdi>; prices change.') + '</div>'
     + '<div class="rec-row">' + cards + '</div>'
     // not driving in the snow at all (6.12): the Israeli transfer firm's price
-    + (DH[AP] ? '<div class="rcar-dh dh-box"><span class="dh-tag">' + L('⭐ מומלץ · שותף של האתר', '⭐ Recommended · a partner of the site') + '</span><img src="img/dereh-haski-icon.png" class="dh-ico" alt=""> ' + L('לא רוצה לנהוג בשלג? הסעה פרטית מ' + TP_AP_HE[AP] + ' עד צ\'רוויניה עם <b>דרך הסקי</b>, חברה ישראלית עם שירות בעברית: <b><bdi>€' + DH[AP] + '</bdi></b> לכיוון לרכב עד 8 נוסעים. ',
+    + (DH[AP] ? '<div class="rcar-dh dh-box"><span class="dh-tag">' + L('🗣️ שירות בעברית', '🗣️ Service in Hebrew') + '</span><img src="img/dereh-haski-icon.png" class="dh-ico" alt=""> ' + L('לא רוצה לנהוג בשלג? הסעה פרטית מ' + TP_AP_HE[AP] + ' עד צ\'רוויניה עם <b>דרך הסקי</b>, חברה ישראלית עם שירות בעברית: <b><bdi>€' + DH[AP] + '</bdi></b> לכיוון לרכב עד 8 נוסעים. ',
         'Rather not drive in the snow? A private transfer from ' + TP_AP_EN[AP] + ' to Cervinia with <b>Dereh Haski</b>, an Israeli firm: <b><bdi>€' + DH[AP] + '</bdi></b> each way for up to 8. ')
       + '<a href="https://wa.me/' + DH.phone + '?text=' + encodeURIComponent(L('שלום, הגעתי מ-CerviniaLive. אשמח להצעה להסעה מ' + TP_AP_HE[AP] + ' לצ\'רוויניה.', 'Hello, I came from CerviniaLive. I would like a quote for a transfer from ' + TP_AP_EN[AP] + ' to Cervinia.')) + '" target="_blank" rel="noopener">' + L('💬 וואטסאפ', '💬 WhatsApp') + '</a></div>' : '')
     // every company with a desk in the terminal, not just our five (6.12)
@@ -25600,7 +25620,7 @@ function _derehHaski(ap) {
               'Hello, I came from CerviniaLive. I would like a quote for a transfer from ' + TP_AP_EN[ap] + ' to Cervinia.\nDates and times:\nPassengers (including children):\nLuggage:');
   // framed and marked (6.12): the site has a benefit from them, so the
   // reader is told, and the offer is easy to find among the rest
-  return '<div class="dh-box" style="margin-top:10px;"><span class="dh-tag">' + L('⭐ מומלץ · שותף של האתר', '⭐ Recommended · a partner of the site') + '</span>'
+  return '<div class="dh-box" style="margin-top:10px;"><span class="dh-tag">' + L('🗣️ שירות בעברית', '🗣️ Service in Hebrew') + '</span>'
     + '<img src="img/dereh-haski-icon.png" class="dh-ico" alt=""> <b>' + L('דרך הסקי', 'Dereh Haski') + '</b> <span style="font-size:0.72rem;color:#5a7a99;">' + L('· חברה ישראלית, שירות בעברית', '· an Israeli firm, service in Hebrew') + '</span><br>'
     + L('<b>€' + DH[ap] + '</b> לכיוון לרכב עד 8 נוסעים, מ' + TP_AP_HE[ap] + ' עד צ\'רוויניה. לפי החברה: שירות מורשה עם ביטוח נוסעים, נהגים דוברי אנגלית שמחכים בשדה עם שלט ושמך. ביטול עד 7 ימים לפני, בניכוי 5% או 100 ש"ח, הנמוך מביניהם.',
         '<b>€' + DH[ap] + '</b> each way for a vehicle of up to 8, ' + TP_AP_EN[ap] + ' to Cervinia. As they put it: a licensed service with passenger insurance, English-speaking drivers waiting with a name sign. Cancellation up to 7 days before, less 5% or 100 shekels, whichever is lower.')
