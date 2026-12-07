@@ -1848,7 +1848,7 @@ html[data-panel] #kosherModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.123';
+  var v='v19.124';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -7491,9 +7491,47 @@ function _dhShow(modal, before, sel) {
     setTimeout(function () { box.classList.remove('dh-flash'); }, 2600);
   }, 700);
 }
-PANEL_ACTIONS.derehhaski = function () { _dhShow('parkingModal', function () { switchParkTab('transport'); }, '#grp-transfer .dh-box'); };
-PANEL_ACTIONS['derehhaski-stay'] = function () { _dhShow('lodgingModal', function () {}, '#grp-search .dh-box'); };
-PANEL_ACTIONS['derehhaski-car'] = function () { _dhShow('hotelModal', function () { planGo('car'); }, '#rec-cars .dh-box'); };
+// How many readers saw Dereh Haski's notes, and what they pressed (7.12):
+// GoatCounter events, no personal data. A note counts as seen once half of
+// it has been on the screen for a second; each place once a visit. On
+// cervinialive.goatcounter.com as dh/seen/<place> and dh/click/<place>/<what>;
+// the links for the company (#derehhaski...) as dh/link/<place>.
+var _DH_GC = {};
+function _gcEvent(path, title) {
+  if (_DH_GC[path]) return; _DH_GC[path] = 1;
+  var go = function (n) {
+    if (window.goatcounter && window.goatcounter.count) { try { window.goatcounter.count({ path: path, title: title || path, event: true }); } catch (e) {} }
+    else if (n < 10) setTimeout(function () { go(n + 1); }, 1500);
+  };
+  go(0);
+}
+function _dhPlace(el) {
+  return el.closest('#grp-transfer') ? 'transport' : el.closest('#grp-search') ? 'lodging' : el.closest('#rec-cars') ? 'car' : 'planner';
+}
+(function () {
+  if (!('IntersectionObserver' in window)) return;
+  var timers = new WeakMap();
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (e.isIntersecting) timers.set(e.target, setTimeout(function () { _gcEvent('dh/seen/' + _dhPlace(e.target), 'Dereh Haski seen: ' + _dhPlace(e.target)); }, 1000));
+      else clearTimeout(timers.get(e.target));
+    });
+  }, { threshold: 0.5 });
+  setInterval(function () {
+    var bs = document.querySelectorAll('.dh-box:not([data-gc])');
+    for (var i = 0; i < bs.length; i++) { bs[i].setAttribute('data-gc', '1'); io.observe(bs[i]); }
+  }, 2000);
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('.dh-box a');
+    if (!a) return;
+    var h = a.getAttribute('href') || '';
+    var what = /wa\.me/.test(h) ? 'whatsapp' : /^tel:/.test(h) ? 'phone' : /^mailto:/.test(h) ? 'mail' : 'terms';
+    _gcEvent('dh/click/' + _dhPlace(a) + '/' + what, 'Dereh Haski ' + what + ': ' + _dhPlace(a));
+  }, true);
+})();
+PANEL_ACTIONS.derehhaski = function () { _gcEvent('dh/link/transport'); _dhShow('parkingModal', function () { switchParkTab('transport'); }, '#grp-transfer .dh-box'); };
+PANEL_ACTIONS['derehhaski-stay'] = function () { _gcEvent('dh/link/lodging'); _dhShow('lodgingModal', function () {}, '#grp-search .dh-box'); };
+PANEL_ACTIONS['derehhaski-car'] = function () { _gcEvent('dh/link/car'); _dhShow('hotelModal', function () { planGo('car'); }, '#rec-cars .dh-box'); };
 
 function openPanelFromHash() {
   var h = (location.hash || '').replace(/^#/, '').toLowerCase();
