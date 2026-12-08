@@ -141,6 +141,8 @@ FAQ = {
              "בלוקר בתחנה התחתונה של Matterhorn Express (וגם ב-Sunnegga, Furi ו-Trockener Steg). מזמינים ומשלמים מראש; לוקר ל-24 שעות עולה CHF 12 לשני זוגות."),
             ("מה קורה אם המעבר סגור ביום החזרה?",
              "חוזרים בכביש דרך Täsch: 3.5–5 שעות ומאות יורו. לכן כדאי להזמין בצרמט עם ביטול גמיש ולבדוק את התחזית לשני הימים."),
+            ("זו דרך זולה לגלוש בשוויץ?",
+             "יחסית כן: חופשת סקי שלמה בשוויץ יקרה בהרבה מבאיטליה, וכך משלמים על לילה אחד או שניים בלבד. זול עוד יותר לישון ב-Täsch, 12 דקות ברכבת מצרמט."),
         ],
         'en': [
             ("Can I stay in Cervinia and ski Zermatt?",
@@ -152,6 +154,8 @@ FAQ = {
              "In a locker at the Matterhorn Express valley station (also at Sunnegga, Furi and Trockener Steg). Book and pay in advance; a 24-hour locker is CHF 12 for two pairs."),
             ("What if the crossing is closed on the day back?",
              "Then it is the road through Täsch: 3.5–5 hours and hundreds of euros. Book Zermatt with free cancellation and check the forecast for both days."),
+            ("Is this a cheap way to ski Switzerland?",
+             "Relatively, yes: a whole ski holiday in Switzerland costs far more than in Italy, and this way you pay for one or two nights only. Cheaper still is to sleep in Täsch, 12 minutes by train from Zermatt."),
         ],
     },
     'shabbat': {

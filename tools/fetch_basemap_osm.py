@@ -52,7 +52,7 @@ KY = 110540
 
 def post(q):
     last = ''
-    for attempt in range(3):
+    for attempt in range(6):     # all mirrors down at once happens (8.12): more rounds
         for url in OVERPASS:
             try:
                 req = urllib.request.Request(url, data=urllib.parse.urlencode({'data': q}).encode(),
@@ -62,7 +62,7 @@ def post(q):
             except Exception as ex:
                 last = f'{url}: {ex}'
                 print('overpass failed -', last, flush=True)
-        time.sleep(30)
+        time.sleep(60)
     sys.exit('no Overpass mirror answered: ' + last)
 
 

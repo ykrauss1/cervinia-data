@@ -15,6 +15,7 @@ differences - the same packing as the router's own edges.
 import json, re, sys, time, urllib.parse, urllib.request
 
 OVERPASS = ['https://overpass-api.de/api/interpreter',
+            'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
             'https://overpass.kumi.systems/api/interpreter',
             'https://overpass.private.coffee/api/interpreter']
 
@@ -60,7 +61,7 @@ def main():
         for s, w, n, e in VILLAGES[area])
     q = f'[out:json][timeout:150];({parts});out geom;'
     osm, last = None, ''
-    for attempt in range(3):
+    for attempt in range(6):     # all mirrors down at once happens (8.12): more rounds
         for url in OVERPASS:
             try:
                 osm = post(url, {'data': q})
@@ -70,7 +71,7 @@ def main():
                 print('overpass failed -', last, flush=True)
         if osm:
             break
-        time.sleep(30)
+        time.sleep(60)
     if not osm:
         sys.exit('no Overpass mirror answered: ' + last)
 

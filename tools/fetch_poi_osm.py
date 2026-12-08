@@ -15,6 +15,7 @@ Writes data/poi-AREA.json:
 import json, re, sys, time, urllib.parse, urllib.request
 
 OVERPASS = ['https://overpass-api.de/api/interpreter',
+            'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
             'https://overpass.kumi.systems/api/interpreter',
             'https://overpass.private.coffee/api/interpreter']
 
@@ -84,7 +85,7 @@ def main():
 );
 out tags center;'''
     osm, last = None, ''
-    for attempt in range(3):
+    for attempt in range(6):     # all mirrors down at once happens (8.12): more rounds
         for url in OVERPASS:
             try:
                 osm = post(url, {'data': q})
@@ -94,7 +95,7 @@ out tags center;'''
                 print('overpass failed -', last, flush=True)
         if osm:
             break
-        time.sleep(30)
+        time.sleep(60)
     if not osm:
         sys.exit('no Overpass mirror answered: ' + last)
 
