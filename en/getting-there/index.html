@@ -1886,7 +1886,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.132';
+  var v='v19.133';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -8807,10 +8807,10 @@ async function geoDiag() {
       + L('ה-GPS צריך שמיים פתוחים: צא החוצה, רחוק מקירות גבוהים, וחכה דקה. מצב חיסכון בסוללה מאט את ה-GPS, כדאי לכבות אותו. ה-GPS עובד גם בלי חבילת גלישה, אבל עם רשת הוא מוצא מהר יותר.', 'GPS needs open sky: step outside, away from tall walls, and wait a minute. Battery saver slows the GPS; turn it off. GPS works without data too, but with a network it is found faster.')
       + '<div style="margin-top:8px;">' + L('אם עדיין לא עובד, בדוק את ההגדרות:', 'If it still does not work, check the settings:') + '</div>' + _geoSteps(env, 'os'));
   }
-  var c2 = res.p.coords, acc = Math.round(c2.accuracy || 0), d = _skiDist([c2.latitude, c2.longitude], GEO_HOME);
+  var c2 = res.p.coords, acc = Math.round(c2.accuracy || 0), d = _geoAway([c2.latitude, c2.longitude]);
   var dTxt = d < 1000 ? Math.round(d) + L(' מ\'', ' m') : (d / 1000).toFixed(d < 20000 ? 1 : 0) + L(' ק"מ', ' km');
   rep.push(L('מיקום: דיוק ', 'Position: accuracy ') + acc + 'm · ' + RT('box.onclick.1') + dTxt + (res.rough ? ' · rough' : '') + ' · ' + secs + 's');
-  if (d > 25000 && acc < d / 2) return stop('✅ <b>' + L('המיקום עובד.', 'Location works.') + '</b> ' + L('הטלפון אומר שאתה כ-' + dTxt + ' מצ\'רוויניה, ולכן הניווט מציג הדגמה. כשתהיה באזור, הוא יראה את המיקום האמיתי.', 'The phone says you are about ' + dTxt + ' from Cervinia, so the navigation shows the demo. In the area it shows your real position.'));
+  if (d > 25000 && acc < d / 2) return stop('✅ <b>' + L('המיקום עובד.', 'Location works.') + '</b> ' + L('הטלפון אומר שאתה כ-' + dTxt + ' מאתרי הסקי שבמפה, ולכן הניווט מציג הדגמה. כשתהיה באזור, הוא יראה את המיקום האמיתי.', 'The phone says you are about ' + dTxt + ' from the ski areas on the map, so the navigation shows the demo. In the area it shows your real position.'));
   if (acc > 300 || res.rough) return stop('⚠️ <b>' + L('יש מיקום, אבל גס (דיוק של כ-' + acc + ' מ\').', 'There is a position, but a rough one (about ' + acc + ' m).') + '</b> '
     + L('זה מיקום לפי הרשת, לא GPS. צא לשמיים פתוחים וחכה דקה, ובדוק ש"מיקום מדויק" פועל:', 'That is the network\'s position, not GPS. Step out under open sky, wait a minute, and check that precise location is on:') + _geoSteps(env, 'os'));
   return stop('✅ <b>' + L('המיקום עובד!', 'Location works!') + '</b> ' + L('דיוק של כ-' + acc + ' מ\', ' + dTxt + ' ממרכז הכפר.', 'Accurate to about ' + acc + ' m, ' + dTxt + ' from the village centre.')
@@ -9016,7 +9016,7 @@ function _geoFix(pos) {
   // last position the phone kept from home - and it used to send him to the
   // demo and stop the search for good. A far fix that is rough is dropped and
   // the GPS goes on looking; a far one that is accurate is believed.
-  var dHome = GEO.map.distance(ll, GEO_HOME);
+  var dHome = _geoAway(ll);      // the nearest ski area on the map (Pila, Courmayeur: 8.12)
   // Far, but within twice its own error of the area, or an old answer: not
   // believed yet. From home in Israel, 3,000 km off, it is believed at once.
   // A network answer (over a kilometre off) within 150 km is not believed:
@@ -9050,7 +9050,7 @@ function _geoFix(pos) {
   } else {
     GEO.me.setLatLng(ll); GEO.acc.setLatLng(ll); GEO.acc.setRadius(acc);
   }
-  var far = GEO.far = GEO.map.distance(ll, GEO_HOME) > 25000;
+  var far = GEO.far = dHome > 25000;
   _geoDestPaint();
   _meUpdate();
   frOnFix();

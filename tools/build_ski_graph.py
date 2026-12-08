@@ -717,6 +717,22 @@ def main():
                 ll = tuple(node_list[n_][:2])
             places.append([pl['g'], pl['c'], pl['he'], pl['en'], round(ll[0], 5), round(ll[1], 5)])
 
+    # a run stretch that climbs more than 40 m is the elevation grid (about
+    # 90 m) on a steep slope, not the run: two in Courmayeur (8.12.2026),
+    # none in Cervinia. A run goes down, so the stretch's start is raised to
+    # its end; again until nothing changes, as a raised node feeds others.
+    for _ in range(10):
+        moved = False
+        for e in out_edges:
+            if e[4] != 's':
+                continue
+            a_, b_ = node_list[e[0]], node_list[e[1]]
+            if a_[2] is not None and b_[2] is not None and b_[2] - a_[2] > 40:
+                node_list[e[0]] = [a_[0], a_[1], b_[2]]
+                moved = True
+        if not moved:
+            break
+
     graph = {
         'v': 1, 'area': area, 'places': places, 'fetched': raw['fetched'], 'license': raw['license'],
         'speed': {'ski': 7, 'flat': 3, 'walk': 1, 'lift': LIFT_SPEED, 'wait': LIFT_WAIT},

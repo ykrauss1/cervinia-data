@@ -2392,7 +2392,8 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
       blueUp: blueUp && { d: maxD(blueUp), lifts: blueUp.edges.filter(i => g.edges[i][4] === 'u').length },
       steps: blueDown ? skiSteps(blueDown).length : 0,
       places: (g.places || []).length,
-      placesOut: (g.places || []).filter(x => !(x[4] > 45.85 && x[4] < 46.05 && x[5] > 7.55 && x[5] < 7.85)).map(x => x[3]),
+      // Cervinia's box, or within 25 km of another resort on the map (Pila, Courmayeur: 8.12)
+      placesOut: (g.places || []).filter(x => !(x[4] > 45.85 && x[4] < 46.05 && x[5] > 7.55 && x[5] < 7.85) && !(typeof _geoAway === 'function' && _geoAway([x[4], x[5]]) < 25000)).map(x => x[3]),
       zermattEnd: !!skiRoute(plateau, ((g.places || []).find(x => /Matterhorn Express station/.test(x[3])) || [0,0,0,0,0,0]).slice(4), 2)
     };
   }, JSON.parse(fs.readFileSync(path.join(path.dirname(PAGE), 'data', 'ski-graph-cervinia.json'), 'utf8')));
@@ -2820,7 +2821,7 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
         pistes: [['CERVINIA PISTE', '29 Rocce Bianche', 'O', ''], ['CERVINIA PISTE', '26 Rocce Nere 1', 'O', ''], ['CERVINIA PISTE', '4 Plan Torrette', 'O', '']] } };
       const st = {};
       OURMAP.feats.forEach(f => { if (f.k === 'lift' && f.wi !== undefined) { const w = g.ways[f.wi]; if (w.name === 'Pancheron' || w.name === 'Plan Maison') st[w.name + ':' + w.lt] = _omState(f); } });
-      const run29 = OURMAP.feats.find(f => f.k === 'run' && g.ways[f.wi].ref === '29' && g.ways[f.wi].name === 'Rocce Bianche'), run30 = OURMAP.feats.find(f => f.k === 'run' && g.ways[f.wi].ref === '30');
+      const run29 = OURMAP.feats.find(f => f.k === 'run' && g.ways[f.wi].ref === '29' && g.ways[f.wi].name === 'Rocce Bianche'), run30 = OURMAP.feats.find(f => f.k === 'run' && g.ways[f.wi].ref === '30' && g.nodes[g.edges.find(e => e[2] === f.wi)[0]][0] > 45.85);   // Courmayeur has a 30 too (8.12)
       // draw, so the marks are laid out and can be hit
       const z = 15, s = Math.pow(2, z), cx = _omX(7.660) * s, cy = _omY(45.9445) * s, W = 800, H = 800;
       const c = document.createElement('canvas'); c.width = W; c.height = H;

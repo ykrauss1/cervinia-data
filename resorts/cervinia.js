@@ -50,6 +50,17 @@ var RESORT = {
 
 var GEO_HOME = [45.9364, 7.6269];          // Breuil-Cervinia
 
+// Where the navigation counts as "in the area": the village, and the resorts
+// of the valley whose runs are on the same map - Pila above Aosta and
+// Courmayeur (8.12.2026). Each is 40-50 km from Cervinia, so a skier there
+// was "away" and got the demo. Within 25 km of any of these is here.
+var GEO_CENTERS = [GEO_HOME, [45.688, 7.311], [45.790, 6.950]];
+function _geoAway(ll) {
+  var m = Infinity;
+  GEO_CENTERS.forEach(function (c) { var d = _skiDist(ll, c); if (d < m) m = d; });
+  return m;
+}
+
 var CROSS_PT = { lat: 45.9336, lon: 7.7145, name: 'Plateau Rosa' };
 
 var SKI_URL = 'data/ski-graph-cervinia.json';
