@@ -154,6 +154,40 @@ FAQ = {
              "Then it is the road through Täsch: 3.5–5 hours and hundreds of euros. Book Zermatt with free cancellation and check the forecast for both days."),
         ],
     },
+    'shabbat': {
+        'he': [
+            ("מתי נכנסת השבת בצ'רוויניה?",
+             "בחורף, בערך בארבע וחצי אחר הצהריים, וצאת השבת כשעה אחרי. בעמוד יש את הזמנים המדויקים לכל שבת בעונה, מחושבים לגובה הכפר (2,050 מ'), וזמני היום."),
+            ("מתי לסיים לגלוש ביום שישי?",
+             "מוקדם ממה שנדמה: אחרי הגלישה צריך להחזיר ציוד, להגיע לדירה, להתקלח ולהתארגן — לפחות שעתיים. כשהשבת נכנסת ב-16:30, לסיים לגלוש ב-14:00 לכל המאוחר."),
+            ("יש בית כנסת או מניין בצ'רוויניה?",
+             "בכפר אין בית כנסת. בתקופות עמוסות ישראלים מתארגנים במקום למניין ולסעודות — זה מתפרסם בקבוצת הפייסבוק הישראלית של צ'רוויניה. "
+             "הקרוב עם מניינים קבועים: מילאנו, עם בית חב\"ד ובתי כנסת ברובע הדרום-מערבי."),
+            ("איך מכינים דירה באיטליה לשבת?",
+             "לבקש מבעל הדירה מפתח רגיל (הרבה דירות נפתחות בכרטיס או במנעול חשמלי), ולברר איפה יש חיישני תאורה ואיך מנטרלים אותם. "
+             "החשמל מוגבל לרוב ל-3 קילוואט, אז לא להפעיל מיחם ופלטה יחד."),
+            ("מה להביא מהארץ לשבת?",
+             "פמוטים ונרות, פלטה קטנה, מיחם או תרמוס, שעון שבת מכני, פנסים, נייר טואלט חתוך וכלים חד-פעמיים. תקע ישראלי של שלושה פינים לא נכנס לשקע האיטלקי — צריך מתאם, ולמכשירי חימום מתאם מוארק."),
+            ("אפשר לעשות שבת במילאנו?",
+             "כן. ברובע הדרום-מערבי של מילאנו יש בית חב\"ד עם שלושה מניינים ביום, בתי כנסת, אוכל כשר ולינה לשומרי שבת — הרשימה בעמוד. במילאנו אין עירוב."),
+        ],
+        'en': [
+            ("When does Shabbat start in Cervinia?",
+             "In winter, at about half past four in the afternoon, ending about an hour later. This page has the exact times for every Shabbat of the season, worked out for the village's height (2,050 m), and the day's times."),
+            ("When should I stop skiing on Friday?",
+             "Earlier than it seems: after skiing you return the gear, get to the flat, shower and get ready — two hours at least. With Shabbat at 16:30, stop skiing at 14:00 at the latest."),
+            ("Is there a synagogue or a minyan in Cervinia?",
+             "There is no synagogue in the village. In busy weeks Israelis organise a minyan and meals there — announced in the Israeli Facebook group of Cervinia. "
+             "The nearest place with regular minyanim is Milan, with a Chabad house and synagogues in the south-western quarter."),
+            ("How do I get an Italian flat ready for Shabbat?",
+             "Ask the owner for an ordinary key (many flats open with a card or an electric lock), and where the light sensors are and how to switch them off. "
+             "The power is usually limited to 3 kW, so don't run an urn and a hot plate together."),
+            ("What should I bring for Shabbat?",
+             "Candlesticks and candles, a small hot plate, an urn or a flask, a mechanical timer, torches, cut toilet paper and disposable dishes. A three-pin Israeli plug does not fit an Italian socket — bring an adapter, an earthed one for heating appliances."),
+            ("Can I spend Shabbat in Milan?",
+             "Yes. Milan's south-western quarter has a Chabad house with three minyanim a day, synagogues, kosher food and Shabbat-friendly lodging — listed on this page. Milan has no eruv."),
+        ],
+    },
     'kids': {
         'he': [
             ("ילדים גולשים בחינם בצ'רוויניה?",

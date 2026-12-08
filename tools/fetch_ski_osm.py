@@ -78,12 +78,25 @@ out tags geom;'''
             continue
         for p in (g[0], g[-1]):
             ends[f"{p['lat']:.5f},{p['lon']:.5f}"] = None
-    keys = list(ends)
+    # heights already known from an earlier download (any area): the
+    # elevation service limits how often GitHub's runners may ask (429,
+    # 8.12.2026), and the mountain has not moved
+    import glob
+    for f in glob.glob('data/ski-raw-*.json'):
+        try:
+            old = json.load(open(f, encoding='utf-8')).get('elevation') or {}
+        except Exception:
+            continue
+        for k in ends:
+            if ends[k] is None and old.get(k) is not None:
+                ends[k] = old[k]
+    keys = [k for k in ends if ends[k] is None]
+    print(f'{len(ends) - len(keys)} heights known already, {len(keys)} to ask for', flush=True)
     for i in range(0, len(keys), 100):
         chunk = keys[i:i + 100]
         lat = ','.join(k.split(',')[0] for k in chunk)
         lon = ','.join(k.split(',')[1] for k in chunk)
-        for attempt in range(4):
+        for attempt in range(8):
             try:
                 r = get(f'{ELEV}?latitude={lat}&longitude={lon}')
                 for k, h in zip(chunk, r['elevation']):
@@ -91,8 +104,8 @@ out tags geom;'''
                 break
             except Exception as ex:
                 print('elevation failed -', ex, flush=True)
-                time.sleep(5 * (attempt + 1))
-        time.sleep(1)
+                time.sleep(15 * (attempt + 1))
+        time.sleep(3)
     missing = sum(1 for v in ends.values() if v is None)
     out = {
         'area': area, 'bbox': [s, w, n, e],

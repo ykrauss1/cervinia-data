@@ -35,6 +35,7 @@ SITE = 'https://cervinialive.co.il'
 TOPICS = {
     'kosher': {
         'modal': 'kosherModal',
+        'boot': "if (typeof switchKoshMain === 'function') switchKoshMain('kosher');",
         'he': {
             'title': 'אוכל כשר ושבת בצ\'רוויניה: זמני שבת, איפה קונים כשר, מילאנו וטורינו · צ׳רוויניה לייב',
             'h1': 'כשרות ושבת בצ\'רוויניה (Cervinia)',
@@ -286,6 +287,26 @@ TOPICS = {
             'title': 'Cervinia with a night in Zermatt: sleep cheap, ski both sides, ski pass and lockers · Cervinia Live',
             'h1': 'Cervinia with a night in Zermatt',
             'desc': "Most of the week in cheaper Cervinia, and a night or two in Zermatt to ski the Swiss side properly: how it works, which ski pass to buy, lockers for the gear by the lift, and what happens when the crossing closes.",
+            'full': 'The full site',
+            'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
+            'other': 'עברית',
+        },
+    },
+    'shabbat': {
+        'modal': 'kosherModal',
+        'boot': "if (typeof switchKoshMain === 'function') switchKoshMain('shabbat');",
+        'he': {
+            'title': "שבת בצ'רוויניה: זמני כניסת שבת, הכנה לשבת בדירה, מניין ומילאנו · צ׳רוויניה לייב",
+            'h1': "שבת בצ'רוויניה (Cervinia)",
+            'desc': "זמני כניסת השבת ויציאתה בצ'רוויניה לכל שבוע בעונה, מחושבים לגובה הכפר; איך מכינים דירה לשבת (חשמל, מפתח, חיישנים), מה להביא מהארץ, מתי לסיים לגלוש ביום שישי, ובתי כנסת ולינה לשומרי שבת במילאנו.",
+            'full': 'לאתר המלא',
+            'full_long': 'לאתר המלא: מצב רכבלים ומסלולים, ניווט על ההר, שלג ותכנון טיול',
+            'other': 'English',
+        },
+        'en': {
+            'title': 'Shabbat in Cervinia: candle-lighting times, preparing a flat, minyan and Milan · Cervinia Live',
+            'h1': 'Shabbat in Cervinia',
+            'desc': "Shabbat start and end times in Cervinia for every week of the season, worked out for the village's height; how to get a flat ready for Shabbat (power, key, sensors), what to bring, when to stop skiing on Friday, and synagogues and Shabbat-friendly lodging in Milan.",
             'full': 'The full site',
             'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
             'other': 'עברית',
