@@ -2,6 +2,8 @@
 """Add the ski areas south of the Cervinia box to its raw data, and nothing else.
 
     python3 tools/merge_ski_raw.py cervinia valley 45.86
+    python3 tools/merge_ski_raw.py cervinia pila all
+
 
 Keeps every element of data/ski-raw-BASE.json as it is, and adds from
 data/ski-raw-FROM.json only the ways (and station nodes) whose middle lies
@@ -12,7 +14,9 @@ The heights of the new ends come with them.
 """
 import json, sys
 
-base_n, from_n, south = sys.argv[1], sys.argv[2], float(sys.argv[3])
+base_n, from_n = sys.argv[1], sys.argv[2]
+# 'all': a separate resort, nowhere near the base's own runs (Pila, Courmayeur)
+south = 90.0 if sys.argv[3] == 'all' else float(sys.argv[3])
 base = json.load(open(f'data/ski-raw-{base_n}.json', encoding='utf-8'))
 src = json.load(open(f'data/ski-raw-{from_n}.json', encoding='utf-8'))
 have = {(e['type'], e['id']) for e in base['elements']}
@@ -36,7 +40,9 @@ for e in src['elements']:
         k = f"{p['lat']:.5f},{p['lon']:.5f}"
         if k not in base['elevation'] and k in src['elevation']:
             base['elevation'][k] = src['elevation'][k]
-base['bbox'] = [min(base['bbox'][0], src['bbox'][0])] + base['bbox'][1:]
-base['added_south'] = {'from': from_n, 'south_of': south, 'elements': added, 'fetched': src['fetched']}
+if sys.argv[3] != 'all':
+    base['bbox'] = [min(base['bbox'][0], src['bbox'][0])] + base['bbox'][1:]
+base.setdefault('added', {})[from_n] = {'south_of': sys.argv[3], 'elements': added, 'fetched': src['fetched'], 'bbox': src['bbox']}
+base.pop('added_south', None)
 json.dump(base, open(f'data/ski-raw-{base_n}.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(f'{added} elements added south of {south}')
