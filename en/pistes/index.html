@@ -1886,7 +1886,7 @@ html[data-panel] #pisteModal .panel-share:not(.inline) { top: -40px !important; 
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.134';
+  var v='v19.135';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -8642,6 +8642,7 @@ function geoOpen() {
     }
     _skiExtraPaint();
     _geoHomeMark();
+    _geoCarMark();
     _navPoiLoad();
     try { fetchAlerts(true); } catch (e) {}
     setTimeout(function () { if (GEO.map) GEO.map.invalidateSize(); }, 60);
@@ -9218,6 +9219,7 @@ function _geoDestFill() {
   if (GEO.dest && !GEO.dests[GEO.dest.id]) GEO.dests[GEO.dest.id] = GEO.dest;
   if (GEO.nearRes) GEO.nearRes.items.forEach(function (d) { GEO.dests[d.id] = d; });
   _geoHomeDest();
+  _geoCarDest();
   if (GEO.dest && GEO.dest.id && /^[hasp]:/.test(GEO.dest.id) && !GEO.destCat) {
     GEO.destCat = /^[ha]:/.test(GEO.dest.id) ? 'h' : GEO.dest.id.charAt(0) === 'p' ? 'p' : 's';
   }
@@ -9255,7 +9257,7 @@ function geoPickOpen(force, typing) {
   var box = document.getElementById('map-geo-picklist');
   if (!box) return;
   box.style.display = GEO.pickOpen ? 'block' : 'none';
-  if (!GEO.pickOpen) { GEO.nearRes = null; GEO.homeSetup = false; return; }
+  if (!GEO.pickOpen) { GEO.nearRes = null; GEO.homeSetup = false; GEO.carSetup = false; return; }
   box.setAttribute('dir', L('rtl', 'ltr'));   // the rows read from the right in Hebrew
   GEO.pickQ = '';
   _geoPickPaint();
@@ -9309,6 +9311,7 @@ function _geoPickPaint(keepInput) {
   var box = document.getElementById('map-geo-picklist');
   if (!box) return;
   if (GEO.homeSetup) { box.innerHTML = _geoHomeView(); return; }
+  if (GEO.carSetup) { box.innerHTML = _geoCarView(); return; }
   var q = _geoNorm(GEO.pickQ);
   var count = 0, list = '';
   var act = 'display:block;width:100%;text-align:start;padding:10px 14px;border:none;border-bottom:1px solid #f0f3f7;background:#fff;font-family:inherit;font-size:0.84rem;color:#1a5fb4;cursor:pointer;';
@@ -9362,6 +9365,13 @@ function _geoPickPaint(keepInput) {
         + GEO_BOOTS + ' ' + (hm.shop ? L('הביתה דרך ', 'Home by way of ') + esc(hm.shop.name) : L('הביתה, ובדרך להחזיר ציוד', 'Home, returning the gear on the way')) + '</button>'
         + (hm.shop ? '<button type="button" onclick="geoHomeViaPick()" aria-label="' + L('חנות אחרת', 'Another shop') + '" style="border:0;background:#fff;padding:0 14px;cursor:pointer;font-size:0.76rem;color:#1a73e8;">' + L('חנות אחרת', 'Other shop') + '</button>' : '') + '</div>'
       : '<button type="button" onclick="geoHomeSetup()" style="' + act + '"><svg class="ico-inline" viewBox="0 0 128 128" aria-hidden="true"><use href="#ico-house"/></svg> ' + L('קבע את הבית שלך: המלון או הדירה', 'Set your home: the hotel or flat') + '</button>';
+    // the car, below home (Yossi, 8.12): where it was left, and the way to it
+    var car = _geoCar();
+    list += car
+      ? '<div style="display:flex;align-items:stretch;border-bottom:1px solid #f0f3f7;"><button type="button" onclick="geoPickSet(\'car\')" style="' + act + 'border-bottom:0;flex:1;font-weight:700;color:#0b6b3a;">🚗 '
+        + L('לרכב', 'To the car') + (_geoCarLabel(car) ? ' · ' + esc(_geoCarLabel(car)) : '') + '</button>'
+        + '<button type="button" onclick="geoCarSetup()" aria-label="' + L('שינוי מקום הרכב', 'Change the car\'s place') + '" style="border:0;background:#fff;padding:0 14px;cursor:pointer;font-size:0.9rem;">✏️</button></div>'
+      : '<button type="button" onclick="geoCarSetup()" style="' + act + '">🚗 ' + L('הרכב כאן? שמור איפה חנית', 'Parked? Save where the car is') + '</button>';
     list += '<button type="button" onclick="geoPickMap()" style="' + act + '">📌 ' + L('סמן את היעד על המפה', 'Mark the destination on the map') + '</button>';
     if ((GEO.destCat || 'v') === 'p') list += '<button type="button" onclick="navToGuide()" style="' + act + '">📖 ' + L('לבחור מתוך מדריך המסלולים, עם הפרטים של כל מסלול', 'Choose from the piste guide, with each run\'s details') + '</button>';
     (GEO.pickGroups || []).forEach(function (g) {
@@ -9513,7 +9523,7 @@ function _geoDestPaint0() {
   }
   if (m < 60) {
     noStraight(); skiClear();
-    info.innerHTML = '✅ ' + L('הגעת אל ', 'You have reached ') + name;
+    info.innerHTML = '✅ ' + L('הגעת אל ', 'You have reached ') + name + (d.car ? _geoCarDrive() : '');
     var warm = GEO.warmFor !== d.id ? _warmFor(d) : null;
     if (GEO.warmFor !== d.id) { GEO.warmFor = d.id; if (warm) _warmShow(warm); }
     if (VOICE.on && !VOICE.arrived) {
@@ -9951,6 +9961,7 @@ function _navMapEvents() {
     if (!GEO.pickMap && LOCAL.on && !SIM.on) { _navPinPopup([ev.latlng.lat, ev.latlng.lng], ev.latlng); return; }
     if (!GEO.pickMap) return;
     if (GEO.pickMap === 'home') { GEO.pickMap = false; GEO.pickedAt = Date.now(); geoHomeSave([ev.latlng.lat, ev.latlng.lng]); return; }
+    if (GEO.pickMap === 'car') { GEO.pickMap = false; GEO.pickedAt = Date.now(); geoCarSave([ev.latlng.lat, ev.latlng.lng]); return; }
     if (GEO.pickMap === 'shop' && _geoHome()) {
       GEO.pickMap = false; GEO.pickedAt = Date.now();
       GEO.home.shop = { name: GEO.shopDraft || L('חנות ההשכרה', 'The rental shop'), ll: [+ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6)] };
@@ -10123,6 +10134,109 @@ function geoHomeClear() {
     if (GEO.dest && GEO.dest.home) geoDest('');
     GEO.homeSetup = false; _geoPickPaint();
   });
+}
+
+// ── the car (Yossi, 8.12.2026: "where the car is parked") ──
+// Where it was left: one tap on "the car is here" as he walks away from it,
+// a car park from the list, or a tap on the map, and a few words of his own
+// (row 3) for a full car park. Kept on this device only, like home.
+// Then "to the car" is a destination like any other - down the mountain on
+// the runs - and from the car the drive goes on in Waze or Google Maps.
+function _geoCarKey() { return LOCAL.on ? 'geoCarLocal' : 'geoCar'; }
+function _geoCar() {
+  if (GEO.car === undefined) { try { GEO.car = JSON.parse(localStorage.getItem(_geoCarKey()) || 'null'); } catch (e) { GEO.car = null; } }
+  return GEO.car && GEO.car.ll ? GEO.car : null;
+}
+function _geoCarLabel(c) { return [c.lot, c.note].filter(Boolean).join(' · '); }
+function _geoCarDest() {
+  var c = _geoCar();
+  if (!GEO.dests) return null;
+  if (!c) { delete GEO.dests.car; return null; }
+  var lb = _geoCarLabel(c);
+  return (GEO.dests.car = { id: 'car', name: '🚗 ' + L('הרכב', 'The car') + (lb ? ' · ' + lb : ''), ll: c.ll, car: true });
+}
+function _geoCarMark() {
+  var lf = window.Leaflet, c = _geoCar();
+  if (!lf || !GEO.map) return;
+  if (GEO.carMk) { GEO.map.removeLayer(GEO.carMk); GEO.carMk = null; }
+  if (!c) return;
+  GEO.carMk = lf.marker(c.ll, { keyboard: false, title: L('הרכב', 'The car'), zIndexOffset: 490,
+    icon: lf.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 26],
+      html: '<div style="font-size:24px;line-height:30px;text-align:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45));">🚗</div>' }) })
+    .addTo(GEO.map)
+    .on('click', function () { _nowCar(); });
+}
+function _nowCar() { if (!GEO.dests) { try { GEO.dests = _geoDestList().all; } catch (e) { GEO.dests = {}; } } if (!_geoCarDest()) return; geoPickOpen(false); geoDest('car'); }
+// the car park he stands in, if he stands in one: its short name
+function _geoCarLot(ll) {
+  var best = null, bm = 200;
+  _navParkItems().forEach(function (p) { var m = _skiDist(ll, p.ll); if (m < bm) { bm = m; best = p; } });
+  return best ? best.en : '';
+}
+function geoCarSetup(on) {
+  GEO.carSetup = on !== false;
+  if (!GEO.pickOpen) geoPickOpen(true); else _geoPickPaint();
+}
+function _geoCarNote() {
+  var i = document.getElementById('map-geo-car-note');
+  return i ? i.value.trim().slice(0, 60) : '';
+}
+function _geoCarView() {
+  var c = _geoCar(), here = _navHere();
+  var b = 'display:block;width:100%;text-align:start;padding:10px 14px;border:none;border-bottom:1px solid #f0f3f7;background:#fff;font-family:inherit;font-size:0.84rem;color:#1a5fb4;cursor:pointer;';
+  var out = '<div style="padding:10px 14px 6px;font-weight:700;color:#16314f;">🚗 ' + L('איפה הרכב חונה', 'Where the car is parked') + '</div>'
+    + '<div style="padding:0 14px 8px;font-size:0.74rem;color:#5f6b7a;">' + L('נשמר רק במכשיר שלך. אחר כך "לרכב" מוביל אליו מכל מקום על ההר.', 'Kept on your device only. Then "To the car" leads to it from anywhere on the mountain.') + '</div>'
+    + '<div style="padding:0 14px 8px;"><input id="map-geo-car-note" type="text" maxlength="60" autocomplete="off" value="' + esc(c && c.note || '') + '" placeholder="'
+    + L('איפה בחניון, למשל שורה 3 (לא חובה)', 'Where in the car park, e.g. row 3 (optional)') + '" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d6e2ef;border-radius:8px;font-family:inherit;font-size:0.86rem;"></div>';
+  if (here) out += '<button type="button" onclick="geoCarSave(_navHere())" style="' + b + 'font-weight:700;">📍 ' + L('הרכב כאן: שמור את המיקום שלי', 'The car is here: save my position') + '</button>';
+  _navParkItems().forEach(function (p) {
+    out += '<button type="button" onclick="geoCarSave([' + p.ll[0] + ',' + p.ll[1] + '], \'' + esc(String(p.en).replace(/'/g, '')) + '\')" style="' + b + '">' + esc(p.name) + '</button>';
+  });
+  out += '<button type="button" onclick="geoCarMap()" style="' + b + '">📌 ' + L('לחץ על המפה במקום של הרכב', 'Tap the map where the car is') + '</button>';
+  if (c) out += '<button type="button" onclick="geoCarClear()" style="' + b + 'color:#b3261e;">🗑️ ' + L('מחק את מקום הרכב', 'Remove the car\'s place') + '</button>';
+  out += '<button type="button" onclick="geoCarSetup(false)" style="' + b + 'color:#5f6b7a;">' + L('→ חזרה', '← Back') + '</button>';
+  return out;
+}
+function geoCarMap() {
+  GEO.carDraft = _geoCarNote();
+  geoPickOpen(false);
+  GEO.pickMap = 'car';
+  _backToast(L('לחץ על המפה במקום שבו הרכב חונה', 'Tap the map where the car is parked'));
+}
+function geoCarSave(ll, lot) {
+  if (!ll) return;
+  var note = _geoCarNote() || GEO.carDraft || '';
+  GEO.carDraft = '';
+  ll = [+(+ll[0]).toFixed(6), +(+ll[1]).toFixed(6)];
+  GEO.car = { ll: ll, lot: lot || _geoCarLot(ll), note: note.trim().slice(0, 60), at: Date.now() };
+  try { localStorage.setItem(_geoCarKey(), JSON.stringify(GEO.car)); } catch (e) {}
+  _geoCarDest();
+  _geoCarMark();
+  GEO.carSetup = false;
+  if (GEO.pickOpen) geoPickOpen(false);
+  var lb = _geoCarLabel(GEO.car);
+  _backToast('🚗 ' + L('מקום הרכב נשמר', 'The car\'s place is saved') + (lb ? ': ' + lb : ''));
+}
+function geoCarClear() {
+  uiConfirm(L('למחוק את מקום הרכב?', 'Remove the car\'s place?'), L('מחק', 'Remove'), true).then(function (ok) {
+    if (!ok) return;
+    GEO.car = null;
+    try { localStorage.removeItem(_geoCarKey()); } catch (e) {}
+    _geoCarDest();
+    _geoCarMark();
+    if (GEO.dest && GEO.dest.car) geoDest('');
+    GEO.carSetup = false; _geoPickPaint();
+  });
+}
+// at the car: the drive on, home if home is set
+function _geoCarDrive() {
+  var h = _geoHome();
+  if (!h) return '';
+  var ll = h.ll[0] + ',' + h.ll[1];
+  var btn = 'padding:6px 11px;border-radius:9px;color:#fff;text-decoration:none;font-weight:bold;font-size:0.8rem;display:inline-block;margin-top:6px;';
+  return '<br>🚗 ' + L('הנסיעה אל ', 'The drive to ') + '<bdi>' + esc(h.name) + '</bdi>: '
+    + '<a href="https://waze.com/ul?ll=' + ll + '&navigate=yes" target="_blank" rel="noopener" style="' + btn + 'background:#09c;">Waze</a> '
+    + '<a href="https://www.google.com/maps/dir/?api=1&destination=' + ll + '&travelmode=driving" target="_blank" rel="noopener" style="' + btn + 'background:#1a73e8;">Google Maps</a>';
 }
 
 // ── the day on the mountain (Yossi, 27.11) ──
@@ -11855,7 +11969,7 @@ function _roadsShort(fromLL, toLL) {
   var t = _roadsNear(toLL, 8000), f = _roadsNear(fromLL, 8000), pr = t && f && f.k !== t.k ? _roadsPair(f.k, t.k) : null;
   if (!pr) return L('ברכב או באוטובוס.', 'By car or bus.');
   var m = pr.min < 60 ? pr.min + L(' דק\'', ' min') : Math.floor(pr.min / 60) + ':' + ('0' + (pr.min % 60)).slice(-2) + L(' שע\'', ' h');
-  return L('ברכב כ-', 'About ') + m + L(' ביום חול — הדרך בפרטים למטה.', ' by car on a weekday - the way is in the details below.');
+  return L('ברכב כ-', 'About ') + m + L(' — הדרך בפרטים למטה.', ' by car - the way is in the details below.');
 }
 // for a destination the lifts do not reach: by car, and the way there
 function _roadsHint(fromLL, toLL) {
@@ -11869,7 +11983,7 @@ function _roadsHint(fromLL, toLL) {
   var ll = t.ll[0] + ',' + t.ll[1];
   var btn = 'padding:6px 11px;border-radius:9px;color:#fff;text-decoration:none;font-weight:bold;font-size:0.8rem;display:inline-block;margin-top:6px;';
   return '<div style="margin-top:6px;">🚗 '
-    + (pr ? L('ברכב, ביום חול: כ-', 'By car, on a weekday: about ') + _roadsMin(pr.min) + ' (<bdi>' + pr.km + '</bdi>' + L(' ק"מ', ' km') + ') · '
+    + (pr ? L('ברכב: כ-', 'By car: about ') + _roadsMin(pr.min) + ' (<bdi>' + pr.km + '</bdi>' + L(' ק"מ', ' km') + ') · '
           + '<bdi>' + escHtml(L(f.he, f.en)) + '</bdi> ← <bdi>' + escHtml(L(t.he, t.en)) + '</bdi>'
           : L('ברכב אל ', 'By car to ') + '<bdi>' + escHtml(L(t.he, t.en)) + '</bdi>')
     + '</div><a href="https://waze.com/ul?ll=' + ll + '&navigate=yes" target="_blank" rel="noopener" style="' + btn + 'background:#09c;">Waze</a> '
@@ -17190,8 +17304,7 @@ function _recDrive(r) {
   if (!x || !x.wk || !x.wk.min) return r.lodge ? '' : '<div class="rec-drive">🎿 ' + L('בעיירה עצמה', 'In the village itself') + '</div>';
   // a weekday morning only: we keep Shabbat, and do not write about driving on it (Yossi, 7.12)
   return '<div class="rec-drive">🚗 ' + L('עד חניון הרכבלים: ', 'To the cable car car park: ') + '<bdi>' + x.wk.min + '</bdi> '
-    + L('דק\' ביום חול בבוקר', 'min on a weekday morning')
-    + ' <small style="color:#7b8798;font-weight:400;">(TomTom, <bdi>08:30</bdi>)</small></div>';
+    + L('דק\'', 'min') + '</div>';
 }
 // Stay22's own window, full size, centred on the place: photos and a live
 // price. Filtered to the place where Stay22 knows its Booking id (only 3
@@ -34005,13 +34118,14 @@ function _localGo(at, ways, names) {
   SKI.loading = null; SKI.key = '';
   _skiUse(g);
   NAV_POI.items = []; NAV_POI.loading = false;
-  GEO.home = undefined; GEO.dest = null; GEO.far = false; GEO.first = true;
+  GEO.home = undefined; GEO.car = undefined; GEO.dest = null; GEO.far = false; GEO.first = true;
   try { var ds = document.getElementById('map-geo-dest'); if (ds) ds.value = ''; } catch (e) {}
   try { _geoDestPaint(); } catch (e) {}
   _geoDestFill();
   GEO.map.setView(at, 16);
   _localNote();
   _geoHomeMark();
+  _geoCarMark();
   geoLocate();
 }
 function _localNote() {
