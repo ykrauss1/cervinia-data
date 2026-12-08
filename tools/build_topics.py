@@ -26,6 +26,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_en  # noqa: E402  the English site is made by the same rule
+from topic_faq import FAQ  # noqa: E402  the questions people search for, answered
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'index.html'
@@ -35,7 +36,7 @@ TOPICS = {
     'kosher': {
         'modal': 'kosherModal',
         'he': {
-            'title': 'כשרות ושבת בצ\'רוויניה: אוכל כשר, זמני שבת, מילאנו וטורינו · צ׳רוויניה לייב',
+            'title': 'אוכל כשר ושבת בצ\'רוויניה: זמני שבת, איפה קונים כשר, מילאנו וטורינו · צ׳רוויניה לייב',
             'h1': 'כשרות ושבת בצ\'רוויניה (Cervinia)',
             'desc': 'זמני שבת וזמני היום בצ\'רוויניה; מה אפשר לקנות כשר בסופר בכפר ובאיטליה, עם גוף הכשרות של כל '
                     'מוצר; מסעדות, מכולות, בתי כנסת ולינה לשומרי שבת במילאנו ובטורינו; משלוח מוצרים כשרים עד הכפר.',
@@ -44,7 +45,7 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'Kosher and Shabbat in Cervinia: kosher food, Shabbat times, Milan and Turin · Cervinia Live',
+            'title': 'Kosher food and Shabbat in Cervinia: Shabbat times, where to buy kosher, Milan and Turin · Cervinia Live',
             'h1': 'Kosher and Shabbat in Cervinia',
             'desc': 'Shabbat and daily times in Cervinia; what you can buy kosher in the supermarket in the village and '
                     'across Italy, with the certifying body of each product; restaurants, groceries, synagogues and '
@@ -57,7 +58,7 @@ TOPICS = {
     'skipass': {
         'modal': 'skipassModal',
         'he': {
-            'title': 'סקי פס בצ\'רוויניה 2026/27: מחירים, סוגים והנחות · צ׳רוויניה לייב',
+            'title': 'סקי פס בצ\'רוויניה 2026/27: מחירים (€64 ליום), צרמט, ילדים חינם והנחות · צ׳רוויניה לייב',
             'h1': 'סקי פס בצ\'רוויניה (Cervinia): מחירים, סוגים והנחות',
             'desc': 'מחירי הסקי פס בצ\'רוויניה לעונת 2026/27: יומי ורב-יומי, צ\'רוויניה בלבד או בינלאומי עם צרמט, '
                     'הנחות לילדים, לצעירים ולמבוגרים, איפה קונים ואיך חוסכים.',
@@ -66,7 +67,7 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'Cervinia ski pass 2026/27: prices, types and discounts · Cervinia Live',
+            'title': 'Cervinia ski pass prices 2026/27: €64 a day, Zermatt, children free, discounts · Cervinia Live',
             'h1': 'Cervinia ski pass: prices, types and discounts',
             'desc': 'Cervinia ski pass prices for the 2026/27 season: day and multi-day passes, Cervinia only or '
                     'international with Zermatt, discounts for children, juniors and seniors, where to buy and how to save.',
@@ -121,7 +122,7 @@ TOPICS = {
     'lodging': {
         'modal': 'lodgingModal',
         'he': {
-            'title': "לינה בצ'רוויניה: איפה להתארח, סוגי לינה ומחירים · צ׳רוויניה לייב",
+            'title': "לינה בצ'רוויניה: איפה זול, איזה אזור, דירות ומלונות ומחירים · צ׳רוויניה לייב",
             'h1': "איפה להתארח בצ'רוויניה (Cervinia)",
             'desc': 'שלושת האזורים בכפר והעיירות בעמק, כמה עולה שבוע בכל אחד, סוגי לינה ומה לברר לפני שמזמינים; דירות מסוכנויות מקומיות, חניה, וחיפוש מלונות ודירות עם מחירים.',
             'full': 'לאתר המלא',
@@ -129,7 +130,7 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'Where to stay in Cervinia: areas, kinds of lodging and prices · Cervinia Live',
+            'title': 'Where to stay in Cervinia: cheapest areas, flats and hotels, prices · Cervinia Live',
             'h1': 'Where to stay in Cervinia',
             'desc': "The village's three areas and the towns down the valley, what a week costs in each, the kinds of lodging and what to ask before booking; flats from local agencies, parking, and a hotel and flat search with prices.",
             'full': 'The full site',
@@ -251,6 +252,45 @@ TOPICS = {
             'other': 'עברית',
         },
     },
+    'flights': {
+        'modal': 'hotelModal',
+        'boot': "if (typeof planGo === 'function') planGo('flight');",
+        'he': {
+            'title': "טיסות זולות לצ'רוויניה: לאיזה שדה לטוס, המחיר הזול בעונה וחיפוש טיסות · צ׳רוויניה לייב",
+            'h1': "טיסות לסקי בצ'רוויניה (Cervinia)",
+            'desc': "טיסות מישראל לסקי בצ'רוויניה: מלפנסה, ברגמו או טורינו, כמה רחוק כל שדה מהכפר, המחיר הזול ביותר שנמצא בכל העונה ומתעדכן כל יום, וחיפוש טיסות לפי תאריכים ונוסעים.",
+            'full': 'לאתר המלא',
+            'full_long': 'לאתר המלא: מצב רכבלים ומסלולים, ניווט על ההר, שלג ותכנון טיול',
+            'other': 'English',
+        },
+        'en': {
+            'title': 'Cheap flights to Cervinia: which airport, the season\'s lowest fare and a flight search · Cervinia Live',
+            'h1': 'Flights for skiing in Cervinia',
+            'desc': "Flights for skiing in Cervinia: Malpensa, Bergamo or Turin, how far each airport is from the village, the lowest fare found all season, updated daily, and a flight search by dates and passengers.",
+            'full': 'The full site',
+            'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
+            'other': 'עברית',
+        },
+    },
+    'zermatt-night': {
+        'modal': 'zermattStayModal',
+        'he': {
+            'title': "צ'רוויניה עם לילה בצרמט: לישון בזול ולגלוש בשני הצדדים, סקי פס ולוקרים · צ׳רוויניה לייב",
+            'h1': "צ'רוויניה (Cervinia) עם לילה בצרמט (Zermatt)",
+            'desc': "רוב השבוע בצ'רוויניה הזולה, ולילה או שניים בצרמט כדי לגלוש בצד השוויצרי כמו שצריך: איך זה עובד, איזה סקי פס לקנות, לוקרים לציוד ליד הרכבל, ומה קורה כשהמעבר נסגר.",
+            'full': 'לאתר המלא',
+            'full_long': 'לאתר המלא: מצב רכבלים ומסלולים, ניווט על ההר, שלג ותכנון טיול',
+            'other': 'English',
+        },
+        'en': {
+            'title': 'Cervinia with a night in Zermatt: sleep cheap, ski both sides, ski pass and lockers · Cervinia Live',
+            'h1': 'Cervinia with a night in Zermatt',
+            'desc': "Most of the week in cheaper Cervinia, and a night or two in Zermatt to ski the Swiss side properly: how it works, which ski pass to buy, lockers for the gear by the lift, and what happens when the crossing closes.",
+            'full': 'The full site',
+            'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
+            'other': 'עברית',
+        },
+    },
 }
 
 esc = build_en.esc
@@ -289,6 +329,11 @@ html[data-panel] #%(modal)s .panel-share:not(.inline) { top: -40px !important; i
   border-radius: 20px; padding: 7px 14px; font-size: 0.88rem; white-space: nowrap; }
 #panel-h1 { max-width: 760px; margin: 0 auto; padding: 14px 16px 10px; padding-inline-end: 52px; box-sizing: border-box;
   font-size: 1.3rem; line-height: 1.35; color: #0a192f; background: #fff; }
+#panel-faq { max-width: 760px; margin: 18px auto 0; padding: 0 16px; box-sizing: border-box; font-family: inherit; }
+#panel-faq h2 { font-size: 1.1rem; color: #16314f; margin: 0 0 10px; }
+#panel-faq details { background: #fff; border: 1px solid #dfe7f1; border-radius: 12px; margin: 0 0 8px; padding: 10px 14px; }
+#panel-faq summary { font-weight: 700; color: #16314f; cursor: pointer; }
+#panel-faq p { margin: 8px 0 0; color: #33455c; line-height: 1.75; font-size: 0.92rem; }
 #panel-foot { max-width: 760px; margin: 16px auto 40px; padding: 0 16px; box-sizing: border-box; }
 #panel-foot a { display: block; background: #0b6b3a; color: #fff; text-decoration: none; font-weight: 700;
   border-radius: 12px; padding: 14px 16px; text-align: center; }
@@ -301,6 +346,7 @@ JS = """
   var MODAL = %(modal)r, TITLE = %(title)r;
   function start() {
     try { if (typeof openM === 'function') openM(MODAL); } catch (e) {}
+    try { %(boot)s } catch (e) {}
     try { document.title = TITLE; } catch (e) {}
   }
   try {
@@ -330,6 +376,24 @@ def js_str(s):
     """A Python string as a JavaScript string literal."""
     import json
     return json.dumps(s, ensure_ascii=False)
+
+
+def faq_html(slug, lang):
+    """The page's questions and answers, open to read and to search engines,
+    with a schema.org FAQPage block of the same words (8.12.2026)."""
+    qa = FAQ.get(slug, {}).get(lang)
+    if not qa:
+        return ''
+    import json as _json
+    plain = lambda h: re.sub(r'<[^>]+>', '', h)
+    ld = {'@context': 'https://schema.org', '@type': 'FAQPage',
+          'mainEntity': [{'@type': 'Question', 'name': q,
+                          'acceptedAnswer': {'@type': 'Answer', 'text': plain(a)}} for q, a in qa]}
+    head = 'Questions people ask' if lang == 'en' else 'שאלות שאנשים שואלים'
+    items = ''.join('<details open><summary>%s</summary><p>%s</p></details>' % (esc(q), a) for q, a in qa)
+    return ('<section id="panel-faq"><h2>%s</h2>%s</section>\n'
+            '<script type="application/ld+json">%s</script>\n'
+            % (head, items, _json.dumps(ld, ensure_ascii=False).replace('</', '<\\/')))
 
 
 def build(src, slug, lang):
@@ -401,8 +465,8 @@ def build(src, slug, lang):
         sys.exit('build_topics: could not find <body> in index.html')
     if ('id="%s"' % tp['modal']) not in t:
         sys.exit('build_topics: the panel %s is not in index.html' % tp['modal'])
-    js = JS.replace('%(modal)r', js_str(tp['modal'])).replace('%(title)r', js_str(m['title']))
-    foot = ('<div id="panel-foot"><a href="%s">%s</a></div>\n<script id="panel-boot">\n%s\n</script>\n'
+    js = JS.replace('%(modal)r', js_str(tp['modal'])).replace('%(title)r', js_str(m['title'])).replace('%(boot)s', tp.get('boot', ''))
+    foot = faq_html(slug, lang) + ('<div id="panel-foot"><a href="%s">%s</a></div>\n<script id="panel-boot">\n%s\n</script>\n'
             % (home, m['full_long'], js))
     i = t.rfind('</body>')
     if i < 0:

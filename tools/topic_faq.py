@@ -1,0 +1,179 @@
+"""Questions and answers for the topic pages (tools/build_topics.py).
+
+Each topic page answers, in a few lines, the questions people type into a
+search engine - the words they use - above the full panel, with the same
+answers in a schema.org FAQPage block. Everything here is what the panel
+itself says (checked against it, 8.12.2026); a fact that changes - a price,
+an hour - is said with its season or source, as the panel says it.
+Answers are plain text with <b>; nothing else.
+"""
+
+FAQ = {
+    'kosher': {
+        'he': [
+            ("יש אוכל כשר בצ'רוויניה?",
+             "בכפר עצמו אין מסעדות כשרות, אין מאפייה כשרה ואין בית כנסת. יש בו סופרמרקטים (Cidac ליד חניון Baselli, ו-Crai ב-Via Carrel), "
+             "ואפשר לבדוק בהם מוצרים מול רשימת הכשרות האיטלקית — באתר יש כלי לסריקת ברקוד מול הרשימה."),
+            ("איפה קונים אוכל כשר בדרך לצ'רוויניה?",
+             "<b>במילאנו</b> — ברובע הדרום-מערבי (Soderini, Washington, San Gimignano): מסעדות, מאפיות, קצביות ומכולות תחת השגחת רבנות מילאנו. "
+             "<b>בטורינו</b> — ברחוב Via Galliari, ליד בית הכנסת. באאוסטה אין שום כשרות. הרשימה המלאה, עם כתובות וטלפונים, בעמוד."),
+            ("מתי נכנסת השבת בצ'רוויניה?",
+             "בחורף, בערך בארבע וחצי אחר הצהריים. בעמוד יש את הזמנים המדויקים לכל שבת, מחושבים לגובה הכפר (2,050 מ'), וזמני היום. "
+             "ביום שישי כדאי לסיים לגלוש שעתיים וחצי לפני כניסת השבת."),
+            ("יש מניין או סעודת שבת בצ'רוויניה?",
+             "אין בית כנסת קבוע בכפר. בתקופות עמוסות ישראלים מתארגנים במקום למניין ולסעודות שבת — ההתארגנויות מתפרסמות בקבוצת הפייסבוק הישראלית של צ'רוויניה."),
+            ("אפשר לקבל משלוח של מוצרים כשרים לכפר?",
+             "כן — Kosher4U, שירות אירופי למשלוח מוצרי מזון כשרים. נבדק בפועל במשלוח לצ'רוויניה. כדאי להזמין מוקדם ולוודא מולם שהשירות פעיל ליעד."),
+            ("מה להביא לשבת בדירה באיטליה?",
+             "פמוטים, פלטה קטנה, מיחם או תרמוס, שעון שבת ופנסים. החשמל בדירה מוגבל בדרך כלל ל-3 קילוואט, כך שמיחם ופלטה יחד עלולים להקפיץ את החשמל. "
+             "לפני שמשלמים כדאי לבקש מבעל הדירה מפתח רגיל ולברר איפה יש חיישני תאורה."),
+        ],
+        'en': [
+            ("Is there kosher food in Cervinia?",
+             "The village itself has no kosher restaurant, no kosher bakery and no synagogue. It has supermarkets (Cidac by the Baselli car park, and Crai on Via Carrel), "
+             "and products can be checked against the Italian kashrut list — the site has a barcode scanner for it."),
+            ("Where can I buy kosher food on the way to Cervinia?",
+             "<b>In Milan</b> — in the south-western quarter (Soderini, Washington, San Gimignano): restaurants, bakeries, butchers and groceries under the Milan rabbinate. "
+             "<b>In Turin</b> — on Via Galliari, by the synagogue. Aosta has nothing kosher. The full list, with addresses and phones, is on this page."),
+            ("When does Shabbat start in Cervinia?",
+             "In winter, at about half past four in the afternoon. This page has the exact times for every Shabbat, worked out for the village's height (2,050 m), and the day's times. "
+             "On Friday, stop skiing two and a half hours before Shabbat."),
+            ("Is there a minyan or a Shabbat meal in Cervinia?",
+             "There is no permanent synagogue in the village. In busy weeks Israelis organise a minyan and Shabbat meals there — they are announced in the Israeli Facebook group of Cervinia."),
+            ("Can kosher food be delivered to the village?",
+             "Yes — Kosher4U, a European kosher food delivery service. It has been used for a delivery to Cervinia. Order early and check with them that they serve your address."),
+            ("What should I bring for Shabbat in an Italian flat?",
+             "Candlesticks, a small hot plate, an urn or a large flask, a Shabbat timer and torches. Flats usually have a 3 kW supply, so an urn and a hot plate together may trip it. "
+             "Before paying, ask the owner for an ordinary key and where the light sensors are."),
+        ],
+    },
+    'skipass': {
+        'he': [
+            ("כמה עולה סקי פס בצ'רוויניה?",
+             "לפי המחירון הרשמי לעונת 2026/27: יום למבוגר €64, חצי יום €51, 6 ימים €338. לנוער (נולד אחרי 31.10.2010) יום עולה €45. "
+             "על הפס נוסף כרטיס (€2) וביטוח (€3.50 ליום)."),
+            ("ילדים גולשים בחינם?",
+             "ילד שנולד אחרי 31.10.2018 מקבל פס חינם, כשמבוגר קונה באותו זמן פס זהה לאותם ימים. בלי מבוגר — 75% הנחה. ההנחות לפי גיל ניתנות רק בקופה המאוישת, עם תעודה מזהה."),
+            ("סקי פס בינלאומי לצרמט — כמה עולה ומתי כדאי?",
+             "בעמוד יש את המחירון הבינלאומי המלא (Cervinia + Zermatt). המעבר לצרמט נסגר לפעמים ברוח — בסוף העונה שעברה, כמעט יום אחד מכל חמישה — "
+             "ולכן לרוב כדאי לקנות פס בינלאומי ליום אחד ביום עם תחזית טובה, ולא לכל השבוע."),
+            ("כדאי לקנות פס לכל השבוע מראש?",
+             "פס של 6 ימים חוסך רק כ-12% לעומת ימים בודדים, ועל ימים שהמעליות סגורות אין החזר. לכן כדאי לקנות פס לימים עם תחזית טובה, ואת השאר בנפרד."),
+            ("איפה קונים, ואיך מדלגים על התור?",
+             "אונליין, במכונות האוטומטיות או בקופה. מי שיש לו כבר כרטיס (keycard) יכול לקנות אונליין ולהקליד את מספר הכרטיס — הפס נטען עליו והולכים ישר לשער. "
+             "אונליין ובמכונות נמכר רק מחיר מבוגר."),
+        ],
+        'en': [
+            ("How much is a ski pass in Cervinia?",
+             "From the official 2026/27 price list: an adult day €64, a half day €51, 6 days €338. A junior (born after 31/10/2010) pays €45 a day. "
+             "Add the keycard (€2) and insurance (€3.50 a day)."),
+            ("Do children ski free?",
+             "A child born after 31/10/2018 gets a free pass when an adult buys an identical pass for the same days at the same time. Without an adult — 75% off. "
+             "Age discounts are given only at the staffed ticket office, on ID."),
+            ("The international pass to Zermatt — how much, and when is it worth it?",
+             "This page has the full international price list (Cervinia + Zermatt). The crossing to Zermatt closes in wind — at the end of last season, nearly one day in five — "
+             "so it is usually worth buying the international pass for one day with a good forecast, not for the whole week."),
+            ("Should I buy a pass for the whole week in advance?",
+             "A 6-day pass saves only about 12% against single days, and there is no refund for days the lifts are closed. Buy for the days with a good forecast, and the rest separately."),
+            ("Where do I buy it, and how do I skip the queue?",
+             "Online, at the automatic machines or at the ticket office. If you already have a keycard, buy online and type in its number — the pass is loaded onto it and you go straight to the gate. "
+             "Online and at the machines only the adult rate is sold."),
+        ],
+    },
+    'lodging': {
+        'he': [
+            ("איפה הכי זול לישון בצ'רוויניה?",
+             "בתוך הכפר — בדרך כלל בשכונת Cielo Alto, שם גם הדירות מרווחות יותר באותו מחיר; גולשים ממנה לכפר ובחזרה. זול יותר מזה — העיירות בעמק, כמו Valtournenche, "
+             "שיש בה מעלית לאותו אזור סקי. בעמוד יש השוואה של מחיר שבוע בין הכפר לעיירות, לזוג ולמשפחה."),
+            ("באיזה אזור כדאי להתארח?",
+             "מרכז הכפר (Breuil) — הכול בהליכה, אבל הכי יקר והדירות קטנות. Giomein — שקט, מעל הכפר ליד הגונדולה, עם עלייה תלולה ברגל. "
+             "Cielo Alto — זול ומרווח, עם גלישה מהשכונה ואליה. הפרטים והמפה בעמוד."),
+            ("דירה או מלון?",
+             "דירה עם מטבח נוחה למי ששומר כשרות ולמשפחות. בעמוד יש מקומות שנבחרו לזוג ולמשפחה — ציון 8 ומעלה ובתקציב, עם מחיר אמיתי לשהייה — "
+             "ומכתב מוכן לסוכנויות דירות מקומיות."),
+            ("מה לברר לפני שמזמינים?",
+             "חניה (הרחובות המרכזיים סגורים לרכב), המרחק מהמעלית עם מגפי סקי, האם יש מטבח, ולשומרי שבת — מפתח רגיל וחיישני תאורה."),
+        ],
+        'en': [
+            ("Where is the cheapest place to stay in Cervinia?",
+             "In the village — usually Cielo Alto, where flats are also roomier for the same price; you ski from it to the village and back. Cheaper still are the towns down the valley, "
+             "such as Valtournenche, which has its own lift into the same ski area. This page compares a week's price in the village and the towns, for a couple and a family."),
+            ("Which area should I stay in?",
+             "The village centre (Breuil) — everything on foot, but the dearest, with small flats. Giomein — quiet, above the village by the gondola, with a steep walk up. "
+             "Cielo Alto — cheap and roomy, with skiing from and to the door. The details and the map are on this page."),
+            ("A flat or a hotel?",
+             "A flat with a kitchen suits families and anyone who keeps kosher. This page has places picked for a couple and a family — score 8 and up, within budget, with a real price for the stay — "
+             "and a ready letter for local flat agencies."),
+            ("What should I ask before booking?",
+             "Parking (the main streets are closed to cars), the walk to the lift in ski boots, whether there is a kitchen, and, for Shabbat, an ordinary key and the light sensors."),
+        ],
+    },
+    'flights': {
+        'he': [
+            ("לאיזה שדה תעופה כדאי לטוס לסקי בצ'רוויניה?",
+             "לרוב למילאנו מלפנסה (MXP), כ-175 ק\"מ מהכפר, שאליה יש הכי הרבה טיסות מישראל. ברגמו (BGY) רחוקה יותר, כ-200 ק\"מ. "
+             "טורינו (TRN) הכי קרובה, כ-100 ק\"מ, אבל אין אליה טיסה ישירה מישראל."),
+            ("איך מוצאים טיסה זולה לצ'רוויניה?",
+             "בעמוד מופיע המחיר הזול ביותר שנמצא לכל העונה, ומתעדכן כל יום. אפשר לחפש טיסות לפי תאריכים ומספר נוסעים, "
+             "ולהשוות בין שלושת השדות — לפעמים טיסה זולה לשדה רחוק יותר משתלמת גם אחרי ההסעה."),
+            ("איך מגיעים משדה התעופה לכפר?",
+             "ברכב שכור, בהסעה פרטית או בתחבורה ציבורית. בעמוד ההגעה יש את הדרכים, עם מחירים ומשך נסיעה; בתכנון הטיול יש גם השכרת רכב עם מחירים מכל שדה."),
+        ],
+        'en': [
+            ("Which airport is best for skiing in Cervinia?",
+             "Usually Milan Malpensa (MXP), about 175 km from the village, with the most flights. Bergamo (BGY) is further, about 200 km. "
+             "Turin (TRN) is the closest, about 100 km, but has no direct flight from Israel."),
+            ("How do I find a cheap flight to Cervinia?",
+             "This page shows the lowest fare found for the whole season, updated daily. Search flights by dates and passengers, "
+             "and compare the three airports — a cheap flight to a further airport can be worth it even after the transfer."),
+            ("How do I get from the airport to the village?",
+             "By hire car, private transfer or public transport. The getting-there page has the ways, with prices and journey times; the trip planner also has car hire with prices at each airport."),
+        ],
+    },
+    'zermatt-night': {
+        'he': [
+            ("אפשר לישון בצ'רוויניה ולגלוש בצרמט?",
+             "כן — חוצים בגלישה דרך Plateau Rosa. אבל מצ'רוויניה יש רק כמה שעות ביום בצד השוויצרי, כי צריך לחזור לפני העלייה האחרונה. "
+             "לילה אחד או שניים בצרמט נותנים יום וחצי או יותר שם."),
+            ("איזה סקי פס צריך ליומיים בצרמט?",
+             "פס בינלאומי ליומיים מהקופה בצ'רוויניה — €169 למבוגר (מחירון 2026/27). תוספת יום לצרמט (€52) תקפה רק ביום הקנייה."),
+            ("איפה משאירים את הסקי בלילה בצרמט?",
+             "בלוקר בתחנה התחתונה של Matterhorn Express (וגם ב-Sunnegga, Furi ו-Trockener Steg). מזמינים ומשלמים מראש; לוקר ל-24 שעות עולה CHF 12 לשני זוגות."),
+            ("מה קורה אם המעבר סגור ביום החזרה?",
+             "חוזרים בכביש דרך Täsch: 3.5–5 שעות ומאות יורו. לכן כדאי להזמין בצרמט עם ביטול גמיש ולבדוק את התחזית לשני הימים."),
+        ],
+        'en': [
+            ("Can I stay in Cervinia and ski Zermatt?",
+             "Yes — you cross on skis by the Plateau Rosa. But from Cervinia you get only a few hours a day on the Swiss side, because you must be back before the last lift. "
+             "A night or two in Zermatt gives you a day and a half or more there."),
+            ("Which ski pass do I need for two days in Zermatt?",
+             "A 2-day international pass from the Cervinia ticket office — €169 for an adult (2026/27 price list). A Zermatt day supplement (€52) is valid only on the day it is bought."),
+            ("Where do I leave my skis overnight in Zermatt?",
+             "In a locker at the Matterhorn Express valley station (also at Sunnegga, Furi and Trockener Steg). Book and pay in advance; a 24-hour locker is CHF 12 for two pairs."),
+            ("What if the crossing is closed on the day back?",
+             "Then it is the road through Täsch: 3.5–5 hours and hundreds of euros. Book Zermatt with free cancellation and check the forecast for both days."),
+        ],
+    },
+    'kids': {
+        'he': [
+            ("ילדים גולשים בחינם בצ'רוויניה?",
+             "כן, עד גיל 8 — כשמבוגר קונה באותו זמן פס זהה לאותם ימים. צריך להביא לקופה את הדרכון של הילד."),
+            ("יש מסגרת לילדים בזמן שההורים גולשים?",
+             "כן — Fiocco di Neve, מיני קלאב לילדים מגיל 8 חודשים עד 11, ב-Via Giomein, <bdi>8:30–16:30</bdi>. יום מלא €90. מגיל 5 אפשר לשלב שיעור קבוצתי. צריך להזמין מראש."),
+            ("איפה ילדים קטנים לומדים לגלוש?",
+             "Baby Snow Park במרכז הכפר (גילאי 1–10), ומדרון הלימוד Baby Cretaz ליד מעלית Campetto. עד גיל 5 בית הספר לסקי נותן רק שיעורים פרטיים."),
+            ("מה עושים עם ילדים חוץ מסקי?",
+             "סנו־טיובינג בוולטורננש ובטורגנון, רחבת החלקה על קרח במרכז הכפר, ומזחלות כלבים. קסדה חובה בכל הגלישות."),
+        ],
+        'en': [
+            ("Do children ski free in Cervinia?",
+             "Yes, up to 8 — when an adult buys an identical pass for the same days at the same time. Bring the child's passport to the ticket office."),
+            ("Is there childcare while the parents ski?",
+             "Yes — Fiocco di Neve, a mini club for children from 8 months to 11, on Via Giomein, <bdi>8:30–16:30</bdi>. A full day €90. From 5 a group ski lesson can be added. Book ahead."),
+            ("Where do small children learn to ski?",
+             "The Baby Snow Park in the village (ages 1–10), and the Baby Cretaz learning slope by the Campetto lift. Up to 5 the ski school gives private lessons only."),
+            ("What is there for children besides skiing?",
+             "Snow tubing at Valtournenche and Torgnon, an ice rink in the village and husky sledding. A helmet is compulsory on all of them."),
+        ],
+    },
+}
