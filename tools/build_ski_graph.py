@@ -144,6 +144,17 @@ def main():
     elev = raw['elevation']
     add_missing_runs(area, raw)
 
+    # boxes of the download that belong to another valley and are left out
+    # (ski-lifts-AREA.json "exclude": [[s, w, n, e], ...]) - the valley's
+    # box, widened south to Chamois and Torgnon, also takes in a corner of
+    # the Ayas valley above Champoluc, cut off from its own lifts (8.12)
+    try:
+        _ex = json.load(open(f'data/ski-lifts-{area}.json', encoding='utf-8')).get('exclude') or []
+    except FileNotFoundError:
+        _ex = []
+    def _excluded(g):
+        la = sum(p[0] for p in g) / len(g); lo = sum(p[1] for p in g) / len(g)
+        return any(b[0] <= la <= b[2] and b[1] <= lo <= b[3] for b in _ex)
     ways = []          # {kind, geom, tags, lt}
     racks = []         # rack railway pieces, sorted out below
     areas = []         # piste areas: polygons
@@ -152,7 +163,7 @@ def main():
             continue
         t = el.get('tags', {})
         g = [(p['lat'], p['lon']) for p in el['geometry']]
-        if len(g) < 2:
+        if len(g) < 2 or _excluded(g):
             continue
         if t.get('piste:type') == 'downhill':
             d = DIFF.get(t.get('piste:difficulty', ''), 2)
