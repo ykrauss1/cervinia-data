@@ -60,6 +60,8 @@ const STATIC = ['./index.html', './manifest.json', './icon-192.png',
                 './data/basemap-south.json',
                 './data/basemap-pila.json',
                 './data/basemap-courmayeur.json',
+                './data/basemap-monterosa.json',
+                './data/basemap-lathuile.json',
                 // the roads between the ski areas, drawn on the navigation's map
                 './data/resort-roads.json',
                 // the chairlift's mark on our map and in a lift's card

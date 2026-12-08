@@ -29,6 +29,16 @@ AREAS = {
         # (too many labels in a few streets)
         'villages': [(45.926, 7.618, 45.946, 7.652), (45.866, 7.610, 45.898, 7.634), (45.998, 7.733, 46.032, 7.768)],
     },
+    # Champoluc, Gressoney, Stafal, Alagna (8.12.2026): drawn beside Cervinia's, loaded as a part (MAP_PARTS)
+    'monterosa': {
+        'box': (45.76, 7.68, 45.9, 7.97),
+        'villages': [(45.825, 7.718, 45.842, 7.738), (45.85, 7.8, 45.865, 7.82), (45.848, 7.925, 45.86, 7.945)],
+    },
+    # La Thuile (8.12.2026): drawn beside Cervinia's, loaded as a part (MAP_PARTS)
+    'lathuile': {
+        'box': (45.6, 6.8, 45.76, 6.98),
+        'villages': [(45.705, 6.938, 45.72, 6.96)],
+    },
     # Torgnon, Chamois, Buisson (8.12.2026): drawn beside Cervinia's, loaded as a part (MAP_PARTS)
     'south': {
         'box': (45.77, 7.5, 45.86, 7.66),
