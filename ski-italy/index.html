@@ -1885,7 +1885,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.133';
+  var v='v19.134';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -8590,6 +8590,7 @@ function _geoLib() {
     var fix = document.createElement('style');
     fix.textContent = '#map-geo .leaflet-tile{width:256.5px!important;height:256.5px!important}'
       + '.geo-dest-ico{font-size:24px;line-height:28px;text-align:center;text-shadow:0 0 3px #fff,0 0 3px #fff}'
+      + '.road-lbl span{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;background:#fff;border:1px solid #c9b48f;color:#5a4320;border-radius:9px;padding:2px 7px;font-size:11px;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.25)}'
       + '.geo-me{background:none;border:0}.geo-me svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.35));overflow:visible}';
     document.head.appendChild(fix);
     var keep = window.L;
@@ -9585,7 +9586,7 @@ function _geoDestPaint0() {
     if (cut) {
       info.innerHTML = '🎯 ' + name + ' · ' + crow + '<br>⚠️ '
         + L('אין לשם דרך במסלולים ובמעליות מכאן — זה אזור נפרד. מגיעים ברכב או באוטובוס.',
-            'There is no way there on the runs and lifts from here - it is a separate area. Go by car or bus.') + noWayNote;
+            'There is no way there on the runs and lifts from here - it is a separate area. Go by car or bus.') + _roadsHint(here, d.ll) + noWayNote;
       return;
     }
     // Say what does lead there, not only what does not (30.11: from the top
@@ -10799,7 +10800,7 @@ function _navPaint() {
     card.innerHTML = '<span style="' + big + 'display:inline-block;transform:rotate(' + Math.round(deg) + 'deg);">⬆</span><div><div style="font-weight:700;">'
       + esc(_navFmtDist(m) + ' · ' + L(_GEO_DIRS_HE[i], _GEO_DIRS_EN[i])) + '</div><div style="font-size:0.8rem;opacity:0.85;">'
       + esc(!SKI.graph ? L('טוען את מפת הניווט…', 'Loading the route map…')
-          : SKI.cut ? L('אזור נפרד — אין דרך במסלולים ובמעליות. ברכב או באוטובוס.', 'A separate area - no way on the runs and lifts. By car or bus.')
+          : SKI.cut ? L('אזור נפרד — אין דרך במסלולים ובמעליות. ', 'A separate area - no way on the runs and lifts. ') + _roadsShort(here, d.ll)
           : L('לא נמצא מסלול ברמה הזאת — פתח את הפרטים למטה', 'No route at this level — open the details below')) + '</div></div>';
     return _navLayout();
   }
@@ -11106,7 +11107,7 @@ function _skiLoad() {
   SKI.loading = Promise.all([fetch(SKI_URL).then(function (r) {
     if (!r.ok) throw new Error('graph ' + r.status);
     return r.json();
-  }), streets]).then(function (x) { if (x[1]) _skiStreets(x[0], x[1]); return _skiUse(x[0]); })
+  }), streets]).then(function (x) { if (x[1]) _skiStreets(x[0], x[1]); try { _roadsLoad(); } catch (e) {} return _skiUse(x[0]); })
     .catch(function (e) { SKI.loading = null; throw e; });
   return SKI.loading;
 }
@@ -11790,6 +11791,89 @@ function _skiBusHint(toLL) {
   return ' ' + L('לשכונת <bdi>Cielo Alto</bdi> נוסע האוטובוס <bdi>Linea Viola</bdi>: ', 'The <bdi>Linea Viola</bdi> bus goes up to <bdi>Cielo Alto</bdi>: ')
     + '<span onclick="goGroup(\'bus\')" style="text-decoration:underline;cursor:pointer;">' + L('בכרטיס האוטובוסים', 'see the bus card') + '</span>.';
 }
+// ── the roads between the ski areas (data/resort-roads.json, 8.12.2026) ──
+// Yossi: the roads that lead from and to every ski area around, in the
+// navigation. Drawn faint and dashed under the runs; far out, each area gets
+// its time by car from Cervinia. When the destination is an area the lifts
+// do not reach, the car's time and the way there in Waze or Google Maps.
+// Times are of a weekday: the site says nothing of driving on Shabbat.
+var ROADS = { data: null, loading: null, layer: null, labels: null, hi: null };
+function _roadsLoad() {
+  if (ROADS.data) { _roadsDraw(); return Promise.resolve(ROADS.data); }
+  if (ROADS.loading || typeof ROADS_URL === 'undefined') return ROADS.loading || Promise.resolve(null);
+  ROADS.loading = fetch(ROADS_URL).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) { ROADS.loading = null; if (d && d.pts && d.pairs) { ROADS.data = d; _roadsDraw(); } return ROADS.data; })
+    .catch(function () { ROADS.loading = null; return null; });
+  return ROADS.loading;
+}
+function _roadsPt(k) { return ((ROADS.data && ROADS.data.pts) || []).filter(function (p) { return p.k === k; })[0]; }
+// the time of one way: [a, b, a->b in the morning, b->a in the afternoon, km]
+function _roadsPair(fk, tk) {
+  var out = null;
+  ((ROADS.data && ROADS.data.pairs) || []).forEach(function (x) {
+    if (x[0] === fk && x[1] === tk) out = { min: x[2], km: x[4], line: fk + '|' + tk };
+    else if (x[0] === tk && x[1] === fk) out = { min: x[3], km: x[4], line: tk + '|' + fk };
+  });
+  return out;
+}
+function _roadsMin(m) {
+  return m < 60 ? L(m + ' דק\'', m + ' min') : '<bdi>' + Math.floor(m / 60) + ':' + ('0' + (m % 60)).slice(-2) + '</bdi>' + L(' שע\'', ' h');
+}
+function _roadsDraw() {
+  var lf = window.Leaflet, d = ROADS.data;
+  if (!lf || !GEO.map || !d || ROADS.layer) return;
+  var g = lf.layerGroup();
+  Object.keys(d.lines || {}).forEach(function (k) {
+    lf.polyline(d.lines[k], { color: '#7a5c2e', weight: 3, opacity: 0.5, dashArray: '6 6', interactive: false }).addTo(g);
+  });
+  ROADS.layer = g.addTo(GEO.map);
+  if (ROADS.layer.eachLayer) ROADS.layer.eachLayer(function (l) { if (l.bringToBack) l.bringToBack(); });
+  // far out: each area with its time from Cervinia
+  var lb = lf.layerGroup(), home = d.pts[0];
+  d.pts.forEach(function (p, i) {
+    if (!i) return;
+    var pr = _roadsPair(home.k, p.k);
+    lf.marker(p.ll, { interactive: false, keyboard: false, icon: lf.divIcon({ className: 'road-lbl', iconSize: null,
+      html: '<span dir="' + L('rtl', 'ltr') + '">🚗 <bdi>' + escHtml(L(p.he, p.en)) + '</bdi>' + (pr ? ' · ' + _roadsMin(pr.min) : '') + '</span>' }) }).addTo(lb);
+  });
+  ROADS.labels = lb;
+  function zoom() {
+    var z = GEO.map.getZoom(), on = GEO.map.hasLayer(lb);
+    if (z <= 11 && !on) lb.addTo(GEO.map); else if (z > 11 && on) GEO.map.removeLayer(lb);
+  }
+  GEO.map.on('zoomend', zoom); zoom();
+}
+// the nearest of the road's places, within a few km
+function _roadsNear(ll, max) {
+  var best = null, bm = max;
+  ((ROADS.data && ROADS.data.pts) || []).forEach(function (p) { var m = _skiDist(ll, p.ll); if (m < bm) { bm = m; best = p; } });
+  return best;
+}
+// the card's short line: the car's time, or "by car or bus" (plain text)
+function _roadsShort(fromLL, toLL) {
+  var t = _roadsNear(toLL, 8000), f = _roadsNear(fromLL, 8000), pr = t && f && f.k !== t.k ? _roadsPair(f.k, t.k) : null;
+  if (!pr) return L('ברכב או באוטובוס.', 'By car or bus.');
+  var m = pr.min < 60 ? pr.min + L(' דק\'', ' min') : Math.floor(pr.min / 60) + ':' + ('0' + (pr.min % 60)).slice(-2) + L(' שע\'', ' h');
+  return L('ברכב כ-', 'About ') + m + L(' ביום חול — הדרך בפרטים למטה.', ' by car on a weekday - the way is in the details below.');
+}
+// for a destination the lifts do not reach: by car, and the way there
+function _roadsHint(fromLL, toLL) {
+  var lf = window.Leaflet;
+  if (ROADS.hi && GEO.map) { GEO.map.removeLayer(ROADS.hi); ROADS.hi = null; }
+  var t = _roadsNear(toLL, 8000);
+  if (!t) return '';
+  var f = _roadsNear(fromLL, 8000), pr = f && f.k !== t.k ? _roadsPair(f.k, t.k) : null;
+  var line = pr && ROADS.data.lines && ROADS.data.lines[pr.line];
+  if (line && lf && GEO.map) ROADS.hi = lf.polyline(line, { color: '#c47a00', weight: 5, opacity: 0.85, interactive: false }).addTo(GEO.map);
+  var ll = t.ll[0] + ',' + t.ll[1];
+  var btn = 'padding:6px 11px;border-radius:9px;color:#fff;text-decoration:none;font-weight:bold;font-size:0.8rem;display:inline-block;margin-top:6px;';
+  return '<div style="margin-top:6px;">🚗 '
+    + (pr ? L('ברכב, ביום חול: כ-', 'By car, on a weekday: about ') + _roadsMin(pr.min) + ' (<bdi>' + pr.km + '</bdi>' + L(' ק"מ', ' km') + ') · '
+          + '<bdi>' + escHtml(L(f.he, f.en)) + '</bdi> ← <bdi>' + escHtml(L(t.he, t.en)) + '</bdi>'
+          : L('ברכב אל ', 'By car to ') + '<bdi>' + escHtml(L(t.he, t.en)) + '</bdi>')
+    + '</div><a href="https://waze.com/ul?ll=' + ll + '&navigate=yes" target="_blank" rel="noopener" style="' + btn + 'background:#09c;">Waze</a> '
+    + '<a href="https://www.google.com/maps/dir/?api=1&destination=' + ll + '&travelmode=driving" target="_blank" rel="noopener" style="' + btn + 'background:#1a73e8;">Google Maps</a>';
+}
 function _skiCut(fromLL, toLL) {
   var keepR = GEO.rideDown, keepL = SKI.ignoreLive;
   GEO.rideDown = true; SKI.ignoreLive = true;
@@ -11952,6 +12036,7 @@ function _skiStepHtml(s) {
 function _skiDraw(route) {
   var lf = window.Leaflet, g = SKI.graph;
   if (SKI.layer) { GEO.map.removeLayer(SKI.layer); SKI.layer = null; }
+  if (ROADS.hi) { GEO.map.removeLayer(ROADS.hi); ROADS.hi = null; }
   if (!route || !lf) return;
   var grp = lf.layerGroup();
   // One line, not a chain of pieces (Yossi, 22.11: "why is it broken into
@@ -11998,6 +12083,7 @@ function _skiDraw(route) {
 
 function skiClear() {
   if (SKI.layer && GEO.map) GEO.map.removeLayer(SKI.layer);
+  if (ROADS.hi && GEO.map) { GEO.map.removeLayer(ROADS.hi); ROADS.hi = null; }
   SKI.layer = null; SKI.route = null; SKI.at = null; SKI.key = '';
 }
 

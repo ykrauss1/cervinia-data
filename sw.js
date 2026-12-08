@@ -56,6 +56,8 @@ const STATIC = ['./index.html', './manifest.json', './icon-192.png',
                 // the landscape of our own map, drawn when the map's
                 // pictures cannot load: no signal is exactly when
                 './data/basemap-cervinia.json',
+                // the roads between the ski areas, drawn on the navigation's map
+                './data/resort-roads.json',
                 // the chairlift's mark on our map and in a lift's card
                 './img/lift-chair-64.png', './img/lift-chair-128.png', './img/lift-chairup-64.png', './img/lift-chairup-128.png', './img/lift-tbar-64.png', './img/lift-tbar-128.png',
                 './img/lift-carpet-64.png', './img/lift-carpet-128.png', './img/lift-gondola-64.png', './img/lift-gondola-128.png', './img/lift-cablecar-64.png', './img/lift-cablecar-128.png', './img/lift-train-64.png', './img/lift-train-128.png',
@@ -155,7 +157,7 @@ self.addEventListener('fetch', function (e) {
   const rel = same ? url.pathname.slice(scopePath.length) : '';
 
   // ── the texts: network first, the saved copy when slow or offline ─────
-  if (same && /^(texts\.json|texts\.en\.json|manifest\.json|data\/(ski-graph|poi|streets|basemap)-[a-z0-9-]+\.json|data\/rec\.json|resorts\/[a-z0-9-]+\.js)$/.test(rel)) {
+  if (same && /^(texts\.json|texts\.en\.json|manifest\.json|data\/(ski-graph|poi|streets|basemap)-[a-z0-9-]+\.json|data\/resort-roads\.json|data\/rec\.json|resorts\/[a-z0-9-]+\.js)$/.test(rel)) {
     // one key per file, whatever ?query the page added
     e.respondWith(networkFirst(req, './' + rel, SLOW_MS));
     return;

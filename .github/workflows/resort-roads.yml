@@ -1,0 +1,48 @@
+# =====================================================================
+#  CerviniaLive — the roads between the ski areas of the valley
+#
+#  Run by hand (Actions → "Roads between the ski areas" → Run workflow).
+#  Asks TomTom for the car's route and time between Cervinia, Valtournenche,
+#  Torgnon, Chamois, Pila, Courmayeur, Monterosa and La Thuile, on a weekday,
+#  into data/resort-roads.json - the navigation draws them and tells the
+#  time when the destination is a ski area the lifts do not reach.
+# =====================================================================
+name: Roads between the ski areas
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cervinia-resort-roads
+  cancel-in-progress: false
+
+jobs:
+  roads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Ask for the routes
+        env:
+          TOMTOM_KEY: ${{ secrets.TOMTOM_KEY }}
+        run: node scripts/resort-roads.mjs
+
+      - name: Commit them
+        run: |
+          set -e
+          git config user.name  "cervinia-bot"
+          git config user.email "cervinia-bot@users.noreply.github.com"
+          git add data/resort-roads.json
+          if git diff --cached --quiet; then
+            echo "unchanged — nothing to commit"; exit 0
+          fi
+          git commit -m "navigation: roads between the ski areas"
+          git pull --rebase --autostash
+          git push

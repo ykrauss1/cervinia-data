@@ -65,6 +65,10 @@ var CROSS_PT = { lat: 45.9336, lon: 7.7145, name: 'Plateau Rosa' };
 
 var SKI_URL = 'data/ski-graph-cervinia.json';
 
+// The roads between the ski areas of the valley, by car on a weekday
+// (scripts/resort-roads.mjs, TomTom): drawn on the navigation's map.
+var ROADS_URL = 'data/resort-roads.json';
+
 // The Italian side's runs, Breuil-Cervinia and Valtournenche, by where a run's
 // middle lies: west of 7.700 and south of 45.965. The Swiss runs by the
 // border all lie east of 7.704 (Testa Grigia, Ventina Glacier, Furggsattel,
