@@ -56,6 +56,10 @@ const STATIC = ['./index.html', './manifest.json', './icon-192.png',
                 // the landscape of our own map, drawn when the map's
                 // pictures cannot load: no signal is exactly when
                 './data/basemap-cervinia.json',
+                // the map's other parts (8.12.2026): Torgnon and Chamois, Pila, Courmayeur
+                './data/basemap-south.json',
+                './data/basemap-pila.json',
+                './data/basemap-courmayeur.json',
                 // the roads between the ski areas, drawn on the navigation's map
                 './data/resort-roads.json',
                 // the chairlift's mark on our map and in a lift's card

@@ -69,6 +69,12 @@ var SKI_URL = 'data/ski-graph-cervinia.json';
 // (scripts/resort-roads.mjs, TomTom): drawn on the navigation's map.
 var ROADS_URL = 'data/resort-roads.json';
 
+// The map's other parts (8.12.2026): Torgnon and Chamois ('south'), Pila,
+// Courmayeur - their village streets, small places and drawn map, each in
+// its own files beside Cervinia's (streets-pila.json ...), merged on load.
+// A part whose files are not there yet is simply left out.
+var MAP_PARTS = ['south', 'pila', 'courmayeur'];
+
 // The Italian side's runs, Breuil-Cervinia and Valtournenche, by where a run's
 // middle lies: west of 7.700 and south of 45.965. The Swiss runs by the
 // border all lie east of 7.704 (Testa Grigia, Ventina Glacier, Furggsattel,

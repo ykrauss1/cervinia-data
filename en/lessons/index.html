@@ -1886,7 +1886,7 @@ html[data-panel] #lessonsModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.136';
+  var v='v19.137';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -9700,12 +9700,22 @@ var NAV_NEAR = [
   { k: 'atm',    ico: '🏧', he: 'כספומט',      en: 'Cash machine', poi: true },
   { k: 'pharm',  ico: '💊', he: 'בית מרקחת',   en: 'Pharmacy',    poi: true }
 ];
+// one of our data files and the same file of each of the map's other parts
+// (MAP_PARTS, 8.12.2026): a list of what came, null for what did not
+function _partsFetch(url) {
+  var parts = (typeof MAP_PARTS !== 'undefined' ? MAP_PARTS : []);
+  var urls = [url].concat(parts.map(function (p) { return url.replace(/-cervinia\.json$/, '-' + p + '.json'); }));
+  return Promise.all(urls.map(function (u) {
+    return fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }));
+}
 var NAV_POI = { items: null, loading: false };
 function _navPoiLoad() {
   if (NAV_POI.items || NAV_POI.loading) return;
   NAV_POI.loading = true;
-  fetch('data/poi-cervinia.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-    NAV_POI.items = (j && Array.isArray(j.items)) ? j.items : [];
+  _partsFetch('data/poi-cervinia.json').then(function (js) {
+    NAV_POI.items = [];
+    js.forEach(function (j) { if (j && Array.isArray(j.items)) NAV_POI.items = NAV_POI.items.concat(j.items); });
     NAV_POI.loading = false;
     if (NAV_POI.items.length) _geoDestFill();
     try { if (typeof OURMAP !== 'undefined' && OURMAP.ready) { _omBuild(); _omLiveRepaint(); } } catch (e) {}
@@ -11271,7 +11281,16 @@ function _skiLoad() {
   if (SKI.loading) return SKI.loading;
   // the village streets come beside the graph; without them the graph works
   // as before, with its straight walks
-  var streets = fetch(SKI_URL.replace('ski-graph-', 'streets-')).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  var streets = _partsFetch(SKI_URL.replace('ski-graph-', 'streets-')).then(function (js) {
+    var st = null;
+    js.forEach(function (j) {
+      if (!j || !Array.isArray(j.ways)) return;
+      if (!st) { st = { ways: [], names: [] }; }
+      st.ways = st.ways.concat(j.ways);
+      st.names = st.names.concat(j.names || j.ways.map(function () { return ''; }));
+    });
+    return st;
+  });
   SKI.loading = Promise.all([fetch(SKI_URL).then(function (r) {
     if (!r.ok) throw new Error('graph ' + r.status);
     return r.json();
@@ -13200,7 +13219,16 @@ function _omLoad() {
   if (OURMAP.loading) return OURMAP.loading;
   var url = SKI_URL.replace('ski-graph-', 'basemap-');
   OURMAP.loading = Promise.all([
-    fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+    _partsFetch(url).then(function (js) {
+      var d = null;
+      js.forEach(function (j) {
+        if (!j) return;
+        if (!d) { d = { points: [], areas: {}, lines: {}, buildings: [], stations: [] }; }
+        ['points', 'buildings', 'stations'].forEach(function (k) { if (Array.isArray(j[k])) d[k] = d[k].concat(j[k]); });
+        ['areas', 'lines'].forEach(function (k) { Object.keys(j[k] || {}).forEach(function (t) { d[k][t] = (d[k][t] || []).concat(j[k][t]); }); });
+      });
+      return d;
+    }),
     _skiLoad().catch(function () { return null; })
   ]).then(function (x) { OURMAP.data = x[0]; _omBuild(); OURMAP.ready = true; if (OURMAP.layer && GEO.map && GEO.map.hasLayer(OURMAP.layer)) OURMAP.layer._update(); });
   return OURMAP.loading;

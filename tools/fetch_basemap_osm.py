@@ -29,6 +29,21 @@ AREAS = {
         # (too many labels in a few streets)
         'villages': [(45.926, 7.618, 45.946, 7.652), (45.866, 7.610, 45.898, 7.634), (45.998, 7.733, 46.032, 7.768)],
     },
+    # Torgnon, Chamois, Buisson (8.12.2026): drawn beside Cervinia's, loaded as a part (MAP_PARTS)
+    'south': {
+        'box': (45.77, 7.5, 45.86, 7.66),
+        'villages': [(45.798, 7.545, 45.818, 7.58), (45.832, 7.608, 45.846, 7.632), (45.827, 7.592, 45.837, 7.607)],
+    },
+    # Pila, Aosta, by the gondola to Pila (8.12.2026): drawn beside Cervinia's, loaded as a part (MAP_PARTS)
+    'pila': {
+        'box': (45.62, 7.2, 45.745, 7.42),
+        'villages': [(45.68, 7.298, 45.695, 7.322), (45.726, 7.308, 45.74, 7.33)],
+    },
+    # Courmayeur and Dolonne, Entrèves (Val Veny) (8.12.2026): drawn beside Cervinia's, loaded as a part (MAP_PARTS)
+    'courmayeur': {
+        'box': (45.74, 6.86, 45.85, 7.03),
+        'villages': [(45.78, 6.955, 45.802, 6.985), (45.808, 6.945, 45.822, 6.965)],
+    },
 }
 LAT0 = 45.95
 KX = 111320 * math.cos(math.radians(LAT0))
@@ -179,11 +194,16 @@ def main():
     # within about 60 m of every lift end, from the router's raw data
     ends = set()
     try:
-        for el in json.load(open(f'data/ski-raw-{area}.json', encoding='utf-8'))['elements']:
+        # a part with no router data of its own (south: Torgnon, Chamois) is
+        # in Cervinia's; only the lift ends inside the part's box
+        import os
+        rf = f'data/ski-raw-{area}.json' if os.path.exists(f'data/ski-raw-{area}.json') else 'data/ski-raw-cervinia.json'
+        for el in json.load(open(rf, encoding='utf-8'))['elements']:
             g = el.get('geometry') or []
             if el.get('type') == 'way' and (el.get('tags') or {}).get('aerialway') and len(g) > 1:
                 for p in (g[0], g[-1]):
-                    ends.add((round(p['lat'], 4), round(p['lon'], 4)))
+                    if s <= p['lat'] <= n and w <= p['lon'] <= e:
+                        ends.add((round(p['lat'], 4), round(p['lon'], 4)))
     except FileNotFoundError:
         pass
     d = 0.0007

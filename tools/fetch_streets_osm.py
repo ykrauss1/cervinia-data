@@ -24,6 +24,22 @@ VILLAGES = {
         (45.866, 7.610, 45.898, 7.634),     # Valtournenche
         (45.998, 7.733, 46.032, 7.768),     # Zermatt
     ],
+    # (8.12.2026)
+    'south': [
+        (45.798, 7.545, 45.818, 7.58),     # Torgnon
+        (45.832, 7.608, 45.846, 7.632),     # Chamois
+        (45.827, 7.592, 45.837, 7.607),     # Buisson
+    ],
+    # (8.12.2026)
+    'pila': [
+        (45.68, 7.298, 45.695, 7.322),     # Pila
+        (45.726, 7.308, 45.74, 7.33),     # Aosta, by the gondola to Pila
+    ],
+    # (8.12.2026)
+    'courmayeur': [
+        (45.78, 6.955, 45.802, 6.985),     # Courmayeur and Dolonne
+        (45.808, 6.945, 45.822, 6.965),     # Entrèves (Val Veny)
+    ],
 }
 WALKABLE = 'footway|pedestrian|residential|living_street|service|unclassified|tertiary|secondary|primary|path|steps|track|cycleway'
 
