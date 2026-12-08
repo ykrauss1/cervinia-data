@@ -1886,7 +1886,7 @@ html[data-panel] #lessonsModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.135';
+  var v='v19.136';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -9053,6 +9053,7 @@ function _geoFix(pos) {
     GEO.me.setLatLng(ll); GEO.acc.setLatLng(ll); GEO.acc.setRadius(acc);
   }
   var far = GEO.far = dHome > 25000;
+  if (!far) { try { _driveCheck(c, ll); } catch (e) {} }
   _geoDestPaint();
   _meUpdate();
   frOnFix();
@@ -10134,6 +10135,58 @@ function geoHomeClear() {
     if (GEO.dest && GEO.dest.home) geoDest('');
     GEO.homeSetup = false; _geoPickPaint();
   });
+}
+
+// ── in a car: on to Waze (Yossi, 8.12.2026: "connect to Waze when it is
+// needed, when switching to driving") ──
+// Fast - over 40 km/h for a quarter of a minute - and nowhere near a run or
+// a lift of our map: that is a car, not a skier (a fast skier is on a run,
+// the quick cable car to Plateau Rosa is on its line). Once an hour at most,
+// a card with Waze to where he was heading, or home.
+var DRIVE = { n: 0, since: 0, asked: 0, prev: null, grid: null, of: null };
+function _driveGrid() {
+  var g = SKI.graph;
+  if (DRIVE.of === g && DRIVE.grid) return DRIVE.grid;
+  var grid = {}, C = 0.002;
+  function put(la, lo) { var k = Math.floor(la / C) + ',' + Math.floor(lo / C); (grid[k] = grid[k] || []).push([la, lo]); }
+  g.nodes.forEach(function (n) { put(n[0], n[1]); });
+  g.edges.forEach(function (e) {
+    if (e[4] === 'w' || e[4] === 'v') return;          // the runs and the lifts, not the village streets
+    var pts = e[5] ? _skiGeom(e) : [g.nodes[e[0]], g.nodes[e[1]]];
+    for (var i = 1; i < pts.length; i++) {                        // every 50 m along the way
+      var a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(_skiDist(a, b) / 50));
+      for (var k = 0; k <= n; k++) put(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n);
+    }
+  });
+  DRIVE.of = g; DRIVE.grid = grid;
+  return grid;
+}
+function _onSkiMap(ll, max) {
+  var grid = _driveGrid(), C = 0.002, i0 = Math.floor(ll[0] / C), j0 = Math.floor(ll[1] / C);
+  for (var i = i0 - 2; i <= i0 + 2; i++) for (var j = j0 - 2; j <= j0 + 2; j++) {
+    var c = grid[i + ',' + j];
+    if (c) for (var k = 0; k < c.length; k++) if (_skiDist(ll, c[k]) <= max) return true;
+  }
+  return false;
+}
+function _driveCheck(c, ll) {
+  if (SIM.on || LOCAL.on || !SKI.graph) return;
+  var now = Date.now(), v = (c.speed != null && !isNaN(c.speed)) ? c.speed : null, pv = DRIVE.prev;
+  if (v == null && pv && now - pv.t >= 2000 && now - pv.t <= 20000) v = _skiDist(pv.ll, ll) / ((now - pv.t) / 1000);
+  DRIVE.prev = { ll: ll, t: now };
+  if (v == null) return;
+  if (v >= 11 && v < 60 && !_onSkiMap(ll, 150)) { if (!DRIVE.since) DRIVE.since = now; DRIVE.n++; }
+  else { DRIVE.n = 0; DRIVE.since = 0; return; }
+  if (DRIVE.n < 3 || now - DRIVE.since < 15000 || now - DRIVE.asked < 3600000) return;
+  DRIVE.asked = now;
+  var btn = 'padding:7px 12px;border-radius:9px;color:#fff;text-decoration:none;font-weight:bold;font-size:0.82rem;display:inline-block;margin:6px 0 0 6px;background:#09c;';
+  var to = function (p, label) { return '<a href="https://waze.com/ul?ll=' + p[0] + ',' + p[1] + '&navigate=yes" target="_blank" rel="noopener" style="' + btn + '">Waze · ' + label + '</a>'; };
+  var d = GEO.dest, h = _geoHome(), links = '';
+  if (d && d.ll && !d.car) links += to(d.ll, '<bdi>' + esc(String(d.name).replace(/^\S+\s/, '')) + '</bdi>');
+  if (h && !(d && d.home)) links += to(h.ll, L('הביתה', 'home'));
+  if (!links) links = '<a href="https://waze.com/ul" target="_blank" rel="noopener" style="' + btn + '">' + L('פתח את Waze', 'Open Waze') + '</a>';
+  _warmShow({ keep: true, html: '🚗 <b>' + L('נראה שאתה בנסיעה.', 'Looks like you are driving.') + '</b> '
+    + L('הניווט שלנו בנוי למסלולים ולמעליות; לכביש עדיף Waze.', 'Our navigation is made for the runs and lifts; on the road Waze is better.') + '<br>' + links });
 }
 
 // ── the car (Yossi, 8.12.2026: "where the car is parked") ──
