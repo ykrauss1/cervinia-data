@@ -1914,7 +1914,7 @@ html[data-panel] #lessonsModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.145';
+  var v='v19.146';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -11091,9 +11091,33 @@ function _navPaint() {
     card.style.background = '#3c4043';
     card.innerHTML = '<span style="' + big + 'display:inline-block;transform:rotate(' + Math.round(deg) + 'deg);">⬆</span><div><div style="font-weight:700;">'
       + esc(_navFmtDist(m) + ' · ' + L(_GEO_DIRS_HE[i], _GEO_DIRS_EN[i])) + '</div><div style="font-size:0.8rem;opacity:0.85;">'
-      + esc(!SKI.graph ? L('טוען את מפת הניווט…', 'Loading the route map…')
-          : SKI.cut ? L('אזור נפרד — אין דרך במסלולים ובמעליות. ', 'A separate area - no way on the runs and lifts. ') + _roadsShort(here, d.ll)
-          : L('לא נמצא מסלול ברמה הזאת — פתח את הפרטים למטה', 'No route at this level — open the details below')) + '</div></div>';
+      + (function () {
+          if (!SKI.graph) return esc(L('טוען את מפת הניווט…', 'Loading the route map…'));
+          if (SKI.cut) return esc(L('אזור נפרד — אין דרך במסלולים ובמעליות. ', 'A separate area - no way on the runs and lifts. ') + _roadsShort(here, d.ll));
+          // say on the card what does lead there, and offer it (9.12: from
+          // Champoluc to Gressoney at the red level - the only ski link,
+          // Colle Sarezza, is the black C6)
+          // the lifts or runs on the way are shut now: which (Yossi, 9.12:
+          // always the reason, short and clear)
+          if (SKI.shutAlt) {
+            var sn = [];
+            skiSteps(SKI.shutAlt.route).forEach(function (st) {
+              var nm = st.kind === 'lift' && /^(closed|later)$/.test(skiLiftState(SKI.graph.ways[st.way])) ? (st.name || '')
+                     : st.kind === 'run' && st.way >= 0 && /^(closed|later)$/.test(skiRunState(SKI.graph.ways[st.way], st.way)) ? (L('מסלול ', 'run ') + (st.ref || '')).trim() : '';
+              if (nm && sn.indexOf(nm) < 0 && sn.length < 2) sn.push(nm);
+            });
+            return esc(L('סגור עכשיו בדרך: ', 'Closed now on the way: ')) + '<bdi>' + esc(sn.join(', ')) + '</bdi>';
+          }
+          var nr = _skiNoRouteShort(here, d.ll);
+          if (!nr) {
+            var wk = String(d.ll) + '|' + here[0].toFixed(3) + ',' + here[1].toFixed(3);
+            if (SKI.whyKey !== wk) { SKI.whyKey = wk; SKI.why = _skiNoRouteWhy(here, d.ll); }
+            return esc(SKI.why || L('אין לשם דרך במסלולים ובמעליות מכאן.', 'No way there on the runs and lifts from here.'));
+          }
+          if (nr) return nr.txt + ' <button type="button" onclick="event.stopPropagation();geoLevelPick(' + nr.lvl + ');SKI.key=\'\';_geoDestPaint();" '
+            + 'style="margin-top:5px;padding:4px 10px;border-radius:8px;border:none;background:rgba(255,255,255,0.22);color:#fff;font-family:inherit;font-size:0.8rem;cursor:pointer;">'
+            + L('הצג את הדרך הזו', 'Show that way') + '</button>';
+        })() + '</div></div>';
     return _navLayout();
   }
   var steps = skiSteps(rt);
@@ -12048,6 +12072,30 @@ function _skiOffDrop(r, fromLL, toLL) {
 // true when no level and no cabin down reaches the place from here
 // No route at the level chosen: what does lead there - a cabin down, the
 // reds, or only blacks (and which). '' when none of these is the answer.
+// The card's short answer when nothing leads there at the chosen level: the
+// level that does, and through which black runs. Kept per destination, level
+// and a rough position: the routing is not free.
+function _skiNoRouteShort(here, to) {
+  if (!SKI.graph || GEO.level >= 3) return null;
+  var k = String(to) + '|' + GEO.level + '|' + here[0].toFixed(3) + ',' + here[1].toFixed(3);
+  if (SKI.nrKey === k) return SKI.nr;
+  SKI.nrKey = k; SKI.nr = null;
+  try {
+    if (GEO.level < 2) {
+      var r2 = skiRoute(here, to, 2);
+      if (r2 && !r2.offPath) return (SKI.nr = { lvl: 2, txt: esc(L('אין דרך במסלולים כחולים; יש דרך במסלולים אדומים.', 'No way on blue runs; there is one over red runs.')) });
+    }
+    var r3 = skiRoute(here, to, 3), g = SKI.graph;
+    if (r3 && !r3.offPath) {
+      var refs = [];
+      r3.edges.forEach(function (i) { var e = g.edges[i], w = e[2] >= 0 ? g.ways[e[2]] : null;
+        if (w && w.k === 'p' && w.d === 3 && !refs.length && (w.ref || w.name)) refs.push(w.ref || w.name); });   // the first: later ones may have a red way round
+      var rs = refs.length ? ' (<bdi dir="ltr">' + esc(refs.join(', ')) + '</bdi>)' : '';
+      return (SKI.nr = { lvl: 3, txt: L('הדרך היחידה בגלישה עוברת במסלול שחור' + rs + '.', 'The only way on skis goes over a black run' + rs + '.') });
+    }
+  } catch (e) {}
+  return null;
+}
 function _skiNoRouteWhy(fromLL, toLL) {
   var keep = GEO.rideDown, out = '';
   try {
