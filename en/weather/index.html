@@ -1915,7 +1915,7 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.147';
+  var v='v19.148';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2408,8 +2408,40 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
   <a id="footer-updates" href="#" target="_blank" rel="noopener" style="display:none;margin:0 auto 16px;width:max-content;max-width:100%;box-sizing:border-box;background:#25d366;color:#fff;font-weight:bold;font-size:0.9rem;padding:9px 18px;border-radius:22px;text-decoration:none;" data-en="📲 Get updates on WhatsApp">📲 הצטרף לעדכונים בווטסאפ</a>
   <!-- the guides: an address for each subject, linked from every page so
        search engines find them and readers can share one (8.12) -->
-  <nav id="foot-guides" aria-label="מדריכים" data-en-aria-label="Guides" style="max-width:720px;margin:0 auto 14px;line-height:2;font-size:0.8rem;">
-    <b style="color:rgba(255,255,255,0.85);cursor:pointer;" onclick="openGuides()" data-en="📚 Guides:">📚 מדריכים:</b> <a href="skipass/" data-guide="skipass" data-en="Ski pass and prices" style="color:rgba(255,255,255,0.75);text-decoration:none;">סקי פס ומחירים</a> · <a href="kosher/" data-guide="kosher" data-en="Kosher food and Shabbat" style="color:rgba(255,255,255,0.75);text-decoration:none;">אוכל כשר ושבת</a> · <a href="shabbat/" data-guide="shabbat" data-en="Shabbat in Cervinia" style="color:rgba(255,255,255,0.75);text-decoration:none;">שבת בצ'רוויניה</a> · <a href="lodging/" data-guide="lodging" data-en="Where to stay" style="color:rgba(255,255,255,0.75);text-decoration:none;">לינה</a> · <a href="flights/" data-guide="flights" data-en="Flights" style="color:rgba(255,255,255,0.75);text-decoration:none;">טיסות</a> · <a href="getting-there/" data-guide="getting-there" data-en="Getting there" style="color:rgba(255,255,255,0.75);text-decoration:none;">איך מגיעים</a> · <a href="cost/" data-guide="cost" data-en="What it costs" style="color:rgba(255,255,255,0.75);text-decoration:none;">כמה זה עולה</a> · <a href="lessons/" data-guide="lessons" data-en="Ski lessons" style="color:rgba(255,255,255,0.75);text-decoration:none;">שיעורי סקי</a> · <a href="rental/" data-guide="rental" data-en="Ski hire" style="color:rgba(255,255,255,0.75);text-decoration:none;">השכרת ציוד</a> · <a href="weather/" data-guide="weather" data-en="Weather and snow" style="color:rgba(255,255,255,0.75);text-decoration:none;">מזג אוויר ושלג</a> · <a href="pistes/" data-guide="pistes" data-en="Ski runs" style="color:rgba(255,255,255,0.75);text-decoration:none;">מסלולים</a> · <a href="zermatt-night/" data-guide="zermatt-night" data-en="A night in Zermatt" style="color:rgba(255,255,255,0.75);text-decoration:none;">לילה בצרמט</a> · <a href="kids/" data-guide="kids" data-en="With children" style="color:rgba(255,255,255,0.75);text-decoration:none;">עם ילדים</a> · <a href="ski-italy/" data-guide="ski-italy" data-en="Ski resorts of northern Italy" style="color:rgba(255,255,255,0.75);text-decoration:none;">אתרי סקי בצפון איטליה</a>
+  <style>
+    /* the guides as tidy chips, not a run of words and dots (Yossi, 9.12: "a mess on the phone") */
+    #foot-guides { display:block; background:none; padding:0; max-width:720px; margin:0 auto 16px; }  /* not the site nav bar */
+    #foot-guides .fg-head { display:block; color:rgba(255,255,255,0.9); font-weight:bold; font-size:0.86rem; margin-bottom:9px; cursor:pointer; }
+    #foot-guides .fg-list { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; }
+    #foot-guides .fg-chip { color:rgba(255,255,255,0.85); text-decoration:none; font-size:0.78rem; line-height:1.3;
+      padding:6px 11px; border:1px solid rgba(255,255,255,0.18); border-radius:16px; background:rgba(255,255,255,0.05); white-space:nowrap; }
+    #foot-guides .fg-chip:hover, #foot-guides .fg-chip:focus { background:rgba(255,255,255,0.14); color:#fff; }
+    /* two rows, the rest a tap away (Yossi, 9.12: "not too much room") - the links stay in the page for search engines */
+    #foot-guides .fg-more { display:none; }
+    #foot-guides.open .fg-more { display:inline-block; }
+    #foot-guides .fg-toggle { cursor:pointer; font-family:inherit; color:#8fd3ff; border-color:rgba(143,211,255,0.45); }
+    #foot-guides .fg-toggle i { font-style:normal; display:inline-block; transition:transform .2s; }
+    #foot-guides.open .fg-toggle i { transform:rotate(180deg); }
+  </style>
+  <nav id="foot-guides" aria-label="מדריכים" data-en-aria-label="Guides">
+    <span class="fg-head" role="button" tabindex="0" onclick="openGuides()" data-en="📚 Guides">📚 מדריכים</span>
+    <div class="fg-list">
+    <a href="skipass/" data-guide="skipass" data-en="Ski pass and prices" class="fg-chip">סקי פס ומחירים</a>
+    <a href="kosher/" data-guide="kosher" data-en="Kosher food and Shabbat" class="fg-chip">אוכל כשר ושבת</a>
+    <a href="shabbat/" data-guide="shabbat" data-en="Shabbat in Cervinia" class="fg-chip">שבת בצ'רוויניה</a>
+    <a href="lodging/" data-guide="lodging" data-en="Where to stay" class="fg-chip">לינה</a>
+    <a href="flights/" data-guide="flights" data-en="Flights" class="fg-chip">טיסות</a>
+    <a href="getting-there/" data-guide="getting-there" data-en="Getting there" class="fg-chip">איך מגיעים</a>
+    <a href="cost/" data-guide="cost" data-en="What it costs" class="fg-chip fg-more">כמה זה עולה</a>
+    <a href="lessons/" data-guide="lessons" data-en="Ski lessons" class="fg-chip fg-more">שיעורי סקי</a>
+    <a href="rental/" data-guide="rental" data-en="Ski hire" class="fg-chip fg-more">השכרת ציוד</a>
+    <a href="weather/" data-guide="weather" data-en="Weather and snow" class="fg-chip fg-more">מזג אוויר ושלג</a>
+    <a href="pistes/" data-guide="pistes" data-en="Ski runs" class="fg-chip fg-more">מסלולים</a>
+    <a href="zermatt-night/" data-guide="zermatt-night" data-en="A night in Zermatt" class="fg-chip fg-more">לילה בצרמט</a>
+    <a href="kids/" data-guide="kids" data-en="With children" class="fg-chip fg-more">עם ילדים</a>
+    <a href="ski-italy/" data-guide="ski-italy" data-en="Ski resorts of northern Italy" class="fg-chip fg-more">אתרי סקי בצפון איטליה</a>
+    <button type="button" class="fg-chip fg-toggle" aria-expanded="false" onclick="var n=document.getElementById('foot-guides'),o=n.classList.toggle('open');this.setAttribute('aria-expanded',o);this.firstChild.textContent=o?(document.documentElement.lang==='en'?'Less ':'פחות '):(document.documentElement.lang==='en'?'8 more ':'עוד 8 ');"><span data-en="8 more ">עוד 8 </span><i aria-hidden="true">▾</i></button>
+    </div>
   </nav>
   <script>
   // in English the guides are the English pages
