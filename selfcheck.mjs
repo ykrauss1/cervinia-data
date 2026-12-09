@@ -1950,6 +1950,7 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
       timestamp: Date.now() - i * 3600e3, replies: [], reactions: {}, _userReacts: {}
     }));
     window.FORUM_AVATARS = { 'משתמש 2': 'https://example.com/face.jpg' };
+    const peekWas = FORUM_PEEK; FORUM_PEEK = true;   // the strip is put away for now (9.12); its workings still checked
     renderPosts('');
     await wait(250);
     const box = document.getElementById('forum-peek');
@@ -1992,6 +1993,7 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     out.staysWhenEmpty = box.style.display === 'block';
     out.emptyCards = document.querySelectorAll('.peek-card').length;
     out.saysEmpty = document.getElementById('peek-empty').style.display !== 'none';
+    FORUM_PEEK = peekWas; renderForumPeek();
     return out;
   });
 

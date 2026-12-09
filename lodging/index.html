@@ -452,9 +452,10 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
    cards did. Flex rather than grid, so the short last row centres itself
    instead. */
 #all-guides-bar { display:flex; align-items:center; gap:8px; width:100%; max-width:750px; margin:-4px auto 16px; padding:11px 16px;
-  border:1px solid rgba(255,255,255,0.2); border-radius:12px; background:rgba(255,255,255,0.08); color:#fff; font-family:inherit;
+  border:1.5px solid #c5d8ee; border-radius:12px; background:#eef4fb; color:#1a3a6c; font-family:inherit; box-shadow:0 2px 8px rgba(0,0,0,0.08);
   font-size:0.86rem; text-align:start; cursor:pointer; line-height:1.5; }
-#all-guides-bar span { margin-inline-start:auto; color:#4cc9f0; font-weight:bold; }
+#all-guides-bar span { margin-inline-start:auto; color:#1a5fb4; font-weight:bold; }
+#all-guides-bar i { font-style:normal; flex:1; min-width:0; }
 #whats-new { max-width:750px; margin:0 auto 12px; align-items:center; gap:10px; padding:9px 14px; border-radius:12px;
   background:linear-gradient(90deg,#fff3cd,#ffe8a1); color:#5a4300; font-size:0.84rem; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.15); }
 #whats-new .wn-tag { background:#c47a00; color:#fff; border-radius:7px; padding:1px 7px; font-size:0.72rem; font-weight:bold; flex:none; }
@@ -577,6 +578,16 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
   font-weight: 600; font-family: inherit; cursor: pointer;
 }
 .peek-all:hover { background: #eef4fb; }
+/* the forum as one button of its own (9.12): long, and unlike the others */
+#forum-peek.peek-quiet > div:first-child, #forum-peek.peek-quiet .peek-wrap, #forum-peek.peek-quiet #peek-empty { display: none !important; }
+#forum-peek.peek-quiet > div:last-child { margin-top: 0 !important; }
+#forum-peek.peek-quiet #peek-open-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 16px; border-radius: 14px;
+  border: 1.5px solid #8fd3b6; background: linear-gradient(90deg, #e9f8f0, #d6f2e4); color: #0b5a3a; font-weight: 400;
+  font-size: 0.86rem; text-align: start; line-height: 1.5; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+#forum-peek.peek-quiet #peek-open-btn .fb-ico { font-size: 1.3rem; flex: none; }
+#forum-peek.peek-quiet #peek-open-btn .fb-txt { flex: 1; min-width: 0; }
+#forum-peek.peek-quiet #peek-open-btn .fb-n { flex: none; background: #0b6b3a; color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 0.72rem; font-weight: bold; }
+#forum-peek.peek-quiet #peek-open-btn .fb-go { flex: none; font-weight: bold; color: #0b6b3a; }
 .peek-card {
   flex: 1 1 0; min-width: 0;
   background: #fff; border: 1px solid #e3e8ee; border-radius: 12px;
@@ -1903,7 +1914,7 @@ html[data-panel] #lodgingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.143';
+  var v='v19.144';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2263,7 +2274,7 @@ html[data-panel] #lodgingModal .panel-share:not(.inline) { top: -40px !important
 
   <!-- Every guide in one place (Yossi, 8.12: "how am I supposed to guess
        where that is"): one bar, not a card for each subject -->
-  <button type="button" id="all-guides-bar" onclick="openGuides()" data-en="📚 &lt;b&gt;All the guides&lt;/b&gt; · before the trip, on the mountain, kosher and Shabbat, children, a night in Zermatt &lt;span&gt;←&lt;/span&gt;">📚 <b>כל המדריכים</b> · לפני הנסיעה, על ההר, כשרות ושבת, ילדים, לילה בצרמט <span>←</span></button>
+  <button type="button" id="all-guides-bar" onclick="openGuides()" data-en="📚 &lt;i&gt;&lt;b&gt;All the guides&lt;/b&gt; · before the trip, on the mountain, kosher and Shabbat, children, a night in Zermatt&lt;/i&gt; &lt;span&gt;←&lt;/span&gt;">📚 <i><b>כל המדריכים</b> · לפני הנסיעה, על ההר, כשרות ושבת, ילדים, לילה בצרמט</i> <span>←</span></button>
 
   <!-- The four standing links used to be repeated here, between the services
        and the forum, where nothing announced them and they read as part of
@@ -31558,6 +31569,11 @@ function _peekPosts() {
   return posts.slice(0, PEEK_POOL);
 }
 
+// The forum is hardly used for now (Yossi, 9.12): the strip of recent posts
+// is put away and one long button of its own stays, so it is still there for
+// whoever wants it. true brings the strip back.
+var FORUM_PEEK = false;
+
 function renderForumPeek() {
   var box   = document.getElementById('forum-peek');
   var track = document.getElementById('forum-peek-track');
@@ -31570,6 +31586,8 @@ function renderForumPeek() {
   // The strip stays even with nothing in it: it is the only way in to the
   // forum now that the forum itself starts closed, so it must not vanish.
   box.style.display = 'block';
+  box.classList.toggle('peek-quiet', !FORUM_PEEK);
+  if (!FORUM_PEEK) { track.innerHTML = ''; _syncPeekButton(); return; }
   if (!posts.length) {
     track.innerHTML = '';
     if (wrap)  wrap.style.display = 'none';
@@ -31663,7 +31681,15 @@ function forumClose() {
 function _syncPeekButton() {
   var btn = document.getElementById('peek-open-btn');
   if (!btn) return;
-  btn.textContent = _forumIsOpen() ? L('סגירת הפורום ▲', 'Close the forum ▲') : L('לפורום המלא ←', 'The full forum →');
+  if (_forumIsOpen()) { btn.textContent = L('סגירת הפורום ▲', 'Close the forum ▲'); return; }
+  if (FORUM_PEEK) { btn.textContent = L('לפורום המלא ←', 'The full forum →'); return; }
+  // the button alone: what the forum is, and how many have written
+  var n = 0;
+  try { n = (typeof allPosts !== 'undefined' && allPosts) ? _forumVisible(allPosts).length : 0; } catch (e) {}
+  btn.innerHTML = '<span class="fb-ico">💬</span><span class="fb-txt"><b>' + L('הפורום של הגולשים', "The skiers' forum") + '</b> · '
+    + L('שאלות, טיפים וחוויות מההר', 'questions, tips and stories from the mountain') + '</span>'
+    + (n ? '<span class="fb-n">' + n + ' ' + L('הודעות', 'posts') + '</span>' : '')
+    + '<span class="fb-go">←</span>';
 }
 
 // The button under the strip is a toggle: whatever it says, it does.
