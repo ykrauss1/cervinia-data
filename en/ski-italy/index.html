@@ -1915,7 +1915,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.144';
+  var v='v19.145';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2452,7 +2452,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
   <div class="modal-content" style="max-width:460px;">
     <span class="close-btn" onclick="closeM('voteModal')">×</span>
     <h3 style="margin:0 0 4px;font-size:1.1rem;" data-en="🗳️ Navigation in another ski resort?">🗳️ ניווט באתר סקי נוסף?</h3>
-    <p style="color:#666;font-size:0.82rem;margin:0 0 12px;line-height:1.6;" data-en="The navigation is built for Cervinia and Zermatt. We are thinking about more ski resorts for the coming seasons. Which would you like? Up to three, no need to sign in.">הניווט בנוי היום לצ'רוויניה ולצרמט. אנחנו חושבים על אתרי סקי נוספים לעונות הבאות. לאיזה אתר היית רוצה ניווט כזה? עד שלושה, בלי צורך להירשם.</p>
+    <p style="color:#666;font-size:0.82rem;margin:0 0 12px;line-height:1.6;" data-en="The navigation covers Cervinia, Zermatt and the ski resorts around them. We are thinking about more resorts for the coming seasons. Which would you like? Up to three, no need to sign in.">הניווט מכסה היום את צ'רוויניה, את צרמט ואת אתרי הסקי שסביבן. אנחנו חושבים על אתרי סקי נוספים לעונות הבאות. לאיזה אתר היית רוצה ניווט כזה? עד שלושה, בלי צורך להירשם.</p>
     <p style="font-size:0.8rem;color:#0b6b3a;background:#eef8f1;border-radius:9px;padding:7px 10px;margin:0 0 10px;line-height:1.6;" data-en="🧭 Already in the navigation: the resorts around Cervinia - Pila, Courmayeur, Monterosa, La Thuile, Torgnon and Chamois.">🧭 כבר בניווט: אתרי הסקי שסביב צ'רוויניה — פילה, קורמאיור, מונטרוזה, לה טואיל, טורגנון ושמואה.</p>
     <div id="vote-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
     <input id="vote-other" type="text" maxlength="80" dir="auto" placeholder="אתר סקי אחר (לא חובה)" data-en-placeholder="Another ski resort (optional)"
@@ -9124,7 +9124,11 @@ function _geoFix(pos) {
   frOnFix();
   if (GEO.first) {
     GEO.first = false;
-    if (far) GEO.map.setView(GEO_HOME, 13);
+    // opened on another ski area (navArea): stay there - unless he is in it
+    var br = GEO.browse && NAV_AREAS.filter(function (x) { return x[0] === GEO.browse; })[0];
+    GEO.browse = null;
+    if (br && (far || _skiDist(ll, br[3]) > 15000)) { /* the area he asked to see */ }
+    else if (far) GEO.map.setView(GEO_HOME, 13);
     else GEO.map.setView(ll, Math.max(GEO.map.getZoom(), 15));
   }
   var b = document.getElementById('map-geo-btn');
@@ -9438,6 +9442,7 @@ function _geoPickPaint(keepInput) {
         + L('לרכב', 'To the car') + (_geoCarLabel(car) ? ' · ' + esc(_geoCarLabel(car)) : '') + '</button>'
         + '<button type="button" onclick="geoCarSetup()" aria-label="' + L('שינוי מקום הרכב', 'Change the car\'s place') + '" style="border:0;background:#fff;padding:0 14px;cursor:pointer;font-size:0.9rem;">✏️</button></div>'
       : '<button type="button" onclick="geoCarSetup()" style="' + act + '">🚗 ' + L('הרכב כאן? שמור איפה חנית', 'Parked? Save where the car is') + '</button>';
+    list += _navAreasRow();
     list += '<button type="button" onclick="geoPickMap()" style="' + act + '">📌 ' + L('סמן את היעד על המפה', 'Mark the destination on the map') + '</button>';
     if ((GEO.destCat || 'v') === 'p') list += '<button type="button" onclick="navToGuide()" style="' + act + '">📖 ' + L('לבחור מתוך מדריך המסלולים, עם הפרטים של כל מסלול', 'Choose from the piste guide, with each run\'s details') + '</button>';
     (GEO.pickGroups || []).forEach(function (g) {
@@ -10212,6 +10217,40 @@ function geoHomeClear() {
   });
 }
 
+// The other ski areas on the navigation's map (Yossi, 9.12: "where do I
+// find the navigation of the other places, easily") - from the "where to?"
+// list, the ski area cards and the search: the navigation opens, on that area.
+var NAV_AREAS = [
+  ['pila', 'פילה', 'Pila', [45.680, 7.300], 13],
+  ['courmayeur', 'קורמאיור', 'Courmayeur', [45.790, 6.930], 13],
+  ['monterosa', 'מונטרוזה', 'Monterosa', [45.855, 7.820], 12],
+  ['lathuile', 'לה טואיל', 'La Thuile', [45.700, 6.930], 13],
+  ['torgnon', 'טורגנון', 'Torgnon', [45.808, 7.558], 14],
+  ['chamois', 'שמואה', 'Chamois', [45.835, 7.620], 14]
+];
+function navArea(k) {
+  var a = NAV_AREAS.filter(function (x) { return x[0] === k; })[0];
+  if (!a) return;
+  try { _gcEvent('nav-area/' + k, 'Navigation area: ' + a[2]); } catch (e) {}
+  if (_openModalId !== 'mapModal') PANEL_ACTIONS.navigate();
+  if (GEO.pickOpen) geoPickOpen(false);
+  GEO.browse = a[0];
+  var n = 0;
+  (function go() {
+    if (GEO.map && GEO.map.setView) {
+      GEO.map.setView(a[3], a[4], { animate: false });
+      _backToast('🧭 ' + L('ניווט ב' + a[1] + ' — בחר יעד ב"לאן?" או לחץ על המפה', 'Navigation in ' + a[2] + ' - pick a destination in "Where to?" or tap the map'));
+      return;
+    }
+    if (++n < 40) setTimeout(go, 150);
+  })();
+}
+function _navAreasRow(act) {
+  return '<div style="padding:8px 14px;border-bottom:1px solid #f0f3f7;font-size:0.78rem;color:#5f6b7a;">🗺️ ' + L('אתרי סקי נוספים במפה:', 'More ski areas on the map:') + '<br>'
+    + NAV_AREAS.map(function (a) {
+        return '<button type="button" onclick="navArea(\'' + a[0] + '\')" style="margin:5px 0 0 5px;padding:4px 10px;border:1px solid #cfe0f2;border-radius:14px;background:#f7faff;color:#1a4b8c;font-family:inherit;font-size:0.8rem;cursor:pointer;">' + L(a[1], a[2]) + '</button>';
+      }).join('') + '</div>';
+}
 // In a resort whose lifts are not in our live feed (Pila, Courmayeur,
 // Monterosa, La Thuile): said once a visit, short (Yossi, 8.12)
 function _geoAreaNote(ll) {
@@ -18124,7 +18163,8 @@ var GUIDES = [
     ['❄️', 'שלג', 'Snow', function () { openM('snowModal'); }],
     ['📷', 'מצלמות', 'Webcams', function () { openM('webcamModal'); }],
     ['🏔️', 'תחזית לינק צרמט', 'Zermatt link forecast', function () { openZermattForecast(); }],
-    ['🗻', 'אתרי סקי נוספים באזור', 'Other ski areas nearby', function () { openM('skiAreasModal'); }]
+    ['🗻', 'אתרי סקי נוספים באזור', 'Other ski areas nearby', function () { openM('skiAreasModal'); }],
+    ['🧭', 'ניווט באתרים שסביב — פילה, קורמאיור, מונטרוזה…', 'Navigation in the areas around — Pila, Courmayeur, Monterosa…', function () { openM('skiAreasModal'); }]
   ]],
   [['כשרות ושבת', 'Kosher and Shabbat'], [
     ['🍽️', 'כשרות', 'Kosher food', function () { openM('kosherModal'); try { switchKoshMain('kosher'); } catch (e) {} }],
@@ -26863,9 +26903,11 @@ function _aroundCardHtml(pl) {
     h += row('👨‍👩‍👧', _aEsc(pl.kids), '#1a4b8c');
     // the site's navigation covers it (8.12)
     if (pl.cat === 'ski' && /^(Pila|Courmayeur|Monterosa|La Thuile|Torgnon|Chamois)/.test(pl.name || '')) {
-      h += '<div style="font-size:0.79rem;color:#0b6b3a;line-height:1.8;">🧭 ' + L('הניווט באתר עובד גם כאן, עם המסלולים והמעליות.', 'The site\'s navigation works here too, with the runs and lifts.')
-         + ' <button type="button" onclick="if(_openModalId)closeM(_openModalId);PANEL_ACTIONS.navigate()" style="border:none;background:none;color:#1a5fb4;text-decoration:underline;font-family:inherit;font-size:0.79rem;cursor:pointer;padding:0;">'
-         + L('לניווט ←', 'To the navigation →') + '</button></div>';
+      var na = NAV_AREAS.filter(function (a) { return pl.name.indexOf(a[2]) === 0; })[0];
+      h += '<button type="button" onclick="if(_openModalId)closeM(_openModalId);' + (na ? "navArea('" + na[0] + "')" : 'PANEL_ACTIONS.navigate()') + '" '
+         + 'style="display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 4px;padding:10px 12px;border:1.5px solid #8fd3b6;border-radius:10px;background:#e9f8f0;color:#0b5a3a;font-family:inherit;font-size:0.84rem;cursor:pointer;text-align:start;">'
+         + '<span style="font-size:1.1rem;">🧭</span><span style="flex:1;"><b>' + L('ניווט ב' + (na ? na[1] : pl.name), 'Navigation in ' + (na ? na[2] : pl.name)) + '</b> · '
+         + L('המסלולים והמעליות במפה שלנו', 'the runs and lifts on our map') + '</span><b>←</b></button>';
     }
     // a route says where it starts, and - when it ends somewhere else - how
     // to get back (Yossi, 14.11)
@@ -29842,6 +29884,13 @@ const SEARCH_INDEX = [
   { text: 'השכרת ציוד סקי סנובורד', action: "openM('rentalModal')", icon: '<img src="img/rental-boots.png" alt="" aria-hidden="true" style="width:1.3em;height:1.3em;vertical-align:-0.3em;">', label: 'השכרת ציוד' },
   { text: 'הדרכת סקי שיעורים מורה', action: "openM('lessonsModal')", icon: '🏫', label: 'הדרכת סקי' },
   { text: 'צרמט לינה לילה לוקר zermatt night stay locker', action: "openM('zermattStayModal')", icon: '🛏️', label: 'לילה בצרמט' },
+  // the navigation in the ski areas around (9.12)
+  { text: 'פילה pila ניווט אאוסטה aosta', action: "navArea('pila')", icon: '🧭', label: 'ניווט בפילה' },
+  { text: 'קורמאיור courmayeur ניווט מון בלאן', action: "navArea('courmayeur')", icon: '🧭', label: 'ניווט בקורמאיור' },
+  { text: 'מונטרוזה monterosa שמפולוק champoluc גרסוני gressoney אלניה alagna ניווט', action: "navArea('monterosa')", icon: '🧭', label: 'ניווט במונטרוזה' },
+  { text: 'לה טואיל la thuile ניווט', action: "navArea('lathuile')", icon: '🧭', label: 'ניווט בלה טואיל' },
+  { text: 'טורגנון torgnon ניווט', action: "navArea('torgnon')", icon: '🧭', label: 'ניווט בטורגנון' },
+  { text: 'שמואה chamois ניווט', action: "navArea('chamois')", icon: '🧭', label: 'ניווט בשמואה' },
   { text: 'ילדים משפחה תינוק פעוט מיני קלאב פארק שלג טיובינג מזחלת kids children family', action: "openM('kidsModal')", icon: '⛄', label: 'צ\'רוויניה עם ילדים' },
   { text: 'כשר מסעדה אוכל', action: "openM('kosherModal')", icon: '🍽️', label: 'אוכל כשר' },
   { text: 'מצלמות webcam שידור חי', action: "openM('webcamModal')", icon: '📷', label: 'מצלמות חי' },
