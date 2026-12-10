@@ -1915,7 +1915,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.149';
+  var v='v19.150';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -5919,6 +5919,7 @@ In January Shabbat begins in the village after four in the afternoon, and it is 
                 <div class="gs-h" data-en="👥 Friends">👥 חברים</div>
                 <div style="font-size:0.78rem;color:#33475b;line-height:1.55;margin-bottom:6px;" data-en="Skiing with friends or family? Create a group, send the link on WhatsApp, and you see one another on the map. Anyone in the group is also a destination for the navigation.">גולשים עם חברים או משפחה? פותחים קבוצה, שולחים קישור בוואטסאפ, ורואים זה את זה על המפה. כל אחד מהקבוצה הוא גם יעד לניווט.</div>
                 <button type="button" onclick="geoOpts(false);if(!FR.open)geoFriends();" style="padding:5px 12px;border-radius:14px;border:1px solid #5a33b0;background:#f3eefc;color:#4a2a99;cursor:pointer;font-family:inherit;font-size:0.8rem;font-weight:600;" data-en="👥 Friends on the map">👥 חברים על המפה</button>
+                <button type="button" onclick="playDemo('friends')" style="padding:5px 12px;border-radius:14px;border:1px solid #c9b6f2;background:#fff;color:#4a2a99;cursor:pointer;font-family:inherit;font-size:0.8rem;font-weight:600;margin-inline-start:4px;" data-en="▶ Watch the demo">▶ צפה בהדגמה</button>
               </div>
               <div class="gs-sec">
                 <div class="gs-h" data-en="📱 The phone">📱 הטלפון</div>
@@ -14727,7 +14728,29 @@ function frPick(gid) {
 function _frPaint() {
   _frPaintBody();
   var box = document.getElementById('map-geo-friends');
-  if (box && FR.open && !box.querySelector('.ph-head')) box.insertAdjacentHTML('afterbegin', _panelHead(L('👥 חברים', '👥 Friends'), 'friends', 'geoFriends()'));
+  if (box && FR.open && !box.querySelector('.ph-head')) {
+    box.insertAdjacentHTML('afterbegin', _panelHead(L('👥 חברים', '👥 Friends'), 'friends', 'geoFriends()'));
+    // how it looks on the mountain, in 26 seconds (Yossi, 10.12)
+    var hd = box.querySelector('.ph-head');
+    if (hd) hd.insertAdjacentHTML('afterend', '<button type="button" onclick="playDemo(\'friends\')" style="display:block;margin:2px 0 8px;padding:4px 11px;border-radius:14px;border:1px solid #c9b6f2;background:#f7f3fe;color:#4a2a99;cursor:pointer;font-family:inherit;font-size:0.78rem;font-weight:600;">'
+      + L('▶ צפה בהדגמה: איך זה נראה על ההר', '▶ Watch the demo: how it looks on the mountain') + '</button>');
+  }
+}
+// ── short demo films of the site's features (Yossi, 10.12) ──
+var DEMOS = { friends: { src: 'media/friends-demo.mp4', poster: 'media/friends-demo.jpg', he: 'חברים על המפה', en: 'Friends on the map' } };
+function playDemo(k) {
+  var d = DEMOS[k]; if (!d) return;
+  try { _gcEvent('demo/' + k, 'Demo: ' + k); } catch (e) {}
+  var old = document.getElementById('demo-film'); if (old) old.remove();
+  var w = document.createElement('div');
+  w.id = 'demo-film'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', L(d.he, d.en));
+  w.style.cssText = 'position:fixed;inset:0;z-index:200000;background:rgba(5,12,25,0.88);display:flex;align-items:center;justify-content:center;padding:14px;';
+  var base = '/';   // the films sit at the site root, also for /en/
+  w.innerHTML = '<div style="position:relative;height:min(88vh,760px);aspect-ratio:780/1688;max-width:94vw;">'
+    + '<video src="' + base + d.src + '" poster="' + base + d.poster + '" controls autoplay muted playsinline style="width:100%;height:100%;border-radius:16px;background:#000;object-fit:contain;"></video>'
+    + '<button type="button" aria-label="' + L('סגירה', 'Close') + '" onclick="this.closest(\'#demo-film\').remove()" style="position:absolute;top:-10px;inset-inline-end:-10px;width:34px;height:34px;border-radius:50%;border:none;background:#fff;color:#16314f;font-size:1.1rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);">✕</button></div>';
+  w.addEventListener('click', function (e) { if (e.target === w) w.remove(); });
+  document.body.appendChild(w);
 }
 function _frPaintBody() {
   var box = document.getElementById('map-geo-friends');
@@ -16957,7 +16980,7 @@ var PACK_LIST = window.LANG === 'en' ? [
   '',
   'Documents',
   '• A valid passport or ID card',
-  '• An International Driving Permit if your licence requires one, for car hire',
+  '• An International Driving Permit and your normal licence, for car hire',
   '• Proof of insurance, printed or on your phone',
   '• The apartment booking confirmation and the owner\'s contact details'
 ].join('\n') : [
@@ -17015,7 +17038,7 @@ var PACK_LIST = window.LANG === 'en' ? [
   '',
   'מסמכים',
   '• דרכון בתוקף',
-  '• רישיון נהיגה בינלאומי, למי ששוכר רכב',
+  '• רישיון נהיגה בינלאומי וגם הרישיון הרגיל, למי ששוכר רכב',
   '• אישור הביטוח, מודפס או בטלפון',
   '• אישור הזמנת הדירה ופרטי הקשר של בעל הדירה'
 ].join('\n');
@@ -17151,6 +17174,15 @@ function searchFlight() {
   });
 }
 
+// Under the car hire results, where the prices are seen (Yossi, 10.12, from a
+// case that day: €7 a day, and €250 of "insurance" demanded at the desk)
+function _carWarn() {
+  return '<div style="margin-top:9px;font-size:0.76rem;color:#7a3b00;background:#fff4e5;border-radius:8px;padding:7px 10px;line-height:1.55;">'
+    + L('🚨 <b>מחיר נמוך מדי? זהירות.</b> לבדוק מה כלול בביטוח, כמה הפיקדון, ואת הדירוג של הסוכנות עצמה. ',
+        '🚨 <b>A price too low? Careful.</b> Check what the insurance covers, the deposit, and the rating of the agency itself. ')
+    + L('🪪 ולא לשכוח <b>רישיון נהיגה בינלאומי</b>.', '🪪 And bring an <b>International Driving Permit</b>.')
+    + ' <a href="#" onclick="openCarGuide();return false;" style="color:#1a4b8c;">' + L('עוד ←', 'More →') + '</a></div>';
+}
 function searchCar() {
   _tripStepDone('car');
   const carEl = document.getElementById('car-dates');
@@ -17186,7 +17218,7 @@ function searchCar() {
   try { _rsSave('car', { at: cCode, ci: dr.ci, co: dr.co, up: pickup, back: dropoff, auto: !!automatic, term: !!atTerminal }); } catch (e) {}
   const res = document.getElementById('car-results');
   showResults(res);
-  res.innerHTML = '<div style="font-size:0.8rem;color:#888;margin-bottom:8px;">' + L('לחץ על אתר לפתיחה:', 'Tap a site to open it:') + '</div>' + makeResultLinks(links) + (TP_LINKS.car[cCode] ? _affNote() : '');
+  res.innerHTML = '<div style="font-size:0.8rem;color:#888;margin-bottom:8px;">' + L('לחץ על אתר לפתיחה:', 'Tap a site to open it:') + '</div>' + makeResultLinks(links) + _carWarn() + (TP_LINKS.car[cCode] ? _affNote() : '');
 }
 
 // Filter tokens read off Booking's and Airbnb's own filter sidebars rather
@@ -18087,7 +18119,7 @@ function searchAll() {
   res.innerHTML = section(T_FL, '#f0f7ff', '#bcd', flightLinks2)
                + (hasHotel ? (hotelLinks2.length ? section(T_ST, '#f0fff8', '#9dc', hotelLinks2, stayFoot)
                                                  : missing(T_ST, '#f0fff8', '#9dc')) : '')
-               + (hasCar ? (carLinks2.length ? section(T_CR, '#fff8f0', '#dca', carLinks2, TP_LINKS.car[airCode] ? _affNote() : '')
+               + (hasCar ? (carLinks2.length ? section(T_CR, '#fff8f0', '#dca', carLinks2, _carWarn() + (TP_LINKS.car[airCode] ? _affNote() : ''))
                                              : missing(T_CR, '#fff8f0', '#dca')) : '');
   // the same stored price the flight tab shows, for the tab people land on
   loadFlights().then(function () {
@@ -18467,9 +18499,9 @@ function _guideGo(i, j) {
 // New on the site: the first one not yet opened or dismissed, while it is new
 var WHATS_NEW = [
   { k: 'friends', from: '2026-12-09', to: '2027-02-28',
-    he: 'חברים על המפה: פותחים קבוצה, שולחים קישור בוואטסאפ, ורואים איפה כולם',
-    en: 'Friends on the map: make a group, send the link on WhatsApp, and see where everyone is',
-    go: function () { openFriendsPanel(); } },
+    he: 'חברים על המפה: פותחים קבוצה, שולחים קישור בוואטסאפ, ורואים איפה כולם. ▶ הדגמה',
+    en: 'Friends on the map: make a group, send the link on WhatsApp, and see where everyone is. ▶ Demo',
+    go: function () { playDemo('friends'); } },
   { k: 'nav-areas', from: '2026-12-08', to: '2027-01-31',
     he: 'ניווט גם בפילה, קורמאיור, מונטרוזה, לה טואיל, טורגנון ושמואה',
     en: 'Navigation also in Pila, Courmayeur, Monterosa, La Thuile, Torgnon and Chamois',
