@@ -440,6 +440,17 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
    lone card stranded in the corner reads as the same wasted space the wide
    cards did. Flex rather than grid, so the short last row centres itself
    instead. */
+/* the arrows at the ends of a row that scrolls sideways (10.12) */
+.hs-on { position:relative; }
+.hs-pin { position:sticky; flex:none; width:0; align-self:stretch; z-index:3; pointer-events:none; }
+.hs-start { inset-inline-start:0; order:-999; }
+.hs-end { inset-inline-end:0; order:999; margin-inline-start:auto; }
+.hs-btn { position:absolute; top:50%; transform:translateY(-50%); width:28px; height:28px; border-radius:50%; border:1px solid #d6dde6; background:#fff; color:#33475b;
+  font-size:1.05rem; line-height:1; box-shadow:0 1px 5px rgba(0,0,0,.18); cursor:pointer; display:none; align-items:center; justify-content:center; padding:0; pointer-events:auto; font-family:inherit; }
+.hs-start .hs-btn { inset-inline-start:2px; }
+.hs-end .hs-btn { inset-inline-end:2px; }
+.hs-pin.on .hs-btn { display:flex; }
+.panel-toc.hs-on { -webkit-mask-image:none; mask-image:none; }
 /* the ways to choose, in the navigation's sheet (10.12) */
 .nav-chips { flex-basis:100%; display:flex; gap:5px; overflow-x:auto; margin-top:2px; padding-bottom:2px; scrollbar-width:none; }
 .nav-chips::-webkit-scrollbar { display:none; }
@@ -1941,7 +1952,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.159';
+  var v='v19.160';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -11249,6 +11260,57 @@ function _navAltChips() {
       + L(NAV_CHIP[a.ids[0]][0], NAV_CHIP[a.ids[0]][1]) + (icons ? ' ' + icons : '') + ' <b>' + (mins < 60 ? mins + '′' : Math.floor(mins / 60) + ':' + ('0' + mins % 60).slice(-2)) + '</b></button>';
   }).join('') + '</div>';
 }
+// ── an arrow at the end of a row that scrolls sideways (Yossi, 10.12, as in
+// Google Maps) ──
+// Rows of chips that run past the screen: a round ‹ button sits at the end
+// while there is more to see, and a › at the start once the row has moved.
+// One watcher for every such row, also when a row is drawn again.
+var HS_SEL = '.nav-chips, .ck-tabs, .rec-row, #map-geo-cats, .panel-toc, .tp-quick';
+function _hsRtl(row) { return getComputedStyle(row).direction === 'rtl'; }
+function _hsAt(row) {
+  var max = row.scrollWidth - row.clientWidth, x = Math.abs(row.scrollLeft);
+  return { more: max > 4, start: x < 4, end: x > max - 4 };
+}
+function _hsPaint(row) {
+  var a = _hsAt(row), e = row.querySelector(':scope > .hs-end'), b = row.querySelector(':scope > .hs-start');
+  if (e) e.classList.toggle('on', a.more && !a.end);
+  if (b) b.classList.toggle('on', a.more && !a.start);
+}
+function _hsGo(btn, fwd) {
+  var row = btn.closest('.hs-on'); if (!row) return;
+  var step = Math.max(120, row.clientWidth * 0.7) * (fwd ? 1 : -1) * (_hsRtl(row) ? -1 : 1);
+  try { row.scrollBy({ left: step, behavior: 'smooth' }); } catch (e) { row.scrollLeft += step; }
+}
+function _hsDecorate(row) {
+  if (!row.querySelector(':scope > .hs-end')) {
+    var mk = function (cls, fwd) {
+      var w = document.createElement('span'); w.className = 'hs-pin ' + cls; w.setAttribute('aria-hidden', 'true');
+      // a span, not a <button>: code that picks a row's buttons or children must not catch it
+      var b = document.createElement('span'); b.setAttribute('role', 'presentation'); b.className = 'hs-btn';
+      b.textContent = (fwd ? (_hsRtl(row) ? '‹' : '›') : (_hsRtl(row) ? '›' : '‹'));
+      b.onclick = function (ev) { ev.stopPropagation(); ev.preventDefault(); _hsGo(b, fwd); };
+      w.appendChild(b); return w;
+    };
+    row.insertBefore(mk('hs-start', false), row.firstChild);
+    row.appendChild(mk('hs-end', true));
+  }
+  if (!row.classList.contains('hs-on')) {
+    row.classList.add('hs-on');
+    row.addEventListener('scroll', function () { _hsPaint(row); }, { passive: true });
+    // a row inside a window opened later, or whose chips change, is looked at again
+    try { new ResizeObserver(function () { _hsPaint(row); }).observe(row); } catch (e) {}
+  }
+  _hsPaint(row);
+}
+function _hsScan() { try { document.querySelectorAll(HS_SEL).forEach(_hsDecorate); } catch (e) {} }
+(function () {
+  var t = 0, kick = function () { if (!t) t = setTimeout(function () { t = 0; _hsScan(); }, 120); };
+  window.addEventListener('resize', kick);
+  window.addEventListener('load', function () {
+    kick();
+    try { new MutationObserver(kick).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  });
+})();
 function _navPlain(html) { var t = document.createElement('div'); t.innerHTML = html; return (t.textContent || '').replace(/\s+/g, ' ').trim(); }
 function _navPaint() {
   _navFabs();
@@ -14564,7 +14626,7 @@ function _tpPaint() {
       + ' style="flex:1;min-width:0;padding:7px 9px;border:1px solid #c9d6e3;border-radius:8px;font-family:inherit;font-size:0.82rem;" onkeydown="if(event.key===\'Enter\')TP.ask()">'
       + '<button type="button" onclick="TP.ask()" style="padding:6px 12px;border:none;border-radius:8px;background:#1a73e8;color:#fff;font-weight:bold;cursor:pointer;font-family:inherit;font-size:0.8rem;">' + L('חשב', 'Go') + '</button>'
       + '<button type="button" onclick="TP.reset()" title="' + L('מחיקה והתחלה מחדש', 'Clear and start again') + '" style="padding:6px 10px;border:1px solid #c9d6e3;border-radius:8px;background:#fff;color:#33475b;cursor:pointer;font-family:inherit;font-size:0.78rem;">' + L('🗑️ נקה', '🗑️ Clear') + '</button></div>'
-      + '<div style="display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin-top:6px;">'
+      + '<div class="tp-quick" style="display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin-top:6px;">'
       + '<button type="button" style="' + chip + '" onclick="TP.quick(\'back\')">' + RT('tpPaint.1') + '</button>'
       + '<button type="button" style="' + chip + '" onclick="TP.quick(\'stay\')">' + RT('tpPaint.2') + '</button>'
       + '<button type="button" style="' + chip + '" onclick="TP.quick(\'lifts\')">' + RT('tpPaint.3') + '</button>'
