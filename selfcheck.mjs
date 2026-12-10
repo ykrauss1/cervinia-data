@@ -8122,13 +8122,13 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     peekOpenForum(); await wait(60);
     out.openedByButton = card.style.display !== 'none';
     out.labelOpen = (btn.textContent || '').trim();
-    let saved = null; try { saved = localStorage.getItem('forumOpen'); } catch (e) {}
-    out.remembered = saved === '1';
 
     peekOpenForum(); await wait(60);
     out.closedAgain = card.style.display === 'none';
-    let cleared = 'x'; try { cleared = localStorage.getItem('forumOpen'); } catch (e) {}
-    out.forgotten = (cleared === null);
+    // a choice remembered by an older version does not open it on the next visit (10.12)
+    try { localStorage.setItem('forumOpen', '1'); } catch (e) {}
+    restoreForumOpenState(); await wait(40);
+    out.startsClosed = card.style.display === 'none';
 
     // there is a visible × inside the card, not only the toggle underneath
     forumOpen(false); await wait(40);
@@ -8155,8 +8155,7 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
   if (!r.closeControlWorks) fail(T, 'the × inside the forum does not close it'); else ok();
   if (!r.postOpensForum) fail(T,
     'clicking a post in the strip scrolls to a forum that is still hidden'); else ok();
-  if (!r.remembered || !r.forgotten) fail(T,
-    `the choice is not remembered (saved: ${r.remembered}, cleared: ${r.forgotten})`); else ok();
+  if (!r.startsClosed) fail(T, 'the forum opens by itself on a later visit; it should always start closed'); else ok();
   if (r.labelClosed === r.labelOpen) fail(T,
     `the toggle reads "${r.labelClosed}" whether it opens or closes`); else ok();
 }
