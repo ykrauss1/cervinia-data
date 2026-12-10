@@ -1994,7 +1994,7 @@ html[data-panel] #kidsModal .panel-share:not(.inline) { top: -40px !important; i
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.157';
+  var v='v19.158';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -7835,6 +7835,13 @@ function openPanelFromHash() {
   openM(id);
   return true;
 }
+// cervinialive.co.il/#install - a link to send to someone (Yossi, 10.12).
+// On an iPhone: the install steps for the browser it opened in; elsewhere,
+// the install part of the help (with "install now" where the browser offers it).
+PANEL_ACTIONS.install = function () {
+  if (typeof _iosEnv === 'function' && _iosEnv() && !(typeof _pwaInstalled === 'function' && _pwaInstalled())) { iosInstallOpen(); return; }
+  SIDE_MENU_ACTIONS.install();
+};
 window.addEventListener('hashchange', openPanelFromHash);
 
 // ── the roads to Cervinia (2.12) ──
@@ -17082,11 +17089,13 @@ var PACK = window.LANG === 'en' ? [
 var CHECKLISTS = [
   { k: 'pack', ico: '🧳', he: 'אריזה', en: 'Packing', cats: function () { return PACK; } },
   { k: 'before', ico: '🗓️', he: 'לפני הנסיעה', en: 'Before the trip', cats: function () { return L([
-    ['חודש לפני', ['ביטוח נסיעות עם הרחבת ספורט חורף', 'להזמין רכב: ביטוח ביטול השתתפות, ושרשראות', 'להזמין דירה, ולוודא מראש מפתח מכני ותאורה בלי חיישנים לשבת', 'סקי פס: לבדוק מחירים והנחות להזמנה מוקדמת', 'שיעורים או מדריך: בעונת שיא להזמין מראש']],
+    ['חודשיים לפני', ['מדריך פרטי מסוים: להזמין כבר עכשיו, המבוקשים נתפסים מוקדם']],
+    ['חודש לפני', ['ביטוח נסיעות עם הרחבת ספורט חורף', 'להזמין רכב: ביטוח ביטול השתתפות, ושרשראות', 'להזמין דירה, ולוודא מראש מפתח מכני ותאורה בלי חיישנים לשבת', 'סקי פס: לבדוק מחירים והנחות להזמנה מוקדמת', 'שיעורים בבית הספר לסקי: בעונת שיא להזמין מראש']],
     ['שבוע לפני', ['רישיון נהיגה בינלאומי (11.2 ₪, ניתן במקום)', 'אוכל כשר: להזמין משלוח, או לתכנן קנייה במילאנו בדרך', 'לבדוק את תוקף הדרכונים', 'מתאמים לשקע איטלקי', 'חבילת גלישה או eSIM לחו"ל']],
     ['יום-יומיים לפני', ['צ\'ק-אין לטיסה', 'להתקין את האתר בטלפון ולשמור את מפות המסלולים לשימוש בלי קליטה', 'כל המסמכים: מודפסים וגם בטלפון', 'לעבור על רשימת האריזה', 'לבדוק באתר את התחזית ואת מצב הכביש לצ\'רוויניה']]
   ], [
-    ['A month before', ['Travel insurance that names winter sports', 'Book the car: excess-waiver insurance, and chains', 'Book the apartment, and check a mechanical key and no light sensors for Shabbat', 'Ski pass: check prices and early-booking discounts', 'Lessons or an instructor: book ahead in high season']],
+    ['Two months before', ['A particular private instructor: book now, the sought-after ones go early']],
+    ['A month before', ['Travel insurance that names winter sports', 'Book the car: excess-waiver insurance, and chains', 'Book the apartment, and check a mechanical key and no light sensors for Shabbat', 'Ski pass: check prices and early-booking discounts', 'Ski school lessons: book ahead in high season']],
     ['A week before', ['International Driving Permit', 'Kosher food: order a delivery, or plan to shop in Milan on the way', 'Check that the passports are valid', 'Adapters for the Italian socket', 'A data plan or an eSIM abroad']],
     ['A day or two before', ['Check in for the flight', 'Install the site on the phone and keep the piste maps for no signal', 'All the documents: printed and on the phone', 'Go through the packing list', 'Check the forecast and the road to Cervinia in the site']]
   ]); } },
