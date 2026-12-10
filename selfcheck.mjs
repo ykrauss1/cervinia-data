@@ -9294,6 +9294,9 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     out.freeOpen = getComputedStyle($('costModal')).display !== 'none';
     out.freeAsks = !!$('cost-nights');
     out.freeDays = COST.skiDays;
+    // the prices below are checked for six days on the slopes, set by hand
+    // (the default for 7 nights is 5 since 10.12: a week holds a Shabbat)
+    _costSet('skiDays', 6);
     out.skipass = [COST.rows.skipass.min, COST.rows.skipass.max, COST.rows.skipass.exact];
     out.gear = [COST.rows.gear.min, COST.rows.gear.max];
     // the panel itself: short fields for short numbers, one choice wraps as one,
@@ -9466,7 +9469,7 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
   if (!r.inMenu) fail(T, 'the side menu has no way to the calculator'); else ok();
   if (r.menuOrder !== 'ok' || !r.pushLabel) fail(T, `the side menu is not in Yossi's order: ${r.menuOrder} (push label ${r.pushLabel})`); else ok();
   if (!r.freeOpen || !r.freeAsks) fail(T, 'the side-menu door does not open a panel that asks for nights'); else ok();
-  if (r.freeDays !== 6) fail(T, `7 nights default to ${r.freeDays} ski days, not 6`); else ok();
+  if (r.freeDays !== 5) fail(T, `7 nights default to ${r.freeDays} ski days, not 5 (a week holds a Shabbat)`); else ok();
   if (!near1(r.skipass[0], r.expect.adult6) || r.skipass[0] !== r.skipass[1] || !r.skipass[2]) fail(T,
     `the ski pass is not the tariff's exact price: ${r.skipass} vs ${r.expect.adult6}`); else ok();
   if (!near1(r.zermatt, r.expect.zermatt6)) fail(T,

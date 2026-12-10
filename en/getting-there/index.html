@@ -2006,7 +2006,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.160';
+  var v='v19.161';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -19714,12 +19714,24 @@ var COST_CALC = {
   misc: function () { return { min: null, max: null, note: L('חניה, ביטוח, שיעורי סקי…', 'Parking, insurance, ski lessons…') }; }
 };
 
+// How many days of skiing a stay gives: the days between arriving and
+// leaving, less Shabbat. With the trip's dates, the real Saturdays in
+// between; without them, one in every full week (Yossi, 10.12: no cap of 8).
+function _costSkiDefault(nights) {
+  nights = Math.max(1, nights | 0);
+  if (COST.mode === 'trip' && TRIP.from && TRIP.to) {
+    var n = 0, d = new Date(TRIP.from);
+    for (var i = 1; i < nights; i++) { d = new Date(TRIP.from.getTime() + i * 86400000); if (d.getDay() !== 6) n++; }
+    return Math.max(1, n);
+  }
+  return Math.max(1, nights - 1 - Math.floor(nights / 7));
+}
 // ── state in, state out ──
 function _costDefaults() {
   if (COST.mode === 'trip' && TRIP.from) {
     COST.nights = Math.round((TRIP.to - TRIP.from) / 86400000);
   }
-  if (COST.skiDays == null) COST.skiDays = Math.max(1, Math.min(8, COST.nights - 1));
+  if (COST.skiDays == null) COST.skiDays = _costSkiDefault(COST.nights);
   if (!COST.bands || (!COST.bandsTouched && COST.mode === 'trip')) {
     COST.bands = { Adult: 2, Young: 0, Junior: 0, Senior: 0, Baby: 0, 'Over 80': 0 };
     if (COST.mode === 'trip') { COST.bands.Adult = TRIP.adults; COST.bands.Junior = TRIP.children; }
@@ -19756,11 +19768,17 @@ function openCost(mode) {
     .catch(function () {});
 }
 
+// Called on a change, not on each key: redrawing mid-typing replaced the
+// field, so "10" could not be typed and a phone's keyboard closed on the
+// first deletion (Yossi, 10.12). Nights above 30 are held at 30.
 function _costSet(what, v) {
   v = parseInt(v, 10);
+  if (isFinite(v) && v > 30) v = 30;
   if (what === 'nights' && isFinite(v) && v > 0) {
     COST.nights = v;
-    COST.skiDays = Math.max(1, Math.min(8, v - 1));
+    // nights less one, and a Shabbat in every full week - no cap of 8 any
+    // more (Yossi, 10.12); a hand-set number still wins
+    COST.skiDays = _costSkiDefault(v);
   } else if (what === 'skiDays' && isFinite(v) && v > 0) {
     COST.skiDays = v;
   } else if (what === 'pass') {
@@ -19853,10 +19871,10 @@ function _costRender() {
         // say where the nights come from, not just that they come from somewhere
         ? '<span style="font-size:0.8rem;color:#16314f;"><b>' + COST.nights + L(' לילות</b> · לפי תאריכי הטיול, ', ' nights</b> · by the trip dates, ')
           + _tripRangeLabel(TRIP.from, TRIP.to) + '</span>'
-        : '<label style="font-size:0.78rem;color:#555;white-space:nowrap;">' + L('לילות', 'Nights') + ' <input id="cost-nights" type="number" min="1" max="30" value="' + COST.nights
-          + '" oninput="_costSet(\'nights\',this.value)" dir="ltr" style="' + num2 + '"></label>')
-    + '<label style="font-size:0.78rem;color:#555;white-space:nowrap;">' + L('ימי סקי', 'Ski days') + ' <input id="cost-skidays" type="number" min="1" max="30" value="' + COST.skiDays
-      + '" oninput="_costSet(\'skiDays\',this.value)" dir="ltr" style="' + num2 + '"></label>'
+        : '<label style="font-size:0.78rem;color:#555;white-space:nowrap;">' + L('לילות', 'Nights') + ' <input id="cost-nights" min="1" max="30" value="' + COST.nights
+          + '" type="number" inputmode="numeric" onchange="_costSet(\'nights\',this.value)" onkeydown="if(event.key===\'Enter\')this.blur()" onfocus="this.select()" dir="ltr" style="' + num2 + '"></label>')
+    + '<label style="font-size:0.78rem;color:#555;white-space:nowrap;">' + L('ימי סקי', 'Ski days') + ' <input id="cost-skidays" min="1" max="30" value="' + COST.skiDays
+      + '" type="number" inputmode="numeric" onchange="_costSet(\'skiDays\',this.value)" onkeydown="if(event.key===\'Enter\')this.blur()" onfocus="this.select()" dir="ltr" style="' + num2 + '"></label>'
     // The two passes are one choice: as one flex item they drop to the next
     // line together, and only a screen too narrow for both side by side
     // stacks them - never one up here and one down there.
