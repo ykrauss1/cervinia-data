@@ -1971,7 +1971,7 @@ html[data-panel] #zermattStayModal .panel-share:not(.inline) { top: -40px !impor
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.153';
+  var v='v19.154';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -20803,7 +20803,24 @@ function _ocrPrep(file, deg) {
     img.src = u;
   });
 }
-var PLATE_RE = /\b([A-Z]{2})\s?(\d{3})\s?([A-Z]{2})\b/;
+// Any country's plate (Yossi, 10.12: "useful anywhere in the world"). The
+// reading takes any run of letters and digits; a few known shapes are only
+// used to say it was read in full, and to write an Israeli plate with dashes.
+var PLATE_KNOWN = [
+  /^[A-Z]{2}\d{3}[A-Z]{2}$/,        // Italy, France
+  /^\d{7,8}$/,                       // Israel
+  /^\d{4}[A-Z]{3}$/,                 // Spain
+  /^[A-Z]{1,3}[A-Z]{1,2}\d{1,4}[EH]?$/, // Germany (B AB 1234)
+  /^[A-Z]{2}\d{1,6}$/,               // Switzerland (VS 12345), Austria in part
+  /^[A-Z]{2}\d{2}[A-Z]{3}$/,         // United Kingdom
+  /^[A-Z]{1,3}\d{2,4}[A-Z]{0,3}$/, /^\d{1,4}[A-Z]{1,3}\d{0,3}$/  // many others
+];
+function _plateKnown(t) { return PLATE_KNOWN.some(function (re) { return re.test(t); }); }
+function _plateShow(t) {
+  if (/^\d{7}$/.test(t)) return t.slice(0, 2) + '-' + t.slice(2, 5) + '-' + t.slice(5);
+  if (/^\d{8}$/.test(t)) return t.slice(0, 3) + '-' + t.slice(3, 5) + '-' + t.slice(5);
+  return t;
+}
 function _ocrBusy(t) {
   var e = document.getElementById('cs-ocr-msg');
   if (e) { e.textContent = t || ''; e.style.display = t ? 'block' : 'none'; }
@@ -20812,24 +20829,32 @@ function carScanPlate(inp) {
   var f = inp.files && inp.files[0]; if (!f || CAROCR.busy) return;
   CAROCR.busy = true;
   _ocrBusy(L('קורא את הלוחית… (בפעם הראשונה זה לוקח כחצי דקה)', 'Reading the plate… (the first time it takes about half a minute)'));
-  var best = '', tries = [0, 4, -4, 8, -8];
+  var best = { t: '', c: 0, known: false }, tries = [0, 4, -4, 8, -8];
   _ocrLoad().then(function (w) {
-    return w.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: 'ABCDEFGHJKLMNPRSTVWXYZ0123456789 ' }).then(function () {
+    return w.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -' }).then(function () {
       var step = function (n) {
-        if (n >= tries.length) return best;
+        if (n >= tries.length) return;
         return _ocrPrep(f, tries[n]).then(function (c) { return w.recognize(c); }).then(function (r) {
-          var t = (r.data.text || '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(), m = t.replace(/ /g, '').match(/[A-Z]{2}\d{3}[A-Z]{2}/);
-          if (m) return m[0];
-          if (t.replace(/ /g, '').length > best.length) best = t.replace(/ /g, '');
+          // the longest run that has digits in it: a plate, not the country's letter or a dealer's sticker
+          var words = (r.data.text || '').toUpperCase().replace(/[^A-Z0-9 \-]/g, ' ').split(/\s{2,}|\n/);
+          var cand = words.map(function (x) { return x.replace(/[\s\-]/g, ''); }).filter(function (x) { return x.length >= 4 && x.length <= 10 && /\d/.test(x); })
+            .sort(function (a, b) { return b.length - a.length; })[0] || '';
+          if (!cand) { var all = (r.data.text || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (all.length >= 4 && all.length <= 10 && /\d/.test(all)) cand = all; }
+          // one stray mark at an edge (the country band, a screw) keeps a plate from its shape
+          if (cand && !_plateKnown(cand)) { if (_plateKnown(cand.slice(1))) cand = cand.slice(1); else if (_plateKnown(cand.slice(0, -1))) cand = cand.slice(0, -1); }
+          var conf = r.data.confidence || 0, known = !!cand && _plateKnown(cand);
+          if (cand && ((known && !best.known) || (known === best.known && conf > best.c))) best = { t: cand, c: conf, known: known };
+          if (best.known && best.c >= 80) return;
           return step(n + 1);
         });
       };
       return step(0);
     });
-  }).then(function (plate) {
+  }).then(function () {
+    var plate = best.t ? _plateShow(best.t) : '';
     if (plate) {
       _carInfoSet('plate', plate);
-      _backToast(PLATE_RE.test(plate.replace(/^(..)(...)(..)$/, '$1 $2 $3')) ? '✓ ' + L('מספר הרכב: ', 'The plate: ') + plate : L('נקרא חלקית: ' + plate + '. כדאי לבדוק ולתקן.', 'Read in part: ' + plate + '. Check and correct it.'));
+      _backToast(best.known && best.c >= 60 ? '✓ ' + L('מספר הרכב: ', 'The plate: ') + plate : L('נקרא: ' + plate + '. כדאי לבדוק ולתקן.', 'Read: ' + plate + '. Check and correct it.'));
     } else _backToast(L('לא הצלחנו לקרוא. כדאי לצלם קרוב וישר, שהלוחית ממלאת את התמונה.', 'Could not read it. Take it close and straight, the plate filling the picture.'));
   }).catch(function () { _backToast(L('הקריאה לא הצליחה. אפשר להקליד את המספר.', 'Reading failed. You can type the number.')); })
     .then(function () { CAROCR.busy = false; _ocrBusy(''); inp.value = ''; _csPaint(); });
@@ -20837,9 +20862,15 @@ function carScanPlate(inp) {
 // what a rental agreement or a voucher says, line by line
 function _carParse(text) {
   var out = {}, T = String(text || ''), lines = T.split(/\n+/);
-  var flat = T.toUpperCase().replace(/[^A-Z0-9]/g, ' ');
-  var pm = flat.replace(/\s+/g, ' ').match(/\b([A-Z]{2}) ?(\d{3}) ?([A-Z]{2})\b/);
-  if (pm) out.plate = pm[1] + pm[2] + pm[3];
+  lines.forEach(function (l) {
+    if (out.plate) return;
+    var m = l.match(/(?:targa|plate|license|licence|reg(?:istration)?\.?\s*(?:no|nr)?|immatricolazione|kennzeichen|kenteken|matr[ií]cula|immatriculation|מספר רישוי|מס' רכב)\s*[:.#]?\s*([A-Z0-9][A-Z0-9 \-]{3,11})/i);
+    if (m) { var t = m[1].toUpperCase().replace(/[\s\-]/g, '').slice(0, 10); if (/\d/.test(t) && t.length >= 4) out.plate = _plateShow(t); }
+  });
+  if (!out.plate) {
+    var pm = T.toUpperCase().replace(/[^A-Z0-9]/g, ' ').replace(/\s+/g, ' ').match(/\b([A-Z]{2}) ?(\d{3}) ?([A-Z]{2})\b/);
+    if (pm) out.plate = pm[1] + pm[2] + pm[3];
+  }
   var dt = /(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})(?:[^\d]{1,6}(\d{1,2})[:.](\d{2}))?/;
   var fmt = function (m) { return m ? (m[1] + '.' + m[2] + '.' + (m[3].length === 2 ? '20' + m[3] : m[3]) + (m[4] ? ' ' + m[4] + ':' + m[5] : '')) : ''; };
   lines.forEach(function (l) {
