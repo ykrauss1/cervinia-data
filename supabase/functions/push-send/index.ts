@@ -343,6 +343,71 @@ async function sendNudge(
   });
 }
 
+
+// The trip lists on time (cl_trip_tick -> {trip:"due"}, 11.12). The rows
+// say only which device and which list; the words are here, so the
+// database can never be made to carry anything else to a phone.
+const TRIP_MSG: Record<string, { he: [string, string]; en: [string, string]; ck: string }> = {
+  b60:   { ck: "before", he: ["🗓️ חודשיים לפני הנסיעה", "מדריך פרטי מסוים כדאי להזמין כבר עכשיו. הרשימה באתר."],
+                         en: ["🗓️ Two months to go", "A particular private instructor is worth booking now. The list is on the site."] },
+  b30:   { ck: "before", he: ["🗓️ חודש לפני הנסיעה", "ביטוח, רכב, דירה וסקי פס: הרשימה מחכה באתר."],
+                         en: ["🗓️ A month to go", "Insurance, the car, the apartment and the ski pass: the list is waiting on the site."] },
+  b7:    { ck: "before", he: ["🗓️ שבוע לפני הנסיעה", "רישיון בינלאומי, אוכל כשר, מתאמים ו-eSIM: הרשימה באתר."],
+                         en: ["🗓️ A week to go", "The driving permit, kosher food, adapters and an eSIM: the list is on the site."] },
+  b2:    { ck: "before", he: ["🧳 עוד יומיים טסים", "צ'ק-אין, מסמכים, אריזה ומזומן: הרשימה באתר."],
+                         en: ["🧳 Two days to go", "Check-in, documents, packing and cash: the list is on the site."] },
+  arr:   { ck: "arrive", he: ["🛬 נסיעה טובה!", "רשימת ההגעה: איסוף הרכב, הדרך לכפר, ומה לסדר לפני שהחנויות נסגרות."],
+                         en: ["🛬 Have a good trip!", "The arrival list: the car, the road up, and what to sort before the shops close."] },
+  ski1:  { ck: "ski",    he: ["⛷️ יום סקי ראשון!", "לפני היציאה: סקי פס, קסדה, קרם הגנה ומטען. הרשימה באתר."],
+                         en: ["⛷️ The first ski day!", "Before going out: ski pass, helmet, sunscreen and a charger. The list is on the site."] },
+  leave: { ck: "leave",  he: ["🏠 מחר חוזרים", "עזיבת הדירה והחזרת הרכב: הרשימה מחכה באתר."],
+                         en: ["🏠 Home tomorrow", "Leaving the apartment and returning the car: the list is waiting on the site."] },
+};
+
+async function sendTrip(
+  rest: (path: string, init?: RequestInit) => Promise<Response>,
+  subject: string, pub: string, priv: string,
+) {
+  const tRes = await rest("rpc/cl_trip_due", { method: "POST", body: "{}" });
+  if (!tRes.ok) return new Response("trip due failed: " + (await tRes.text()), { status: 500 });
+  const rows: { endpoint: string; p256dh: string; auth: string; lang: string; k: string }[] = await tRes.json();
+  let sent = 0, gone = 0, failed = 0;
+  for (const t of rows) {
+    const m = TRIP_MSG[t.k];
+    if (!m) continue;
+    const en = t.lang === "en";
+    const [title, body] = en ? m.en : m.he;
+    const payload = JSON.stringify({
+      title, body, severity: "info", tag: "cervinia-trip-" + t.k,
+      url: "./index.html?open=lists&ck=" + m.ck + (en ? "&lang=en" : ""),
+    });
+    try {
+      const res = await fetch(t.endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: await vapidHeader(t.endpoint, subject, pub, priv),
+          "Content-Encoding": "aes128gcm",
+          "Content-Type": "application/octet-stream",
+          TTL: "43200",
+          Urgency: "normal",
+        },
+        body: await encryptPayload(payload, t.p256dh, t.auth),
+      });
+      if (res.status === 404 || res.status === 410) {
+        gone++;
+        await rest("push_subs?endpoint=eq." + encodeURIComponent(t.endpoint), { method: "DELETE" });
+      } else if (res.ok) sent++;
+      else { failed++; console.error("trip push " + res.status + " " + (await res.text()).slice(0, 200)); }
+    } catch (e) {
+      failed++;
+      console.error("trip push threw: " + (e instanceof Error ? e.message : String(e)));
+    }
+  }
+  return new Response(JSON.stringify({ trip: "due", sent, gone, failed }), {
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 /* --------------------------------------------------------------- main -- */
 
 Deno.serve(async (req) => {
@@ -397,6 +462,7 @@ Deno.serve(async (req) => {
   let invite: { group?: string; user?: string } | null = null;
   let reply = "";
   let nudge = "";
+  let trip = "";
   try {
     const body = await req.json();
     // Supabase's database webhook shape, with a plain {id} accepted too so the
@@ -408,10 +474,16 @@ Deno.serve(async (req) => {
     if (body?.reply) reply = String(body.reply);
     // The morning nudge to the admins (cl_morning_nudge): {nudge: "morning"}
     if (body?.nudge) nudge = String(body.nudge);
+    // The trip lists that are due (cl_trip_tick): {trip: "due"}
+    if (body?.trip) trip = String(body.trip);
   } catch { /* falls through to the check below */ }
 
   if (reply) {
     return await sendReply(rest, reply, SUBJECT, VAPID_PUB, VAPID_PRIV);
+  }
+
+  if (trip === "due") {
+    return await sendTrip(rest, SUBJECT, VAPID_PUB, VAPID_PRIV);
   }
 
   if (nudge === "morning") {

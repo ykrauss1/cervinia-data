@@ -290,6 +290,8 @@ self.addEventListener('notificationclick', function (e) {
         if (c.url.indexOf(self.registration.scope) === 0 && 'focus' in c) {
           // a forum reply carries its post, so the open tab can go straight to it
           const post = (target.match(/[?&]post=([^&]+)/) || [])[1];
+          // the trip lists carry which list (11.12)
+          if (/[?&]open=lists\b/.test(target)) { c.postMessage({ type: 'open-lists', ck: (target.match(/[?&]ck=([a-z]+)/) || [])[1] || '' }); return c.focus(); }
           c.postMessage(/[?&]open=forum\b/.test(target) ? { type: 'open-forum', post: post ? decodeURIComponent(post) : '' }
                       : { type: /[?&]open=friends\b/.test(target) ? 'open-friends' : 'open-alerts' });
           return c.focus();

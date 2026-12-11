@@ -317,5 +317,12 @@ async function morningNudge(d) {
   } catch (e) { console.warn('Morning nudge failed:', e.message); }
 }
 await morningNudge(data);
+// ── the trip lists on time (11.12): reminders that came due ring through
+// push-send. Before the SQL (cl_trip_reminders.sql) is run it is not there.
+try {
+  const { data: n, error } = await supabase.rpc('cl_trip_tick');
+  if (error) console.warn('Trip reminders unavailable:', error.message);
+  else if (n) console.log('Trip reminders due: ' + n);
+} catch (e) { console.warn('Trip reminders failed:', e.message); }
 await reportStuckPushes();
 await reportCreditOut();

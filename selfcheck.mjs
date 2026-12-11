@@ -8655,8 +8655,10 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
 
     // and the duplicate row above the forum is gone
     const forum = document.getElementById('forum-section') || document.body;
-    out.strayRow = [...document.querySelectorAll('span')]
-      .filter(e => e.textContent.trim() === 'מקורות ואמינות').length;
+    // the footer's links are buttons with an icon since 11.12
+    out.strayRow = [...document.querySelectorAll('footer span, footer button, footer a')]
+      .filter(e => e.textContent.replace(/^[^א-ת]+/, '').trim() === 'מקורות ואמינות').length
+      + [...document.querySelectorAll('span')].filter(e => !e.closest('footer') && e.textContent.trim() === 'מקורות ואמינות').length;
     return out;
   });
   if (!r.inHeader) fail('the standing links are reachable without scrolling',
