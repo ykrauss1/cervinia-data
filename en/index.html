@@ -538,6 +538,7 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .td > summary { cursor:pointer; padding:9px 11px; font-size:0.85rem; color:#16314f; list-style:none; }
 .td > summary::-webkit-details-marker { display:none; }
 .td-sum { color:#5b6b80; font-size:0.78rem; margin-inline-start:4px; }
+.td-sum.td-soon { color:#b26a00; font-weight:700; }
 .td-b { padding:0 11px 10px; }
 .td-row { display:grid; grid-template-columns:repeat(auto-fill, minmax(7.4em, 1fr)); gap:8px 8px; }
 .td .td-f { display:inline-flex !important; flex-direction:column; gap:3px; flex:0 0 auto; width:auto !important; margin:0 !important; font-size:0.76rem; color:#45607d; }
@@ -545,6 +546,25 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .td-on { margin-top:9px; width:100%; padding:9px 10px; border:none; border-radius:9px; background:#1a73e8; color:#fff; font:inherit; font-size:0.82rem; font-weight:700; cursor:pointer; }
 .td-st { margin-top:9px; font-size:0.8rem; color:#1e7a3c; }
 .td-st button { margin-inline-start:6px; border:1px solid #c9d8ee; background:#fff; border-radius:7px; padding:3px 9px; font:inherit; font-size:0.76rem; color:#45607d; cursor:pointer; }
+/* free cancellation in the dates box (11.12) */
+.cx { margin-top:10px; }
+.cx-h { font-size:0.8rem; font-weight:700; color:#16314f; margin-bottom:5px; }
+.cx-r { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; padding:6px 8px; border:1px solid #e3eaf3; border-radius:9px; margin-bottom:5px; font-size:0.8rem; }
+.cx-r.soon { border-color:#f0c36d; background:#fff8e6; }
+.cx-r.done { opacity:.6; }
+.cx-w { color:#5b6b80; font-size:0.76rem; }
+.cx-a { display:inline-flex; gap:5px; }
+.cx-a button, .cx-lnk { border:1px solid #c9d8ee; background:#fff; border-radius:7px; padding:3px 9px; font:inherit; font-size:0.75rem; color:#45607d; cursor:pointer; }
+.cx-add { width:100%; border:1.5px dashed #b9d4f3; background:#f7fbff; color:#1a5fb4; border-radius:9px; padding:8px; font:inherit; font-size:0.8rem; cursor:pointer; text-align:start; }
+.cx-form { border:1px solid #d8e6fb; border-radius:10px; padding:9px; background:#f7fbff; display:flex; flex-direction:column; gap:8px; }
+.cx-fr { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; }
+.cx-fr select, .cx-fr input[type=text] { padding:6px 7px; border:1.5px solid #c9d8ee; border-radius:8px; font:inherit; font-size:0.82rem; background:#fff; }
+.cx-fr input[type=text] { flex:1; min-width:10em; }
+.cx .td-f input[type=date] { width:9em; }
+.cx-read > summary { cursor:pointer; font-size:0.8rem; color:#1a5fb4; }
+.cx-read textarea { width:100%; box-sizing:border-box; margin:6px 0; border:1.5px solid #c9d8ee; border-radius:8px; font:inherit; font-size:0.8rem; padding:6px; }
+.cx-go { border:none; background:#1a73e8; color:#fff; border-radius:8px; padding:6px 11px; font:inherit; font-size:0.78rem; font-weight:700; cursor:pointer; }
+.cx-go2 { background:#fff; color:#1a5fb4; border:1px solid #b9d4f3; font-weight:400; }
 /* the packing list as a checklist (10.12) */
 .ck-tabs { display:flex; gap:5px; overflow-x:auto; margin-bottom:10px; padding-bottom:2px; scrollbar-width:none; }
 .ck-tabs::-webkit-scrollbar { display:none; }
@@ -562,6 +582,8 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .pk-it { display:flex; gap:7px; align-items:flex-start; font-size:0.8rem; line-height:1.5; color:#333; padding:4px 0; cursor:pointer; }
 .pk-it input { margin-top:3px; flex:none; width:16px; height:16px; accent-color:#34a853; }
 .pk-it.on span { color:#8a97a5; text-decoration:line-through; }
+.pk-lnks { display:inline-flex; flex-wrap:wrap; gap:5px; margin-inline-start:4px; vertical-align:middle; }
+.pk-lnk { display:inline-block; text-decoration:none !important; font:inherit; font-size:0.74rem; font-weight:700; color:#1a73e8; background:#eef4fd; border:1px solid #cfe0f6; border-radius:12px; padding:1px 8px; cursor:pointer; line-height:1.6; }
 #pk-note { width:100%; box-sizing:border-box; margin-top:4px; border:1px solid #dde6f2; border-radius:9px; padding:8px 10px; font-family:inherit; font-size:0.8rem; resize:vertical; }
 .pk-small { font-size:0.7rem; color:#8a97a5; margin-top:4px; }
 #all-guides-bar { display:flex; align-items:center; gap:8px; width:100%; max-width:750px; margin:-4px auto 16px; padding:11px 16px;
@@ -17141,15 +17163,15 @@ var PACK = window.LANG === 'en' ? [
 var CHECKLISTS = [
   { k: 'pack', ico: '🧳', he: 'אריזה', en: 'Packing', cats: function () { return PACK; } },
   { k: 'before', ico: '🗓️', he: 'לפני הנסיעה', en: 'Before the trip', cats: function () { return L([
-    ['חודשיים לפני', ['מדריך פרטי מסוים: להזמין כבר עכשיו, המבוקשים נתפסים מוקדם']],
-    ['חודש לפני', ['ביטוח נסיעות עם הרחבת ספורט חורף', 'להזמין רכב: ביטוח ביטול השתתפות, ושרשראות', 'להזמין דירה, ולוודא מראש מפתח מכני ותאורה בלי חיישנים לשבת', 'סקי פס: לבדוק מחירים והנחות להזמנה מוקדמת', 'שיעורים בבית הספר לסקי: בעונת שיא להזמין מראש']],
-    ['שבוע לפני', ['רישיון נהיגה בינלאומי (11.2 ₪, ניתן במקום)', 'אוכל כשר: להזמין משלוח, או לתכנן קנייה במילאנו בדרך', 'לבדוק את תוקף הדרכונים', 'מתאמים לשקע איטלקי', 'חבילת גלישה או eSIM לחו"ל']],
-    ['יום-יומיים לפני', ['צ\'ק-אין לטיסה', 'להתקין את האתר בטלפון ולשמור את מפות המסלולים לשימוש בלי קליטה', 'כל המסמכים: מודפסים וגם בטלפון', 'לעבור על רשימת האריזה', 'לבדוק באתר את התחזית ואת מצב הכביש לצ\'רוויניה', 'יורו במזומן, אם צריך: אפשר למשוך כבר בארץ, בבנק או בנתב"ג, או בכספומט בשדה בחו"ל או בכפר']]
+    ['חודשיים לפני', [['לחפש דירה ורכב: להזמין עם ביטול חינם, ולהחליט עד שזמן הביטול נגמר', [['🏨 חיפוש לינה', "js:planGo('hotel')"], ['🚗 חיפוש רכב', "js:planGo('car')"]]], 'מדריך פרטי מסוים: להזמין כבר עכשיו, המבוקשים נתפסים מוקדם']],
+    ['חודש לפני', ['ביטוח נסיעות עם הרחבת ספורט חורף', ['להזמין רכב: ביטוח ביטול השתתפות, ושרשראות', [['🚗 חיפוש רכב', "js:planGo('car')"]]], ['להזמין דירה, ולוודא מראש מפתח מכני ותאורה בלי חיישנים לשבת', [['🏨 חיפוש לינה', "js:planGo('hotel')"]]], 'כמה הזמנות עם ביטול חינם? להחליט מה נשאר לפני שזמן הביטול נגמר. אפשר לקבל תזכורת, למעלה ב"תאריכים ותזכורות"', 'סקי פס: לבדוק מחירים והנחות להזמנה מוקדמת', 'שיעורים בבית הספר לסקי: בעונת שיא להזמין מראש']],
+    ['שבוע לפני', ['רישיון נהיגה בינלאומי (11.2 ₪, ניתן במקום)', 'אוכל כשר: להזמין משלוח, או לתכנן קנייה במילאנו בדרך', 'לבדוק את תוקף הדרכונים', 'מתאמים לשקע איטלקי', 'חבילת גלישה או eSIM לחו"ל', ['יורו במזומן, אם צריך: אפשר להזמין אונליין ולאסוף בנתב"ג לפני הטיסה, או למשוך בבנק. בחו"ל: בכספומט בשדה או בכפר', [['Fly Money', "https://flymoney.com/"], ['דואר ישראל', "https://doar.israelpost.co.il/content/transfer-money-airport/"]]]]],
+    ['יום-יומיים לפני', ['צ\'ק-אין לטיסה', 'להתקין את האתר בטלפון ולשמור את מפות המסלולים לשימוש בלי קליטה', 'כל המסמכים: מודפסים וגם בטלפון', 'לעבור על רשימת האריזה', 'לבדוק באתר את התחזית ואת מצב הכביש לצ\'רוויניה']]
   ], [
-    ['Two months before', ['A particular private instructor: book now, the sought-after ones go early']],
-    ['A month before', ['Travel insurance that names winter sports', 'Book the car: excess-waiver insurance, and chains', 'Book the apartment, and check a mechanical key and no light sensors for Shabbat', 'Ski pass: check prices and early-booking discounts', 'Ski school lessons: book ahead in high season']],
-    ['A week before', ['International Driving Permit', 'Kosher food: order a delivery, or plan to shop in Milan on the way', 'Check that the passports are valid', 'Adapters for the Italian socket', 'A data plan or an eSIM abroad']],
-    ['A day or two before', ['Check in for the flight', 'Install the site on the phone and keep the piste maps for no signal', 'All the documents: printed and on the phone', 'Go through the packing list', 'Check the forecast and the road to Cervinia in the site', 'Euros in cash, if you need them: draw them at home, at the bank or the airport, or from a cash machine at the airport abroad or in the village']]
+    ['Two months before', [['Look for the apartment and the car: book with free cancellation, and decide before it runs out', [['🏨 Lodging search', "js:planGo('hotel')"], ['🚗 Car search', "js:planGo('car')"]]], 'A particular private instructor: book now, the sought-after ones go early']],
+    ['A month before', ['Travel insurance that names winter sports', ['Book the car: excess-waiver insurance, and chains', [['🚗 Car search', "js:planGo('car')"]]], ['Book the apartment, and check a mechanical key and no light sensors for Shabbat', [['🏨 Lodging search', "js:planGo('hotel')"]]], 'Several bookings with free cancellation? Decide what stays before the free cancellation runs out. A reminder can be set above, under "Dates and reminders"', 'Ski pass: check prices and early-booking discounts', 'Ski school lessons: book ahead in high season']],
+    ['A week before', ['International Driving Permit', 'Kosher food: order a delivery, or plan to shop in Milan on the way', 'Check that the passports are valid', 'Adapters for the Italian socket', 'A data plan or an eSIM abroad', ['Euros in cash, if you need them: order online and collect at Ben Gurion before the flight, or draw them at the bank. Abroad: a cash machine at the airport or in the village', [['Fly Money', "https://flymoney.com/"], ['Israel Post', "https://doar.israelpost.co.il/content/transfer-money-airport/"]]]]],
+    ['A day or two before', ['Check in for the flight', 'Install the site on the phone and keep the piste maps for no signal', 'All the documents: printed and on the phone', 'Go through the packing list', 'Check the forecast and the road to Cervinia in the site']]
   ]); } },
   { k: 'arrive', ico: '🛬', he: 'בהגעה', en: 'On arrival', cats: function () { return L([
     ['בשדה', ['לאסוף את המזוודות ולוודא שהכול הגיע, גם מגלשיים ותיק מגפיים בחריגים', 'לקנות SIM מקומי או להפעיל את ה-eSIM', 'יורו במזומן, אם לא משכת בארץ: בכספומט בשדה']],
@@ -17191,6 +17213,20 @@ function _packState() {
   }
   return st;
 }
+// an item is a line, or [line, [[label, link], ...]]: a link is a web
+// address, or "js:" and a call within the site (our own searches)
+function _ckTxt(it, withUrls) {
+  if (typeof it === 'string') return it;
+  return it[0] + (withUrls ? (it[1] || []).filter(function (l) { return /^https?:/.test(l[1]); }).map(function (l) { return ' · ' + l[0] + ': ' + l[1]; }).join('') : '');
+}
+function _ckLinks(it) {
+  if (typeof it === 'string' || !it[1]) return '';
+  return ' <span class="pk-lnks">' + it[1].map(function (l) {
+    return /^js:/.test(l[1])
+      ? '<button type="button" class="pk-lnk" onclick="event.preventDefault();event.stopPropagation();' + esc(l[1].slice(3)) + '">' + esc(l[0]) + L(' ←', ' →') + '</button>'
+      : '<a class="pk-lnk" href="' + esc(l[1]) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(l[0]) + ' ↗</a>';
+  }).join('') + '</span>';
+}
 function ckPick(k) { CK.cur = k; CK._auto = false; PACK_LIST = packText(); packRender(); }
 function _packNote() { try { return localStorage.getItem('packNote') || ''; } catch (e) { return ''; } }
 // as text, for the copy button: a tick before what is sorted, and the notes
@@ -17198,7 +17234,7 @@ function packText() {
   var st = _packState(), n = _packNote();
   var cl = _ckList();
   return [L(cl.he + ' — סקי בצ\'רוויניה', cl.en + ' — skiing in Cervinia'), ''].concat(cl.cats().map(function (cat, c) {
-    return cat[0] + '\n' + cat[1].map(function (it, i) { return (st[_packKey(c, i)] ? '✓ ' : '• ') + it; }).join('\n');
+    return cat[0] + '\n' + cat[1].map(function (it, i) { return (st[_packKey(c, i)] ? '✓ ' : '• ') + _ckTxt(it, true); }).join('\n');
   }).join('\n\n')).concat(n ? ['', L('הערות שלי', 'My notes'), n] : []).join('\n');
 }
 var PACK_LIST = packText();
@@ -17213,7 +17249,7 @@ function packRender() {
     var n = 0;
     var rows = cat[1].map(function (it, i) {
       var k = _packKey(c, i), on = !!st[k]; all++; if (on) { done++; n++; }
-      return '<label class="pk-it' + (on ? ' on' : '') + '"><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="packTick(\'' + k + '\',this.checked)"> <span>' + esc(it) + '</span></label>';
+      return '<label class="pk-it' + (on ? ' on' : '') + '"><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="packTick(\'' + k + '\',this.checked)"> <span>' + esc(_ckTxt(it)) + _ckLinks(it) + '</span></label>';
     }).join('');
     return '<details class="pk-cat"' + (host.getAttribute('data-open-' + CK.cur + c) || cats.length === 1 ? ' open' : '')
       + ' ontoggle="var g=document.getElementById(\'gear-packlist\');if(g&&this.parentNode===g)g.setAttribute(\'data-open-' + CK.cur + c + '\',this.open?1:\'\')">'
@@ -17257,8 +17293,8 @@ var TD_KEYS = [
   ['leave', -1, 'back', '20:00', 'leave']
 ];
 var TD_TEXT = {
-  b60: ['🗓️ חודשיים לפני הנסיעה: מדריך פרטי מסוים כדאי להזמין כבר עכשיו', '🗓️ Two months to go: a particular private instructor is worth booking now'],
-  b30: ['🗓️ חודש לפני הנסיעה: ביטוח, רכב, דירה וסקי פס', '🗓️ A month to go: insurance, the car, the apartment and the ski pass'],
+  b60: ['🗓️ חודשיים לפני הנסיעה: לחפש דירה ורכב, ומדריך פרטי מסוים', '🗓️ Two months to go: look for the apartment and the car, and a particular private instructor'],
+  b30: ['🗓️ חודש לפני הנסיעה: לסגור דירה ורכב, ביטוח וסקי פס', '🗓️ A month to go: settle the apartment and the car, insurance and the ski pass'],
   b7: ['🗓️ שבוע לפני הנסיעה: רישיון בינלאומי, אוכל כשר, מתאמים ו-eSIM', '🗓️ A week to go: the driving permit, kosher food, adapters and an eSIM'],
   b2: ['🧳 עוד יומיים טסים: צ\'ק-אין, מסמכים, אריזה ומזומן', '🧳 Two days to go: check-in, documents, packing and cash'],
   arr: ['🛬 נסיעה טובה! רשימת ההגעה: הרכב, הדרך, ומה לסדר לפני שהחנויות נסגרות', '🛬 Have a good trip! The arrival list: the car, the road, and what to sort before the shops close'],
@@ -17268,11 +17304,11 @@ var TD_TEXT = {
 function _td() { try { return JSON.parse(localStorage.getItem('tripDates') || '{}') || {}; } catch (e) { return {}; } }
 function _tdAddDays(ymd, n) { var d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 // a wall-clock time in Israel on a given day, as a real moment
-function _tdAt(ymd, hm) {
+function _tdAt(ymd, hm, tz) {
   var p = ymd.split('-').map(Number), t = hm.split(':').map(Number);
   var guess = Date.UTC(p[0], p[1] - 1, p[2], t[0], t[1]);
   try {
-    var f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(guess));
+    var f = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(guess));
     var g = {}; f.forEach(function (x) { g[x.type] = +x.value; });
     var shown = Date.UTC(g.year, g.month - 1, g.day, g.hour % 24, g.minute);
     return new Date(guess - (shown - guess));
@@ -17292,21 +17328,23 @@ function _tdOn() { try { return localStorage.getItem('tripRemind') === '1'; } ca
 function _tdFmt(dt) { return dt.toLocaleDateString(L('he-IL', 'en-GB'), { day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' }) + ' ' + dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }); }
 function _tdBox() {
   var d = _td(), now = Date.now();
-  var next = _tdPlan().filter(function (x) { return x.at > now; })[0];
+  var next = _allPlan().filter(function (x) { return x.at > now; })[0];
   var inp = function (k, he, en, min) {
     return '<label class="td-f"><span>' + L(he, en) + '</span><input type="date" value="' + (d[k] || '') + '"' + (min ? ' min="' + min + '"' : '') + ' onchange="tdSet(\'' + k + '\',this.value)"></label>';
   };
   var st = '';
-  if (d.go) {
+  if (d.go || _cx().length) {
     st = _tdOn()
       ? '<div class="td-st on">🔔 ' + L('התזכורות פעילות', 'Reminders are on') + (next ? ' · ' + L('הבאה: ', 'next: ') + '<bdi>' + _tdFmt(next.at) + '</bdi>' : '') + ' <button type="button" onclick="tdRemind(false)">' + L('ביטול', 'Stop') + '</button></div>'
-      : '<button type="button" class="td-on" onclick="tdRemind(true)">🔔 ' + L('לקבל כל רשימה בזמן שלה, בהתראה לטלפון', 'Get each list when it is due, as a notification on the phone') + '</button>';
+      : '<button type="button" class="td-on" onclick="tdRemind(true)">🔔 ' + L('לקבל תזכורות בזמן, בהתראה לטלפון', 'Get the reminders on time, as notifications on the phone') + '</button>';
   }
-  var open = CK._tdOpen != null ? CK._tdOpen : !d.go;
-  return '<details class="td"' + (open ? ' open' : '') + ' ontoggle="CK._tdOpen=this.open"><summary>📅 <b>' + L('תאריכי הנסיעה', 'The trip dates') + '</b>'
-    + (d.go ? ' <span class="td-sum"><bdi>' + d.go.split('-').reverse().slice(0, 2).join('.') + (d.back ? '–' + d.back.split('-').reverse().slice(0, 2).join('.') : '') + '</bdi></span>' : ' <span class="td-sum">' + L('והרשימות יגיעו בזמן', 'and the lists come on time') + '</span>') + '</summary>'
+  var cxl = _cx().filter(function (x) { return !x.done && x.dl && _cxDl(x) > now; });
+  var soon = cxl.some(function (x) { return _cxDl(x) - now < 4 * 86400000; });
+  var open = CK._tdOpen != null ? CK._tdOpen : (!d.go || soon);
+  return '<details class="td"' + (open ? ' open' : '') + ' ontoggle="CK._tdOpen=this.open"><summary>📅 <b>' + L('תאריכים ותזכורות', 'Dates and reminders') + '</b>'
+    + (d.go ? ' <span class="td-sum"><bdi>' + d.go.split('-').reverse().slice(0, 2).join('.') + (d.back ? '–' + d.back.split('-').reverse().slice(0, 2).join('.') : '') + '</bdi></span>' : ' <span class="td-sum">' + L('והרשימות יגיעו בזמן', 'and the lists come on time') + '</span>') + (cxl.length ? ' <span class="td-sum' + (soon ? ' td-soon' : '') + '">· ⏰ ' + cxl.length + L(' לביטול חינם', ' to decide') + '</span>' : '') + '</summary>'
     + '<div class="td-b"><div class="td-row">' + inp('go', 'יציאה', 'Flying out') + inp('back', 'חזרה', 'Flying back', d.go) + inp('ski', 'יום סקי ראשון', 'First ski day', d.go) + '</div>'
-    + st + '<div id="td-msg" class="pk-small"></div></div></details>';
+    + _cxHtml() + st + '<div id="td-msg" class="pk-small"></div></div></details>';
 }
 function tdSet(k, v) {
   var d = _td(); if (v) d[k] = v; else delete d[k];
@@ -17355,21 +17393,147 @@ async function tdSync(clear) {
     var sb = await _pushSb(), ep = await _pushEndpoint();
     if (!sb || !ep) return;
     var now = Date.now() + 5 * 60000;
-    var items = clear ? [] : _tdPlan().filter(function (x) { return x.at > now; }).map(function (x) { return { k: x.k, due: x.at.toISOString() }; });
+    var items = clear ? [] : _allPlan().filter(function (x) { return x.at > now; }).map(function (x) { return { k: x.k, due: x.at.toISOString() }; });
     var r = await sb.rpc('cl_trip_reminders_set', { p_endpoint: ep, p_items: items });
     if (r.error) { console.warn('trip reminders', r.error.message); if (!clear) _tdMsg(L('השמירה בשרת לא הצליחה. הרשימות יופיעו בכל זאת בכניסה לאתר.', 'Could not save on the server. The lists will still show when you open the site.')); }
   } catch (e) { console.warn('trip reminders', e); }
 }
+// ── free cancellation (Yossi, 11.12) ──────────────────────────────────
+// Several places are often booked with free cancellation, and a few days
+// before it runs out one is chosen and the rest cancelled - the car the
+// same, usually up to 48 hours before pick-up. Each booking gets two
+// reminders: three days before the deadline and the day before, at 08:30.
+// Typed in, or read from the booking confirmation (pasted, a PDF, or a
+// photo). Stays on this device; the server sees only a slot and a time.
+function _cx() { try { return JSON.parse(localStorage.getItem('tripCx') || '[]') || []; } catch (e) { return []; } }
+function _cxPut(a) { try { localStorage.setItem('tripCx', JSON.stringify(a)); } catch (e) {} }
+// the deadline is read as the time in Italy, where the booking is
+function _cxDl(b) { return _tdAt(b.dl.slice(0, 10), b.dl.slice(11, 16) || '23:59', 'Europe/Rome'); }
+function _cxFmt(b) { return b.dl.slice(8, 10).replace(/^0/, '') + '.' + b.dl.slice(5, 7).replace(/^0/, '') + (b.dl.slice(11, 16) ? ' ' + b.dl.slice(11, 16) : ''); }
+function _cxPlan() {
+  var out = [];
+  _cx().forEach(function (b) {
+    if (b.done || !b.dl) return;
+    var dl = _cxDl(b), day = b.dl.slice(0, 10);
+    [['a', -3], ['b', -1]].forEach(function (r) {
+      var at = _tdAt(_tdAddDays(day, r[1]), '08:30');
+      if (at >= dl) return;
+      var name = b.name || L(b.t === 'c' ? 'הרכב' : 'הלינה', b.t === 'c' ? 'The car' : 'The lodging');
+      out.push({ k: 'c' + b.n + r[0] + b.t, list: 'before', at: at, dl: +dl,
+        txt: (b.t === 'c' ? '🚗 ' : '🏠 ') + L(name + ': הביטול בחינם עד ' + _cxFmt(b) + '. להחליט אם להשאיר', name + ': free cancellation until ' + _cxFmt(b) + '. Decide whether to keep it') });
+    });
+  });
+  return out;
+}
+function _allPlan() { return _tdPlan().concat(_cxPlan()).sort(function (a, b) { return a.at - b.at; }); }
+function _cxHtml() {
+  var list = _cx(), now = Date.now();
+  var rows = list.map(function (b, i) {
+    var left = b.dl ? Math.ceil((_cxDl(b) - now) / 86400000) : null;
+    var when = b.dl ? L('עד ', 'until ') + '<bdi>' + _cxFmt(b) + '</bdi>' + (left != null && !b.done ? (left < 0 ? ' · ' + L('עבר', 'passed') : ' · ' + L(left <= 1 ? 'היום-מחר' : 'עוד ' + left + ' ימים', left <= 1 ? 'today or tomorrow' : left + ' days left')) : '') : '';
+    return '<div class="cx-r' + (b.done ? ' done' : '') + (left != null && left <= 3 && left >= 0 && !b.done ? ' soon' : '') + '">'
+      + '<span class="cx-n" data-nolink>' + (b.t === 'c' ? '🚗' : '🏠') + ' <b>' + esc(b.name || L(b.t === 'c' ? 'רכב' : 'לינה', b.t === 'c' ? 'Car' : 'Lodging')) + '</b> <span class="cx-w">' + when + '</span></span>'
+      + '<span class="cx-a">' + (b.done ? '<button type="button" onclick="cxDone(' + i + ',0)">' + L('החזר', 'Undo') + '</button>'
+        : '<button type="button" onclick="cxDone(' + i + ',1)" title="' + L('החלטתי: בלי עוד תזכורות', 'Decided: no more reminders') + '">✓ ' + L('החלטתי', 'Decided') + '</button>')
+      + '<button type="button" onclick="cxDel(' + i + ')" aria-label="' + L('מחיקה', 'Delete') + '">✕</button></span></div>';
+  }).join('');
+  var f = CK._cxForm || null;
+  var form = f ? '<div class="cx-form">'
+      + '<div class="cx-fr"><select id="cx-t" onchange="CK._cxForm.t=this.value"><option value="h"' + (f.t !== 'c' ? ' selected' : '') + '>🏠 ' + L('לינה', 'Lodging') + '</option><option value="c"' + (f.t === 'c' ? ' selected' : '') + '>🚗 ' + L('רכב', 'Car') + '</option></select>'
+      + '<input id="cx-name" type="text" maxlength="40" placeholder="' + L('שם, למשל Booking או שם הדירה', 'A name, e.g. Booking or the apartment') + '" value="' + esc(f.name || '') + '" oninput="CK._cxForm.name=this.value"></div>'
+      + '<div class="cx-fr"><label class="td-f"><span>' + L('ביטול חינם עד', 'Free cancellation until') + '</span><input id="cx-d" type="date" value="' + (f.d || '') + '" onchange="CK._cxForm.d=this.value"></label>'
+      + '<label class="td-f"><span>' + L('שעה (לא חובה)', 'Time (optional)') + '</span><input id="cx-h" type="time" value="' + (f.h || '') + '" onchange="CK._cxForm.h=this.value" style="width:6.4em"></label></div>'
+      + '<details class="cx-read"' + (f.readOpen ? ' open' : '') + ' ontoggle="CK._cxForm.readOpen=this.open"><summary>📋 ' + L('למלא מאישור ההזמנה', 'Fill it from the booking confirmation') + '</summary>'
+      + '<textarea id="cx-paste" rows="3" placeholder="' + L('להדביק כאן את הטקסט של אישור ההזמנה, מהמייל או מהאפליקציה', 'Paste the text of the confirmation here, from the email or the app') + '"></textarea>'
+      + '<div class="cx-fr"><button type="button" class="cx-go" onclick="cxReadPaste()">' + L('לקרוא את הטקסט', 'Read the text') + '</button>'
+      + '<label class="cx-go cx-go2">📄 ' + L('או קובץ: PDF או צילום', 'Or a file: PDF or photo') + '<input type="file" accept="application/pdf,.pdf,image/*" hidden onchange="cxReadFile(this)"></label></div>'
+      + '<div class="pk-small">' + L('הקריאה נעשית בטלפון עצמו, ושום דבר לא נשלח. כדאי לבדוק את התאריך שנמצא.', 'The reading runs on the phone itself and nothing is sent. Check the date it finds.') + '</div></details>'
+      + '<div class="cx-fr"><button type="button" class="td-on" style="margin:0;flex:1" onclick="cxSave()">' + L('שמירה', 'Save') + '</button><button type="button" class="cx-lnk" onclick="CK._cxForm=null;packRender()">' + L('ביטול', 'Cancel') + '</button></div>'
+      + '</div>'
+    : '<button type="button" class="cx-add" onclick="CK._cxForm={t:\'h\'};packRender()">＋ ' + L('הזמנה עם ביטול חינם: תזכורת לפני שזמן הביטול נגמר', 'A booking with free cancellation: a reminder before it runs out') + '</button>';
+  return '<div class="cx">' + (rows ? '<div class="cx-h">⏰ ' + L('ביטול חינם', 'Free cancellation') + '</div>' + rows : '') + form + '</div>';
+}
+function cxSave() {
+  var f = CK._cxForm; if (!f) return;
+  if (!f.d) { _tdMsg(L('חסר התאריך שעד אליו הביטול חינם.', 'The free-cancellation date is missing.')); return; }
+  var list = _cx(), used = list.map(function (b) { return b.n; }), n = 1;
+  while (used.indexOf(n) >= 0) n++;
+  if (n > 12) { _tdMsg(L('אפשר עד 12 הזמנות. אפשר למחוק את אלה שכבר הוחלטו.', 'Up to 12 bookings. Delete the ones already decided.')); return; }
+  list.push({ n: n, t: f.t === 'c' ? 'c' : 'h', name: String(f.name || '').trim().slice(0, 40), dl: f.d + (f.h ? 'T' + f.h : '') });
+  list.sort(function (a, b) { return a.dl < b.dl ? -1 : 1; });
+  _cxPut(list); CK._cxForm = null; packRender();
+  if (_tdOn()) tdSync();
+  else _tdMsg(L('נשמר. כדי לקבל את התזכורות גם בטלפון, ללחוץ על הכפתור הכחול.', 'Saved. To get the reminders on the phone too, tap the blue button.'));
+}
+function cxDone(i, on) { var l = _cx(); if (!l[i]) return; l[i].done = on ? 1 : 0; _cxPut(l); packRender(); if (_tdOn()) tdSync(); }
+function cxDel(i) { var l = _cx(); l.splice(i, 1); _cxPut(l); packRender(); if (_tdOn()) tdSync(); }
+
+// reading a confirmation: the free-cancellation deadline, and car or not
+var CX_MON = { jan: 1, january: 1, gen: 1, gennaio: 1, 'ינואר': 1, feb: 2, february: 2, febbraio: 2, 'פברואר': 2, mar: 3, march: 3, marzo: 3, 'מרץ': 3, 'מרס': 3,
+  apr: 4, april: 4, aprile: 4, 'אפריל': 4, may: 5, mag: 5, maggio: 5, 'מאי': 5, jun: 6, june: 6, giu: 6, giugno: 6, 'יוני': 6, jul: 7, july: 7, lug: 7, luglio: 7, 'יולי': 7,
+  aug: 8, august: 8, ago: 8, agosto: 8, 'אוגוסט': 8, sep: 9, sept: 9, september: 9, set: 9, settembre: 9, 'ספטמבר': 9, oct: 10, october: 10, ott: 10, ottobre: 10, 'אוקטובר': 10,
+  nov: 11, november: 11, novembre: 11, 'נובמבר': 11, dec: 12, december: 12, dic: 12, dicembre: 12, 'דצמבר': 12 };
+function _cxDate(s) {
+  var m, best = null;
+  var put = function (idx, Y, M, D) { Y = +Y; if (Y < 100) Y += 2000; M = +M; D = +D; if (M < 1 || M > 12 || D < 1 || D > 31 || Y < 2024 || Y > 2035) return; if (!best || idx < best.i) best = { i: idx, ymd: Y + '-' + String(M).padStart(2, '0') + '-' + String(D).padStart(2, '0') }; };
+  if ((m = /(20\d\d)-(\d{1,2})-(\d{1,2})/.exec(s))) put(m.index, m[1], m[2], m[3]);
+  if ((m = /(?:^|[^\d])(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})(?!\d)/.exec(s))) put(m.index, m[3], m[2], m[1]);
+  if ((m = /(?:^|[^\d])(\d{1,2})(?:st|nd|rd|th)?\s+(?:ב|de |di )?([A-Za-z\u05d0-\u05ea]{3,10})\.?,?\s+(20\d\d)/.exec(s)) && CX_MON[m[2].toLowerCase()]) put(m.index, m[3], CX_MON[m[2].toLowerCase()], m[1]);
+  if ((m = /\b([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d\d)/.exec(s)) && CX_MON[m[1].toLowerCase()]) put(m.index, m[3], CX_MON[m[1].toLowerCase()], m[2]);
+  if (!best) return null;
+  var tail = s.slice(Math.max(0, best.i - 25), best.i + 60).replace(/\d{1,2}[.\/]\d{1,2}[.\/]\d{2,4}/g, ' ');
+  var t = /(?:^|[^\d])(\d{1,2})[:.](\d{2})\s*(am|pm|AM|PM)?/.exec(tail), hm = '';
+  if (t) { var h = +t[1]; if (/pm/i.test(t[3] || '') && h < 12) h += 12; if (/am/i.test(t[3] || '') && h === 12) h = 0; if (h < 24 && +t[2] < 60) hm = String(h).padStart(2, '0') + ':' + t[2]; }
+  return { ymd: best.ymd, hm: hm };
+}
+function _cxParse(text) {
+  var s = String(text || '').replace(/\s+/g, ' ');
+  var car = /(car hire|car rental|rental car|rent a car|pick-?up location|rentalcars|discover ?cars|economy ?bookings|hertz|avis|europcar|sixt|maggiore|השכרת רכב|איסוף הרכב|רכב שכור)/i.test(s);
+  var brands = ['Booking.com', 'Airbnb', 'Expedia', 'Hotels.com', 'Agoda', 'Rentalcars', 'Discover Cars', 'Economy Bookings', 'Hertz', 'Avis', 'Europcar', 'Sixt', 'Maggiore'];
+  var name = brands.filter(function (b) { return new RegExp(b.replace('.', '\\.').replace(' ', '\\s?'), 'i').test(s); })[0] || '';
+  var re = /(free cancell?ation|cancel(?:lation)? (?:for )?free|free of charge|without (?:charge|penalty|fees?)|no cancell?ation fee|ביטול (?:ללא (?:תשלום|עלות|חיוב)|חינם|בחינם)|ללא דמי ביטול|cancellazione gratuita)/ig, m, found = null;
+  while (!found && (m = re.exec(s))) {
+    var snip = s.slice(m.index, m.index + 170);
+    var rel = /(\d{1,3})\s*(?:hours?|hrs?|h|שעות)\s*(?:before|prior|לפני)/i.exec(snip);
+    var dt = _cxDate(snip);
+    if (dt && !(rel && rel.index < snip.search(/20\d\d|\d{1,2}[.\/]\d{1,2}[.\/]\d/))) { found = dt; break; }
+    if (rel) {
+      var pm = /(pick-?up|check-?in|arrival|איסוף|צ'ק-אין|הגעה|ritiro)/i.exec(s), pd = pm && _cxDate(s.slice(pm.index, pm.index + 120));
+      if (pd) {
+        var base = new Date(pd.ymd + 'T' + (pd.hm || '12:00') + ':00Z'); base = new Date(base - (+rel[1]) * 3600000);
+        found = { ymd: base.toISOString().slice(0, 10), hm: base.toISOString().slice(11, 16) };
+      }
+    }
+  }
+  return { t: car ? 'c' : 'h', name: name, dl: found };
+}
+function _cxApply(text) {
+  var r = _cxParse(text), f = CK._cxForm || (CK._cxForm = { t: 'h' });
+  f.t = r.t; if (r.name && !f.name) f.name = r.name;
+  if (r.dl) { f.d = r.dl.ymd; f.h = r.dl.hm; }
+  packRender();
+  _tdMsg(r.dl ? L('נמצא: ביטול חינם עד ' + r.dl.ymd.split('-').reverse().join('.') + (r.dl.hm ? ' ' + r.dl.hm : '') + '. כדאי לבדוק, ואז לשמור.', 'Found: free cancellation until ' + r.dl.ymd.split('-').reverse().join('.') + (r.dl.hm ? ' ' + r.dl.hm : '') + '. Check it, then save.')
+    : L('לא מצאתי באישור תאריך לביטול חינם. אפשר להקליד אותו.', 'No free-cancellation date found in it. You can type it in.'));
+}
+function cxReadPaste() { var t = document.getElementById('cx-paste'); if (t && t.value.trim()) _cxApply(t.value); }
+function cxReadFile(inp) {
+  var f = inp.files && inp.files[0]; if (!f) return;
+  _tdMsg(L('קורא את האישור… (בפעם הראשונה זה יכול לקחת חצי דקה)', 'Reading the confirmation… (the first time it can take half a minute)'));
+  var read = _isPdf(f) ? _pdfText(f)
+    : _ocrPrep(f, 0).then(function (c) { return _ocrLoad().then(function (w) { return w.setParameters({ tessedit_pageseg_mode: '3', tessedit_char_whitelist: '' }).then(function () { return w.recognize(c); }); }); }).then(function (r) { return r.data.text; });
+  read.then(_cxApply).catch(function () { _tdMsg(L('לא הצלחתי לקרוא את הקובץ. אפשר להקליד את התאריך.', 'Could not read the file. You can type the date.')); }).then(function () { inp.value = ''; });
+}
+
 // on the page too: the latest list that came due and was not seen
 function tdNag() {
   var seen = []; try { seen = JSON.parse(localStorage.getItem('tripSeen') || '[]'); } catch (e) {}
   var now = Date.now();
-  var due = _tdPlan().filter(function (x) { return x.at <= now && now - x.at < 3 * 86400000 && seen.indexOf(x.k) < 0; }).pop();
+  var due = _allPlan().filter(function (x) { return x.at <= now && now - x.at < 3 * 86400000 && seen.indexOf(x.k) < 0 && (!x.dl || x.dl > now); }).pop();
   if (!due || document.getElementById('td-nag')) return;
   var w = document.createElement('div');
   w.id = 'td-nag'; w.setAttribute('role', 'status'); w.setAttribute('dir', L('rtl', 'ltr'));
   w.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:150000;background:#eef6ff;border:1px solid #b9d4f3;border-radius:14px;padding:11px 13px;box-shadow:0 6px 22px rgba(0,0,0,.18);font-size:0.86rem;color:#16314f;max-width:520px;margin:0 auto;';
-  w.innerHTML = '<b>' + L(TD_TEXT[due.k][0], TD_TEXT[due.k][1]) + '</b>'
+  w.innerHTML = '<b>' + (due.txt || L(TD_TEXT[due.k][0], TD_TEXT[due.k][1])) + '</b>'
     + '<div style="display:flex;gap:8px;margin-top:8px;"><button type="button" onclick="tdSeen(\'' + due.k + '\');openLists(\'' + due.list + '\')" style="flex:1;padding:8px;border:none;border-radius:9px;background:#1a73e8;color:#fff;font-weight:700;font-family:inherit;cursor:pointer;">'
     + L('לרשימה', 'Open the list') + '</button><button type="button" onclick="tdSeen(\'' + due.k + '\')" style="padding:8px 12px;border:1px solid #b9d4f3;border-radius:9px;background:#fff;color:#16314f;font-family:inherit;cursor:pointer;">'
     + L('אחר כך', 'Later') + '</button></div>';
@@ -17378,8 +17542,8 @@ function tdNag() {
 function tdSeen(k) {
   var seen = []; try { seen = JSON.parse(localStorage.getItem('tripSeen') || '[]'); } catch (e) {}
   // seeing one marks the earlier ones seen as well
-  var keys = _tdPlan().map(function (x) { return x.k; }), at = keys.indexOf(k);
-  keys.slice(0, at + 1).forEach(function (x) { if (seen.indexOf(x) < 0) seen.push(x); });
+  var pl = _allPlan(), me = pl.filter(function (x) { return x.k === k; })[0];
+  pl.filter(function (x) { return me && x.at <= me.at; }).map(function (x) { return x.k; }).forEach(function (x) { if (seen.indexOf(x) < 0) seen.push(x); });
   try { localStorage.setItem('tripSeen', JSON.stringify(seen)); } catch (e) {}
   var w = document.getElementById('td-nag'); if (w) w.remove();
 }
@@ -17398,7 +17562,7 @@ function _maybeOpenLists() {
     if (!/[?&]open=lists\b/.test(location.search)) return;
     var k = (location.search.match(/[?&]ck=([a-z]+)/) || [])[1] || '';
     if (history.replaceState) history.replaceState(null, '', location.pathname + location.hash);
-    setTimeout(function () { var x = _tdPlan().filter(function (p) { return p.list === k && p.at <= Date.now(); }).pop(); if (x) tdSeen(x.k); openLists(k); }, 500);
+    setTimeout(function () { var x = _allPlan().filter(function (p) { return p.list === k && p.at <= Date.now(); }).pop(); if (x) tdSeen(x.k); openLists(k); }, 500);
   } catch (e) {}
 }
 window.addEventListener('load', _maybeOpenLists);
@@ -28494,7 +28658,7 @@ function _linkifyDomainsInDom(root) {
     var el = n.parentElement;
     if (!el) continue;
     // already a link, or somewhere a link makes no sense
-    if (el.closest('a,script,style,textarea,input,summary')) continue;
+    if (el.closest('a,script,style,textarea,input,summary,[data-nolink]')) continue;
     todo.push(n);
   }
   todo.forEach(function (node) {

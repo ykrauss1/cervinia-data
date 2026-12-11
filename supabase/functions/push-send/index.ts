@@ -348,10 +348,10 @@ async function sendNudge(
 // say only which device and which list; the words are here, so the
 // database can never be made to carry anything else to a phone.
 const TRIP_MSG: Record<string, { he: [string, string]; en: [string, string]; ck: string }> = {
-  b60:   { ck: "before", he: ["🗓️ חודשיים לפני הנסיעה", "מדריך פרטי מסוים כדאי להזמין כבר עכשיו. הרשימה באתר."],
-                         en: ["🗓️ Two months to go", "A particular private instructor is worth booking now. The list is on the site."] },
-  b30:   { ck: "before", he: ["🗓️ חודש לפני הנסיעה", "ביטוח, רכב, דירה וסקי פס: הרשימה מחכה באתר."],
-                         en: ["🗓️ A month to go", "Insurance, the car, the apartment and the ski pass: the list is waiting on the site."] },
+  b60:   { ck: "before", he: ["🗓️ חודשיים לפני הנסיעה", "לחפש דירה ורכב עם ביטול חינם, ומדריך פרטי מסוים להזמין כבר עכשיו. הרשימה באתר."],
+                         en: ["🗓️ Two months to go", "Look for the apartment and the car with free cancellation, and book a particular private instructor now. The list is on the site."] },
+  b30:   { ck: "before", he: ["🗓️ חודש לפני הנסיעה", "לסגור דירה ורכב, ביטוח וסקי פס: הרשימה מחכה באתר."],
+                         en: ["🗓️ A month to go", "Settle the apartment and the car, insurance and the ski pass: the list is waiting on the site."] },
   b7:    { ck: "before", he: ["🗓️ שבוע לפני הנסיעה", "רישיון בינלאומי, אוכל כשר, מתאמים ו-eSIM: הרשימה באתר."],
                          en: ["🗓️ A week to go", "The driving permit, kosher food, adapters and an eSIM: the list is on the site."] },
   b2:    { ck: "before", he: ["🧳 עוד יומיים טסים", "צ'ק-אין, מסמכים, אריזה ומזומן: הרשימה באתר."],
@@ -373,7 +373,15 @@ async function sendTrip(
   const rows: { endpoint: string; p256dh: string; auth: string; lang: string; k: string }[] = await tRes.json();
   let sent = 0, gone = 0, failed = 0;
   for (const t of rows) {
-    const m = TRIP_MSG[t.k];
+    // a booking with free cancellation: c<slot><a: three days before | b: the day before><h: lodging | c: car>
+    const cx = /^c\d{1,2}([ab])([hc])$/.exec(t.k);
+    const m = cx ? {
+      ck: "before",
+      he: [(cx[2] === "c" ? "🚗 " : "🏠 ") + (cx[1] === "a" ? "עוד 3 ימים נגמר הביטול בחינם" : "מחר נגמר הביטול בחינם"),
+           "של " + (cx[2] === "c" ? "הזמנת הרכב" : "הזמנת הלינה") + ". זה הזמן להחליט מה להשאיר ומה לבטל."] as [string, string],
+      en: [(cx[2] === "c" ? "🚗 " : "🏠 ") + (cx[1] === "a" ? "Free cancellation ends in 3 days" : "Free cancellation ends tomorrow"),
+           "For the " + (cx[2] === "c" ? "car" : "lodging") + " booking. Time to decide what to keep and what to cancel."] as [string, string],
+    } : TRIP_MSG[t.k];
     if (!m) continue;
     const en = t.lang === "en";
     const [title, body] = en ? m.en : m.he;

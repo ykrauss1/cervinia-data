@@ -31,6 +31,9 @@ revoke all on table public.cl_trip_reminders from public, anon, authenticated;
 grant all on table public.cl_trip_reminders to service_role;
 
 -- From the browser: replace this device's reminders with the given ones.
+-- Besides the lists, each booking with free cancellation (up to twelve)
+-- has two: three days before the deadline (a) and the day before (b),
+-- for lodging (h) or a car (c).
 -- p_items: [{"k":"b7","due":"2027-01-03T06:30:00Z"}, ...]; an empty list
 -- clears them. Only known keys, only the future, at most a year and a bit
 -- ahead, and only for a device that is really subscribed. Returns how many
@@ -48,8 +51,10 @@ begin
   end if;
   delete from cl_trip_reminders where endpoint = p_endpoint;
   if p_items is null or jsonb_typeof(p_items) <> 'array' then return 0; end if;
-  for it in select value from jsonb_array_elements(p_items) limit 12 loop
-    continue when coalesce(it->>'k', '') not in ('b60', 'b30', 'b7', 'b2', 'arr', 'ski1', 'leave');
+  for it in select value from jsonb_array_elements(p_items) limit 40 loop
+    -- the trip's lists, and the free-cancellation reminders: c<slot><a|b><h|c>
+    continue when not (coalesce(it->>'k', '') in ('b60', 'b30', 'b7', 'b2', 'arr', 'ski1', 'leave')
+                       or coalesce(it->>'k', '') ~ '^c([1-9]|1[0-2])[ab][hc]$');
     begin
       t := (it->>'due')::timestamptz;
     exception when others then
