@@ -68,9 +68,12 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'Cervinia ski pass prices 2026/27: €64 a day, Zermatt, children free, discounts · Cervinia Live',
-            'h1': 'Cervinia ski pass: prices, types and discounts',
-            'desc': 'Cervinia ski pass prices for the 2026/27 season: day and multi-day passes, Cervinia only or '
+            # "lift pass" is the word British skiers search with, and "Cervino
+            # Ski Paradise" the area's own name: both were being searched and
+            # neither was in the title or the description (Search Console, 12.12)
+            'title': 'Cervinia ski pass prices 2026/27: €64 a day lift pass, Zermatt, children free, discounts · Cervinia Live',
+            'h1': 'Cervinia ski pass (lift pass): prices, types and discounts',
+            'desc': 'Cervinia lift pass prices for the 2026/27 season (Cervino Ski Paradise): day and multi-day ski passes, Cervinia only or '
                     'international with Zermatt, discounts for children, juniors and seniors, where to buy and how to save.',
             'full': 'The full site',
             'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
@@ -307,6 +310,47 @@ TOPICS = {
             'title': 'Shabbat in Cervinia: candle-lighting times, preparing a flat, minyan and Milan · Cervinia Live',
             'h1': 'Shabbat in Cervinia',
             'desc': "Shabbat start and end times in Cervinia for every week of the season, worked out for the village's height; how to get a flat ready for Shabbat (power, key, sensors), what to bring, when to stop skiing on Friday, and synagogues and Shabbat-friendly lodging in Milan.",
+            'full': 'The full site',
+            'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
+            'other': 'עברית',
+        },
+    },
+    # Two more panels at an address of their own (13.12): the webcams and the
+    # ski areas around are among the most opened panels of the site, and
+    # "cervinia webcam" and "ski areas near Cervinia" are searched for.
+    'webcams': {
+        'modal': 'webcamModal',
+        'he': {
+            'title': "מצלמות חיות בצ'רוויניה: תמונות עדכניות מההר, פנורמות ווידאו חי · צ׳רוויניה לייב",
+            'h1': "מצלמות חיות בצ'רוויניה (Cervinia)",
+            'desc': "המצלמות של צ'רוויניה, ולטורננש וצרמט במקום אחד: תמונות שמתעדכנות כל כמה דקות מהאתר הרשמי, פנורמות של 360° מהתחנות, וקישור לווידאו חי מהמסלולים.",
+            'full': 'לאתר המלא',
+            'full_long': 'לאתר המלא: מצב רכבלים ומסלולים, ניווט על ההר, שלג ותכנון טיול',
+            'other': 'English',
+        },
+        'en': {
+            'title': 'Cervinia webcams: live pictures from the mountain, panoramas and live video · Cervinia Live',
+            'h1': 'Cervinia webcams',
+            'desc': 'The webcams of Cervinia, Valtournenche and Zermatt in one place: pictures refreshed every few minutes from the official website, 360° panoramas from the lift stations, and a link to live video of the runs.',
+            'full': 'The full site',
+            'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
+            'other': 'עברית',
+        },
+    },
+    'ski-areas': {
+        'modal': 'skiAreasModal',
+        'he': {
+            'title': "אתרי סקי ליד צ'רוויניה: טורגנון, שמואה, פילה, מונטרוזה, קורמאיור ולה טואיל · צ׳רוויניה לייב",
+            'h1': "אתרי סקי נוספים ליד צ'רוויניה (Cervinia)",
+            'desc': "אתרי הסקי שסביב צ'רוויניה בעמק אאוסטה: כמה רחוק כל אחד מצ'רוויניה וממלפנסה, לאיזה גובה מגיעים, כמה קילומטרים של מסלולים, ואיזה מהם שווה ליום אחד או לחופשה שלמה.",
+            'full': 'לאתר המלא',
+            'full_long': 'לאתר המלא: מצב רכבלים ומסלולים, ניווט על ההר, שלג ותכנון טיול',
+            'other': 'English',
+        },
+        'en': {
+            'title': 'Ski areas near Cervinia: Torgnon, Chamois, Pila, Monterosa, Courmayeur and La Thuile · Cervinia Live',
+            'h1': 'Other ski areas near Cervinia',
+            'desc': 'The ski areas around Cervinia in the Aosta Valley: how far each is from Cervinia and from Malpensa, how high it goes, how many kilometres of runs, and which is worth a day or a whole holiday.',
             'full': 'The full site',
             'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
             'other': 'עברית',
