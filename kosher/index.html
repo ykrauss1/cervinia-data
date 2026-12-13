@@ -2114,7 +2114,7 @@ html[data-panel] #kosherModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.176';
+  var v='v19.177';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -12119,14 +12119,18 @@ function _skiRunIdx(d) {
   return (d._runs = by);
 }
 var SKI_RUN_RANK = { open: 3, later: 2, closed: 1, unknown: 0 };
-function _skiWayIn(g, i) {
+// the Swiss side the feed also reports: Trockener Steg, Theodul, the glacier
+// (runs 63-88), not Sunnegga or Rothorn beyond it (13.12)
+var SKI_FEED_GLACIER = [45.915, 7.70, 45.99, 7.745];
+function _skiWayIn(g, i, bx) {
   // whether a way lies inside the box the feed covers (worked out once per way)
-  g._in = g._in || {};
-  if (g._in[i] !== undefined) return g._in[i];
-  var box = SKI_RUN_BOX, la = 0, lo = 0, n = 0;
+  var ck = bx ? '_in2' : '_in';
+  g[ck] = g[ck] || {};
+  if (g[ck][i] !== undefined) return g[ck][i];
+  var box = bx || SKI_RUN_BOX, la = 0, lo = 0, n = 0;
   (g._wayEdges || (g._wayEdges = (function () { var m = {}; g.edges.forEach(function (e, k) { if (e[2] >= 0) (m[e[2]] = m[e[2]] || []).push(k); }); return m; })()))[i]
     && g._wayEdges[i].forEach(function (k) { var nd = g.nodes[g.edges[k][0]]; la += nd[0]; lo += nd[1]; n++; });
-  return (g._in[i] = n > 0 && la / n >= box[0] && la / n <= box[2] && lo / n >= box[1] && lo / n <= box[3]);
+  return (g[ck][i] = n > 0 && la / n >= box[0] && la / n <= box[2] && lo / n >= box[1] && lo / n <= box[3]);
 }
 // ── Mount Hermon: what is open, from the resort's own page (Yossi, 13.12) ──
 // The scraper reads skihermon.co.il/גולשים/ into lifts_detail.hermon:
@@ -12281,6 +12285,11 @@ function skiRunState(w, wi) {
   var hs = _hrState(w); if (hs) return hs;
   var d = _skiLive(), idx = d && _skiRunIdx(d), g = SKI.graph;
   if (!idx || !g) return 'unknown';
+  // Only where the Italian feed reaches: Cervinia, Valtournenche and the
+  // Swiss glacier runs (63-88). Pila's 18, Courmayeur's 18, Monterosa's 5,
+  // Zermatt's Sunnegga 5 took the state of Cervinia's run with that number
+  // (found 13.12, after the Hermon) - out there, nothing is known.
+  if (wi !== undefined && !_skiWayIn(g, wi) && !_skiWayIn(g, wi, SKI_FEED_GLACIER)) return 'unknown';
   var inside = wi !== undefined && _skiWayIn(g, wi);
   var refs = String(w.ref || '').toLowerCase().split('/').map(function (r) { return r.replace(/\s+/g, ''); }).filter(Boolean);
   if (!refs.length) return 'unknown';          // a stretch with no number: nothing to match it by
