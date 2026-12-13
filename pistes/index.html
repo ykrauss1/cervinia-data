@@ -2125,7 +2125,7 @@ html[data-panel] #pisteModal .panel-share:not(.inline) { top: -40px !important; 
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.180';
+  var v='v19.181';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -9513,7 +9513,9 @@ function _geoDestList() {
     // Mount Hermon, at home (13.12)
     var hm = [];
     pl.forEach(function (x, i) { if (x[1] === 'il') hm.push({ id: 'l:' + i, name: L(x[2], x[3]), en: x[3], ll: [x[4], x[5]] }); });
-    add('s', '🏔️ ' + L('החרמון', 'Mount Hermon'), hm);
+    // the English site leaves the Hermon out (Yossi, 13.12: of no interest
+    // there, and odd beside the Alps)
+    if (window.LANG !== 'en') add('s', '🏔️ ' + L('החרמון', 'Mount Hermon'), hm);
   } else {
     // before the graph has loaded: the stations of the recommended routes
     var st = [];
@@ -10552,7 +10554,7 @@ function navArea(k) {
 }
 function _navAreasRow(act) {
   return '<div style="padding:8px 14px;border-bottom:1px solid #f0f3f7;font-size:0.78rem;color:#5f6b7a;">🗺️ ' + L('אתרי סקי נוספים במפה:', 'More ski areas on the map:') + '<br>'
-    + NAV_AREAS.map(function (a) {
+    + NAV_AREAS.filter(function (a) { return !(a[0] === 'hermon' && window.LANG === 'en'); }).map(function (a) {
         return '<button type="button" onclick="' + (a[0] === 'hermon' ? 'openHermon()' : 'navArea(\'' + a[0] + '\')') + '" style="margin:5px 0 0 5px;padding:4px 10px;border:1px solid #cfe0f2;border-radius:14px;background:#f7faff;color:#1a4b8c;font-family:inherit;font-size:0.8rem;cursor:pointer;">' + L(a[1], a[2]) + '</button>';
       }).join('') + '</div>';
 }
@@ -32336,6 +32338,8 @@ if (window.LANG === 'en') {
     if (SEARCH_INDEX[k]) { SEARCH_INDEX[k].text += ' ' + e[0]; SEARCH_INDEX[k].label = e[1]; }
   });
   SEARCH_INDEX.forEach(function (it) { if (it.en) { it.text += ' ' + it.en[0]; it.label = it.en[1]; } });
+  // no Hermon on the English site (13.12) - after the labels, which go by position
+  for (var _hk = SEARCH_INDEX.length - 1; _hk >= 0; _hk--) if (SEARCH_INDEX[_hk].action === 'openHermon()') SEARCH_INDEX.splice(_hk, 1);
 }
 
 // The rest of the page reads these boxes as if they were inputs - and so

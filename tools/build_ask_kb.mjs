@@ -106,6 +106,7 @@ const items = [];
 let n = 0;
 for (const [lang, list] of [['he', he], ['en', en]]) {
   for (const pn of list) {
+    if (lang === 'en' && pn.key === 'hermon') continue;   // the English site leaves the Hermon out
     if (!panels[pn.key]) panels[pn.key] = { he: '', en: '' };
     panels[pn.key][lang] = pn.title;
     for (const c of chunks(pn.text)) items.push({ i: n++, p: pn.key, l: lang, t: c });
