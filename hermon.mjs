@@ -16,21 +16,29 @@ function clean(s) {
 }
 
 export function parseHermon(html) {
-  const m = /<ul[^>]*class="[^"]*routes-cable-cars[^"]*"[^>]*>([\s\S]*?)<\/ul>/i.exec(html || '');
-  if (!m) return null;
+  // tolerant of how the page is written (13.12: the page came whole, the class
+  // was in it, and the strict pattern still missed): quotes or none, any tag
+  html = String(html || '');
+  const at = html.search(/routes-cable-cars/i);
+  if (at < 0) return null;
+  const open = html.indexOf('>', at);
+  const close = html.indexOf('</ul>', open);
+  if (open < 0 || close < 0) return null;
+  const list = html.slice(open + 1, close);
+  const cls = (name) => new RegExp('class\\s*=\\s*["\']?[^"\'>]*\\b' + name + '\\b[^>]*>([\\s\\S]*?)</div>', 'i');
   const rows = [];
-  for (const li of m[1].split(/<li\b/i).slice(1)) {
-    const t = /class="[^"]*\btitle\b[^"]*"[^>]*>([\s\S]*?)<\/div>/i.exec(li);
+  for (const li of list.split(/<li\b/i).slice(1)) {
+    const t = cls('title').exec(li);
     const name = t ? clean(t[1]) : '';
     if (!name) continue;
-    const o = /class="[^"]*\bopen\b[^"]*"[^>]*>([\s\S]*?)<\/div>/i.exec(li);
-    const box = o ? o[1] : li;
+    const o = cls('open').exec(li);
+    const box = o ? o[1] : li.slice(li.search(/title/i) + 5);
     const img = /<img[^>]*>/i.exec(box);
-    const alt = img ? ((/alt="([^"]*)"/i.exec(img[0]) || [])[1] || '') : '';
-    const src = img ? ((/src="([^"]*)"/i.exec(img[0]) || [])[1] || '') : '';
+    const attr = (k) => img ? (((new RegExp(k + '\\s*=\\s*["\']([^"\']*)["\']', 'i')).exec(img[0]) || [])[1] || '') : '';
+    const alt = attr('alt'), src = attr('src') || attr('data-src');
     const file = src.split('/').pop().split('?')[0];
-    const st = /closed|סגור/i.test(alt) || /^x\.(png|svg)$/i.test(file) ? 'F'
-             : /open|פתוח/i.test(alt) || /^v\.(png|svg)$/i.test(file) ? 'O' : 'U';
+    const st = /closed|סגור/i.test(alt) || /^x[\w-]*\.(png|svg|webp)$/i.test(file) ? 'F'
+             : /open|פתוח/i.test(alt) || /^v[\w-]*\.(png|svg|webp)$/i.test(file) ? 'O' : 'U';
     // the row's icon: sloaps-icon-1 a T-bar, -2 a chair, -3 a run
     const ic = /sloaps-icon-(\d)/i.exec(li);
     rows.push([name, st, ic ? (ic[1] === '3' ? 'r' : 'l') : '']);
@@ -57,6 +65,8 @@ export async function readHermon() {
       console.warn('Hermon: no list on the page - ' + html.length + ' chars, title "' + clean(title).slice(0, 80) + '"'
         + (/cf-challenge|challenge-platform|Just a moment/i.test(html) ? ', a Cloudflare check' : '')
         + (/routes-cable-cars/i.test(html) ? ', the list class is there' : ', no list class'));
+      const k = html.search(/routes-cable-cars/i);
+      if (k >= 0) console.warn('Hermon: around the list: ' + html.slice(Math.max(0, k - 80), k + 500).replace(/\s+/g, ' '));
       return null;
     }
     console.log('Hermon:', rows.map(x => x[0] + '=' + x[1]).join(', '));
