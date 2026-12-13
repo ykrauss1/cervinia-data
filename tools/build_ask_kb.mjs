@@ -52,12 +52,25 @@ async function readSite(url) {
         const t = n.tagName;
         if (t === 'SCRIPT' || t === 'STYLE' || t === 'SVG' || t === 'svg' || t === 'TEMPLATE' || t === 'IFRAME' || t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return;
         if (n.classList && (n.classList.contains('close-btn'))) return;
+        // a table row stays one line, its cells side by side - a price
+        // list cut into loose cells loses which price belongs to what (13.12:
+        // a full-day lesson got the afternoon price)
+        if (t === 'TR') {
+          const cells = [...n.children].filter(c => c.tagName === 'TD' || c.tagName === 'TH')
+            .map(c => text(c).replace(/\s*\n\s*/g, ' ').trim());
+          if (cells.some(Boolean)) s += '\n' + cells.join(' | ') + '\n';
+          return;
+        }
         const blk = BLOCK.test(t);
         if (blk) s += '\n';
         for (const c of n.childNodes) walk(c);
         if (blk) s += '\n';
       })(el);
-      return s.replace(/[ \t ]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+      return s.replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n */g, '\n')
+        // placeholders the page fills from the network (the forecast, live
+        // numbers): read here they look like a fault (13.12)
+        .split('\n').filter(l => !/^(⏳\s*)?(טוען|בטעינה|Loading)[^\n]{0,40}$/i.test(l.trim())).join('\n')
+        .replace(/\n{3,}/g, '\n\n').trim();
     }
     const res = [];
     const seen = new Set();
