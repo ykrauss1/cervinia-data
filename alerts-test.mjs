@@ -653,6 +653,13 @@ try {
     else fail('Kosher Fly\'s door is as narrow as the others',
       'the kosherfly text is not capped - the endpoint is a general model again');
 
+    // The assistant (13 Dec): a question, never a prompt. Short, capped on
+    // its own, and the model is told to answer from the site's text only.
+    if (/kind === "ask"[\s\S]{0,300}?q\.length > ASK_MAX_Q/.test(fn) && /const ASK_MAX_Q = \d{2,3};/.test(fn)
+        && /askip:/.test(fn) && /using ONLY the site excerpts/.test(fn)) ok();
+    else fail('the assistant stays an assistant',
+      'the "ask" kind lost its length cap, its own per-address limit, or the rule ' +
+      'that it answers only from the site - the endpoint becomes a general model on Yossi\'s key');
     if (!/sk-ant-/.test(fn)) ok();
     else fail('no key in the file',
       'an Anthropic key is written into a file in a public repository');
