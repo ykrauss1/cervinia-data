@@ -390,6 +390,9 @@ def main():
         if w['kind'] == 'p':
             info['d'] = w['diff']
             if t.get('piste:grooming') == 'backcountry': info['d'] = 4
+            # on the map, dashed, but never a way the router takes: a run the
+            # resort's current map no longer shows (Hermon 8, 13.12)
+            if t.get('cl:unclear') == 'yes': info['x'] = 1
         else:
             info['lt'] = w['lt']
             if w['lt'] == 'rack':

@@ -464,6 +464,7 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .wcam-yt-b { width:100%; margin-top:8px; border:none; font:inherit; text-align:start; cursor:pointer; background:linear-gradient(135deg,#7a1020,#c62a35); }
 .wcam-yt-f { position:relative; margin-top:8px; padding-top:56.25%; border-radius:12px; overflow:hidden; background:#000; }
 .wcam-yt-f iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+.wcam-hr-b { background:linear-gradient(135deg,#0d4f6b,#1c86a8); }
 .wcam-yt-x { position:absolute; top:6px; inset-inline-end:6px; z-index:2; width:34px; height:34px; border-radius:50%; border:none; background:rgba(0,0,0,.65); color:#fff; font-size:1.35rem; line-height:1; cursor:pointer; }
 .wcam-video-h { margin:18px 0 8px; font-size:0.98rem; color:#0a192f; }
 .wcam-video { margin:0 0 4px; }
@@ -2107,7 +2108,7 @@ html[data-panel] #kosherModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.174';
+  var v='v19.175';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -8563,7 +8564,7 @@ function closeM(id) {
   if (typeof clearSearchMarks === 'function') clearSearchMarks();
   const m = document.getElementById(id); if (m) m.style.display = 'none';
   if (id === 'placeModal' && typeof placeVideosStop === 'function') placeVideosStop();   // a hidden player goes on playing
-  if (id === 'webcamModal' && typeof wcamYT === 'function') wcamYT(0);   // the same for the Zermatt stream
+  if (id === 'webcamModal' && typeof wcamStopAll === 'function') wcamStopAll();   // the same for the live streams
   var b = document.getElementById('modal-float-x'); if (b) b.classList.remove('on');
   if (_openModalId === id) _openModalId = null;
   var back = _modalReturn[id];
@@ -12260,6 +12261,7 @@ function _skiCost(g, e, prevLine, level) {
   if (k === 's' || k === 'f') {
     var d = (w && w.d) || 2;
     if (d >= 4 || d > level) return -1;
+    if (w && w.x) return -1;     // a run the resort's map no longer shows: drawn, never a way (Hermon 8, 13.12)
     if (!SKI.ignoreLive && w && w.k === 'p') {
       var rs = skiRunState(w, e[2]);
       if (rs === 'closed' || rs === 'later') return -1;
@@ -13194,7 +13196,7 @@ function _omBuild() {
       if (e[6]) { var key = Math.min(e[0], e[1]) + ',' + Math.max(e[0], e[1]); if (seen[key]) return; seen[key] = 1; add('street', [_omLL(_skiGeom(e))]); return; }
       if (!w) return;
       if (w.k === 'p') {
-        var f = add('run', [_omLL(_skiGeom(e))], { d: w.d || 2, wi: e[2] });
+        var f = add('run', [_omLL(_skiGeom(e))], { d: w.d || 2, wi: e[2], x: w.x ? 1 : 0 });
         if (w.ref) { var bk = e[2]; if (!best[bk] || best[bk].m < e[3]) best[bk] = { m: e[3], f: f, ref: w.ref, d: w.d || 2, wi: e[2], ll: _skiGeom(e) }; }
       } else if (e[4] === 'u' || e[4] === 'r') {
         var ln = w.ln !== undefined ? 'l' + w.ln : e[2], k2 = ln + ':' + Math.min(e[0], e[1]) + ',' + Math.max(e[0], e[1]);
@@ -13339,7 +13341,7 @@ function _omDraw(map, ctx, b, part) {
   // runs: a soft band of the colour under a firm line (the OpenSnowMap look).
   // With the resort's live state: a closed run grey and dashed, one opening
   // later today faded - what is open stands out at a glance (Yossi, 30.11)
-  function open(f) { var t = _omState(f); return t !== 'closed' && t !== 'later'; }
+  function open(f) { if (f.x) return false; var t = _omState(f); return t !== 'closed' && t !== 'later'; }
   function later(f) { return _omState(f) === 'later'; }
   function shut(f) { return _omState(f) === 'closed'; }
   // closed: a grey band with white dashes over it, like a closed road on
@@ -13350,6 +13352,8 @@ function _omDraw(map, ctx, b, part) {
   [1, 2, 3].forEach(function (d) { lines('run', function (f) { return f.d === d && later(f); }, _omAlpha(OM_RUN[d], 0.45), 1.5 * k + 0.3, [6, 3]); });
   [1, 2, 3].forEach(function (d) { lines('run', function (f) { return f.d === d && open(f); }, _omAlpha(OM_RUN[d], 0.28), 5 * k + 3); });
   lines('run', function (f) { return f.d >= 4; }, OM_RUN[4], 1.4 * k, [5, 4]);
+  // a run not on the resort's current map: thin and dashed in its colour, never routed (Yossi, 13.12)
+  [1, 2, 3].forEach(function (d) { lines('run', function (f) { return f.x && f.d === d; }, _omAlpha(OM_RUN[d], 0.75), 1.2 * k + 0.4, [3 + k, 4 + 2 * k]); });
   [1, 2, 3].forEach(function (d) { lines('run', function (f) { return f.d === d && open(f); }, OM_RUN[d], 1.9 * k + 0.4); });
   // lifts: black, the cabins thicker, the stations as rings; a closed one grey
   lines('lift', function (f) { return f.lt !== 'rack' && !shut(f); }, '#111', 1.6 * k + 0.4, null, 'butt');
@@ -26076,17 +26080,32 @@ function openCamFull(img) {
 }
 
 // the live stream, played in the site on a tap (13.12)
-var _wcamYTBtn = null;
-function wcamYT(on) {
-  var h = document.getElementById('wcam-yt'); if (!h) return;
-  if (_wcamYTBtn === null) _wcamYTBtn = h.innerHTML;
-  // closing puts the play button back, and with the frame gone the stream stops using data (13.12)
-  if (!on) { if (h.querySelector('iframe')) h.innerHTML = _wcamYTBtn; return; }
-  try { _gcEvent('webcam/video/zermatt', 'Live video Zermatt'); } catch (e) {}
-  h.innerHTML = '<div class="wcam-yt-f"><iframe src="https://www.youtube-nocookie.com/embed/live_stream?channel=UCgbBnwUsg4ps-EEhQXSFaxw&autoplay=1&mute=1&playsinline=1&rel=0" title="Fluhalp Zermatt live" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'
-    + '<button type="button" class="wcam-yt-x" onclick="wcamYT(0)" aria-label="' + L('סגירת הווידאו', 'Close the video') + '">×</button></div>'
-    + '<div class="wcam-video-more">' + L('שידור של מסעדת Fluhalp ביוטיוב. אם הוא לא משדר כרגע, תופיע הודעה של יוטיוב.', 'A stream by the Fluhalp restaurant on YouTube. If it is off the air, YouTube says so.') + '</div>';
+// live streams played in the site on a tap; × puts the button back and with
+// the frame gone the stream stops using data (13.12)
+var WCAM_PLAY = {
+  'wcam-yt': { ev: 'webcam/video/zermatt', name: 'Live video Zermatt',
+    src: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCgbBnwUsg4ps-EEhQXSFaxw&autoplay=1&mute=1&playsinline=1&rel=0',
+    note: ['שידור של מסעדת Fluhalp ביוטיוב. אם הוא לא משדר כרגע, תופיע הודעה של יוטיוב.', 'A stream by the Fluhalp restaurant on YouTube. If it is off the air, YouTube says so.'] },
+  // the Hermon site's own cameras (skihermon.co.il, "חרמון LIVE"), 13.12
+  'wcam-hr1': { ev: 'webcam/video/hermon-low', name: 'Live video Hermon lower',
+    src: 'https://g2.ipcamlive.com/player/player.php?alias=tahton&autoplay=1&mute=1&skin=white&disablestorageplayer=1&disabletimelapseplayer=1&disabledownloadbutton=1&disableframecapture=1',
+    note: ['המצלמה של אתר החרמון.', 'The Hermon site\'s own camera.'] },
+  'wcam-hr2': { ev: 'webcam/video/hermon-top', name: 'Live video Hermon upper',
+    src: 'https://g2.ipcamlive.com/player/player.php?alias=elion&autoplay=1&mute=1&skin=white&disablestorageplayer=1&disabletimelapseplayer=1&disabledownloadbutton=1&disableframecapture=1',
+    note: ['המצלמה של אתר החרמון.', 'The Hermon site\'s own camera.'] }
+};
+var _wcamBtn = {};
+function wcamPlay(id, on) {
+  var h = document.getElementById(id), c = WCAM_PLAY[id]; if (!h || !c) return;
+  if (_wcamBtn[id] === undefined) _wcamBtn[id] = h.innerHTML;
+  if (!on) { if (h.querySelector('iframe')) h.innerHTML = _wcamBtn[id]; return; }
+  try { _gcEvent(c.ev, c.name); } catch (e) {}
+  h.innerHTML = '<div class="wcam-yt-f"><iframe src="' + c.src + '" title="' + c.name + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'
+    + '<button type="button" class="wcam-yt-x" onclick="wcamPlay(\'' + id + '\',0)" aria-label="' + L('סגירת הווידאו', 'Close the video') + '">×</button></div>'
+    + '<div class="wcam-video-more">' + L(c.note[0], c.note[1]) + '</div>';
 }
+function wcamYT(on) { wcamPlay('wcam-yt', on); }
+function wcamStopAll() { for (var k in WCAM_PLAY) wcamPlay(k, 0); }
 function closeCamFull(fromBack) {
   var ov = document.getElementById('cam-fullscreen');
   var was = ov && ov.style.display === 'flex';
@@ -34694,6 +34713,22 @@ async function _admRenderUsers() {
         <a href="https://www.feratel.com/en/webcams/italy/aosta-valley/breuil-cervinia-seggiovia-goillet-6350" target="_blank" rel="noopener" data-en="Cervinia, Goillet (a panning clip, refreshed every few minutes)">צ'רוויניה, Goillet (סרטון סיבוב שמתחדש כל כמה דקות)</a> ·
         <a href="https://www.skylinewebcams.com/en/webcam/italia/valle-daosta/aosta/pila-monte-bianco.html" target="_blank" rel="noopener">Pila</a> ·
         <a href="https://www.skylinewebcams.com/en/webcam/italia/valle-daosta/ayas/champoluc.html" target="_blank" rel="noopener">Champoluc</a>
+      </div>
+      <!-- Mount Hermon: the site's own two cameras, live video that plays here (Yossi, 13.12) -->
+      <h4 class="wcam-video-h" data-en="🏔️ Mount Hermon, live video">🏔️ החרמון, וידאו חי</h4>
+      <div id="wcam-hr1">
+        <button type="button" class="wcam-video-main wcam-yt-b wcam-hr-b" onclick="wcamPlay('wcam-hr1',1)">
+          <span class="wcam-video-ic">📺</span>
+          <span><b data-en="Hermon, lower level">החרמון, המפלס התחתון</b><small data-en="The base, the lifts and the snow · tap to play">הבסיס, הרכבלים והשלג · ללחוץ כדי לנגן</small></span>
+          <span class="wcam-video-go">▶</span>
+        </button>
+      </div>
+      <div id="wcam-hr2">
+        <button type="button" class="wcam-video-main wcam-yt-b wcam-hr-b" onclick="wcamPlay('wcam-hr2',1)">
+          <span class="wcam-video-ic">📺</span>
+          <span><b data-en="Hermon, upper level">החרמון, המפלס העליון</b><small data-en="At the top, by the upper station · tap to play">למעלה, ליד התחנה העליונה · ללחוץ כדי לנגן</small></span>
+          <span class="wcam-video-go">▶</span>
+        </button>
       </div>
     </div>
 
