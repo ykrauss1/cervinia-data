@@ -86,7 +86,7 @@ var ROADS_URL = 'data/resort-roads.json';
 // Courmayeur - their village streets, small places and drawn map, each in
 // its own files beside Cervinia's (streets-pila.json ...), merged on load.
 // A part whose files are not there yet is simply left out.
-var MAP_PARTS = ['south', 'pila', 'courmayeur', 'monterosa', 'lathuile', 'hermon'];   // + Mount Hermon (13.12): its places only
+var MAP_PARTS = ['south', 'pila', 'courmayeur', 'monterosa', 'lathuile', 'hermon'];   // + Mount Hermon (13.12): its places, villages and background
 
 // The Italian side's runs, Breuil-Cervinia and Valtournenche, by where a run's
 // middle lies: west of 7.700 and south of 45.965. The Swiss runs by the
@@ -351,7 +351,7 @@ RESORT.text = {
   "setU.2": ["ה-Matterhorn Alpine Crossing פועל כל השנה, גם כשאין מסלול פתוח. אפשר לחצות לצרמט ברכבל, לא בגלישה", "The Matterhorn Alpine Crossing runs all year, even when no slope is open. You can cross to Zermatt by cable car, not on skis"],
   "setU.3": ["התחזית היא למשבים בפלטאו רוזה. היא אומרת מתי הרוח מסכנת את המעבר — לא אם הוא ייפתח.", "The forecast is for gusts at Plateau Rosa. It says when the wind puts the crossing at risk — not whether it will open."],
   "box.onclick.1": ["מרחק מצ'רוויניה ", "from Cervinia "],
-  "geoFix.1": ["אתה לא באזור צ'רוויניה. עברנו להדגמה: לחץ על המפה במקום שממנו יוצאים, בחר יעד ולחץ ▶ סע. כשתהיה באתר, \"איפה אני\" יראה את המיקום האמיתי.", "You are away from Cervinia. This is the demo: tap the map where you start, pick a destination and press ▶ Go. Once you are at the resort, \"Where am I\" shows your real position."],
+  "geoFix.1": ["אתה לא באזור {A}. עברנו להדגמה: לחץ על המפה במקום שממנו יוצאים, בחר יעד ולחץ ▶ סע. כשתהיה באתר, \"איפה אני\" יראה את המיקום האמיתי.", "You are away from {A}. This is the demo: tap the map where you start, pick a destination and press ▶ Go. Once you are at the resort, \"Where am I\" shows your real position."],
   "add.1": ["איטליה — צ׳רוויניה וולטורננש", "Italy — Cervinia and Valtournenche"],
   "add.2": ["שוויץ — צרמט", "Switzerland — Zermatt"],
   "add.3": ["צ׳רוויניה — הכפר (Cervinia)", "Cervinia — the village"],

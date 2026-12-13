@@ -51,6 +51,13 @@ VILLAGES = {
         (45.78, 6.955, 45.802, 6.985),     # Courmayeur and Dolonne
         (45.808, 6.945, 45.822, 6.965),     # Entrèves (Val Veny)
     ],
+    # (13.12.2026)
+    'hermon': [
+        (33.255, 35.735, 33.268, 35.752),     # Neve Ativ
+        (33.258, 35.755, 33.28, 35.785),      # Majdal Shams
+        (33.226, 35.745, 33.242, 35.768),     # Mas'ade
+        (33.295, 35.76, 33.32, 35.79),        # the Hermon site, its lower station and car parks
+    ],
 }
 WALKABLE = 'footway|pedestrian|residential|living_street|service|unclassified|tertiary|secondary|primary|path|steps|track|cycleway'
 

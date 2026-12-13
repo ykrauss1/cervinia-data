@@ -54,6 +54,13 @@ AREAS = {
         'box': (45.74, 6.86, 45.85, 7.03),
         'villages': [(45.78, 6.955, 45.802, 6.985), (45.808, 6.945, 45.822, 6.965)],
     },
+    # Mount Hermon (13.12.2026): the site and the villages below it - Neve Ativ,
+    # Majdal Shams, Mas'ade. Hebrew names first: the Hermon is shown in Hebrew only.
+    'hermon': {
+        'box': (33.22, 35.70, 33.34, 35.82),
+        'villages': [(33.255, 35.735, 33.268, 35.752), (33.258, 35.755, 33.28, 35.785), (33.226, 35.745, 33.242, 35.768)],
+        'he': True,
+    },
 }
 LAT0 = 45.95
 KX = 111320 * math.cos(math.radians(LAT0))
@@ -223,7 +230,7 @@ def main():
     pts, seen = [], set()
 
     def add(k, t, la, lo):
-        nm = t.get('name')
+        nm = (t.get('name:he') if AREAS[area].get('he') else None) or t.get('name')
         if not nm:
             return
         key = (k, nm, round(la * 300), round(lo * 300))
