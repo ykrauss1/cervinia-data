@@ -2130,7 +2130,7 @@ html[data-panel] #lessonsModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.184';
+  var v='v19.185';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -7020,6 +7020,29 @@ function _zlDay(d, i) {
 // Hebrew wants a prefix on a date and none on a word: "למחר", "ל-15.12"
 function _zlFor(d, i) { return i === 1 ? L('למחר', 'for tomorrow') : i === 0 ? L('להיום', 'for today') : L('ל-', 'for ') + _zlDay(d, i); }
 function _zlOn(d, i) { return i <= 1 ? _zlDay(d, i) : L('ב-', 'on ') + _zlDay(d, i); }
+// ── Back by cable car only, on a day the link is shut (Yossi, 13.12) ──
+// "Link closed" mostly means the glacier runs at the border are shut: on
+// 9-13.12 they were shut every day while Matterhorn Glacier Ride I ran in
+// gusts of 149 km/h. On 12.12 the whole lift chain from Zermatt to the
+// village was running at 13:00 although the link was "closed". Whether the
+// operator lets people cross that way on such a day we do not know, so the
+// page says "possibly" and sends them to ask. The chain, by the feed's names:
+//   Zermatt -> Trockener Steg: Zermatt-Furi + Furi-Trockener steg, or the
+//     four Matterhorn Express sections
+//   -> Testa Grigia: 3S Matterhorn Glacier Ride + 3S Matterhorn Glacier Ride II
+//   -> the village: Plateau Rosa + Cime Bianche Laghi + Breuil-Plan Maison
+function _zlLiftChain() {
+  var L = window._liveRow && window._liveRow.lifts_detail && window._liveRow.lifts_detail.lifts;
+  if (!Array.isArray(L) || !L.length) return null;
+  var st = {};
+  L.forEach(function (x) { if (x && x[1]) st[String(x[1]).toLowerCase()] = x[2]; });
+  var o = function (n) { return st[n.toLowerCase()] === 'O'; };
+  var up = (o('Zermatt-Furi (Matterhorn Express)') && o('Furi-Schwarzsee (Matterhorn Express)') && o('Schwarzsee-Furgg (Matterhorn Express)') && o('Furgg-Trockener Steg (Matterhorn Express)'))
+        || ((o('Zermatt-Furi') || o('Zermatt-Furi (Matterhorn Express)')) && o('Furi-Trockener steg'));
+  var cross = o('3S Matterhorn Glacier Ride') && o('3S Matterhorn Glacier Ride II');
+  var down = o('Plateau Rosa') && o('Cime Bianche Laghi') && (o('TC Breuil-Plan Maison') || o('FU Breuil-Plan Maison'));
+  return { up: up, cross: cross, down: down, all: !!(up && cross && down) };
+}
 async function openZermattForecast() {
   openM('zermattForecastModal');
   var d = window._liveData || {};
@@ -7101,11 +7124,19 @@ async function openZermattForecast() {
     bg = '#fff8e1'; border = '#ffb300';
   }
 
+  // closed officially, but every lift from Zermatt to the village running
+  if (zVal === 'CLOSED' && zNow !== 'AFTER' && zNow !== 'BEFORE') {
+    var ch = _zlLiftChain();
+    if (ch && ch.all) reason += '<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff8e1;border:1px solid #ffd54f;color:#5d4300;font-size:0.74rem;line-height:1.6;text-align:start;">🚡 '
+      + L('<b>ייתכן שאפשר לחזור מצרמט ברכבלים בלבד, בלי גלישה:</b> כל הרכבלים מצרמט ועד הכפר פועלים עכשיו: <bdi style="white-space:nowrap">Matterhorn Glacier Ride I</bdi> ו-<bdi style="white-space:nowrap">II</bdi>, ואחריהם <bdi style="white-space:nowrap">Plateau Rosa</bdi>, <bdi style="white-space:nowrap">Cime Bianche Laghi</bdi> ו-<bdi style="white-space:nowrap">Plan Maison</bdi>. מסלולי הגבול סגורים, ולא ידוע אם מאפשרים לעבור כך ביום שהלינק סגור. כדאי לוודא בקופה לפני שעולים.',
+          '<b>You may be able to come back from Zermatt by cable car only, without skiing:</b> every lift from Zermatt to the village is running now (Matterhorn Glacier Ride I and II, then Plateau Rosa, Cime Bianche Laghi and Plan Maison). The border runs are shut, and whether crossing this way is allowed on a day the link is closed we do not know. Ask at the ticket desk before going up.')
+      + '</div>';
+  }
   var el = document.getElementById('zermatt-crossing-assessment');
   if (el) { el.style.background = bg; el.style.border = '1.5px solid ' + border; }
   _set('crossing-icon', icon);
   _set('crossing-verdict', verdict);
-  _set('crossing-reason', reason);
+  var _cr = document.getElementById('crossing-reason'); if (_cr) _cr.innerHTML = reason;   // may carry the cable-car note
 
   // ── the deadline home, from the Zermatt briefing ──
   var ll = window._texts && window._texts.swiss && window._texts.swiss.last_lift;
