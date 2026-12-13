@@ -264,6 +264,16 @@ if (process.env.TOMTOM_KEY && data.lifts_detail) {
     data.lifts_detail.roads = await readRoads(process.env.TOMTOM_KEY, prevRoads);
   } catch (e) { console.warn('Roads not read:', e.message); }
 }
+// Mount Hermon (13.12): what is open there, from the resort's own page, in
+// the same JSON column - the page already reads it, no new column
+if (data.lifts_detail) {
+  try {
+    const { readHermon } = await import('./hermon.mjs');
+    const h = await readHermon();
+    if (h) data.lifts_detail.hermon = h;
+    else if (previous && previous.lifts_detail && previous.lifts_detail.hermon) data.lifts_detail.hermon = previous.lifts_detail.hermon;   // keep the last one, with its own time
+  } catch (e) { console.warn('Hermon not read:', e.message); }
+}
 console.log('SCRAPED DATA:', JSON.stringify(data, null, 2));
 
 await saveToSupabase(data);

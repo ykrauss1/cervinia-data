@@ -465,6 +465,13 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .wcam-yt-f { position:relative; margin-top:8px; padding-top:56.25%; border-radius:12px; overflow:hidden; background:#000; }
 .wcam-yt-f iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
 .wcam-hr-b { background:linear-gradient(135deg,#0d4f6b,#1c86a8); }
+.hr-nav { display:block; width:100%; padding:12px; border:none; border-radius:12px; background:#0a192f; color:#fff; font:inherit; font-size:0.98rem; font-weight:700; cursor:pointer; }
+.hr-status { margin:12px 0 4px; padding:10px 12px; border-radius:10px; background:#f5f8fb; border:1px solid #dfe8f1; font-size:0.82rem; color:#33475b; }
+.hr-st-h { font-weight:700; margin-bottom:6px; } .hr-st-h small { font-weight:400; color:#6b7c8f; }
+.hr-st-list { display:flex; flex-wrap:wrap; gap:5px; }
+.hr-st-i { padding:3px 8px; border-radius:12px; background:#fff; border:1px solid #dfe8f1; font-size:0.78rem; }
+.hr-st-O { border-color:#a8d5b0; background:#eef8f0; } .hr-st-F { color:#7d8691; }
+.hr-st-note, .hr-st-none { margin-top:6px; font-size:0.76rem; color:#5f6b7a; line-height:1.5; }
 .wcam-yt-x { position:absolute; top:6px; inset-inline-end:6px; z-index:2; width:34px; height:34px; border-radius:50%; border:none; background:rgba(0,0,0,.65); color:#fff; font-size:1.35rem; line-height:1; cursor:pointer; }
 .wcam-video-h { margin:18px 0 8px; font-size:0.98rem; color:#0a192f; }
 .wcam-video { margin:0 0 4px; }
@@ -2108,7 +2115,7 @@ html[data-panel] #zermattStayModal .panel-share:not(.inline) { top: -40px !impor
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.175';
+  var v='v19.176';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -7115,7 +7122,7 @@ window.addEventListener('resize', function () {
 // a person can read in a WhatsApp message and type from memory, and it
 // stays the same if the element behind it is ever renamed.
 var PANEL_LINKS = {
-  vote: 'voteModal',
+  vote: 'voteModal',   hermon: 'hermonModal',
   kosher:   'kosherModal',   pistes:  'pisteModal',
   webcams:  'webcamModal',   rental:  'rentalModal',
   lessons:  'lessonsModal',  skipass: 'skipassModal',
@@ -8104,6 +8111,7 @@ function openM(id) {
   _openModalId = id;
   if (m) setTimeout(function () { _wireModalScroll(m); }, 40);
   if (id === 'parkingModal') try { _roadsRender(); } catch (e) {}
+  if (id === 'hermonModal') try { hrPaint(); } catch (e) {}   // from a link (#hermon) too
   // which panels readers open (7.12): a GoatCounter event, once a visit
   // (a topic page such as /kosher/ opens its panel as the page itself: that
   // is a page view, already counted, not a panel opened)
@@ -8564,7 +8572,7 @@ function closeM(id) {
   if (typeof clearSearchMarks === 'function') clearSearchMarks();
   const m = document.getElementById(id); if (m) m.style.display = 'none';
   if (id === 'placeModal' && typeof placeVideosStop === 'function') placeVideosStop();   // a hidden player goes on playing
-  if (id === 'webcamModal' && typeof wcamStopAll === 'function') wcamStopAll();   // the same for the live streams
+  if ((id === 'webcamModal' || id === 'hermonModal') && typeof wcamStopAll === 'function') wcamStopAll();   // the same for the live streams
   var b = document.getElementById('modal-float-x'); if (b) b.classList.remove('on');
   if (_openModalId === id) _openModalId = null;
   var back = _modalReturn[id];
@@ -10534,7 +10542,7 @@ function navArea(k) {
 function _navAreasRow(act) {
   return '<div style="padding:8px 14px;border-bottom:1px solid #f0f3f7;font-size:0.78rem;color:#5f6b7a;">🗺️ ' + L('אתרי סקי נוספים במפה:', 'More ski areas on the map:') + '<br>'
     + NAV_AREAS.map(function (a) {
-        return '<button type="button" onclick="navArea(\'' + a[0] + '\')" style="margin:5px 0 0 5px;padding:4px 10px;border:1px solid #cfe0f2;border-radius:14px;background:#f7faff;color:#1a4b8c;font-family:inherit;font-size:0.8rem;cursor:pointer;">' + L(a[1], a[2]) + '</button>';
+        return '<button type="button" onclick="' + (a[0] === 'hermon' ? 'openHermon()' : 'navArea(\'' + a[0] + '\')') + '" style="margin:5px 0 0 5px;padding:4px 10px;border:1px solid #cfe0f2;border-radius:14px;background:#f7faff;color:#1a4b8c;font-family:inherit;font-size:0.8rem;cursor:pointer;">' + L(a[1], a[2]) + '</button>';
       }).join('') + '</div>';
 }
 // In a resort whose lifts are not in our live feed (Pila, Courmayeur,
@@ -10546,6 +10554,12 @@ function _geoAreaNote(ll) {
   GEO.areaNoted = GEO.areaNoted || {};
   if (GEO.areaNoted[n[1]]) return;
   GEO.areaNoted[n[1]] = 1;
+  if (n[1] === 'Mount Hermon') {
+    var h = _hrLive();
+    _backToast(h && h._anyOpen ? L('ניווט בחרמון: מה שסגור לפי אתר החרמון לא ייכלל בדרך.', 'Hermon navigation: what the Hermon site lists as closed is kept off the way.')
+      : L('ניווט בחרמון: אין עכשיו מידע על פתיחת המעליות.', 'Hermon navigation: no information now on which lifts are open.'));
+    return;
+  }
   _backToast(L('ניווט ב' + n[0] + ': אין מידע על פתיחת המעליות.', 'Navigation in ' + n[1] + ': no information on which lifts are open.'));
 }
 // ── in a car: on to Waze (Yossi, 8.12.2026: "connect to Waze when it is
@@ -12038,6 +12052,7 @@ function _skiHoursState(feed) {
   return now < a ? 'later' : now >= b ? 'closed' : 'open';
 }
 function skiLiftState(w) {
+  var hs = _hrState(w); if (hs) return hs;      // Mount Hermon: its own list, never Cervinia's (13.12)
   var st = _skiLiftState0(w);
   return st === 'open' ? _skiHoursState(w.feed || '') : st;
 }
@@ -12114,6 +12129,95 @@ function _skiWayIn(g, i) {
     && g._wayEdges[i].forEach(function (k) { var nd = g.nodes[g.edges[k][0]]; la += nd[0]; lo += nd[1]; n++; });
   return (g._in[i] = n > 0 && la / n >= box[0] && la / n <= box[2] && lo / n >= box[1] && lo / n <= box[3]);
 }
+// ── Mount Hermon: what is open, from the resort's own page (Yossi, 13.12) ──
+// The scraper reads skihermon.co.il/גולשים/ into lifts_detail.hermon:
+// { at, rows: [[name, 'O'|'F'|'U', 'l'|'r'|'']] }. The list there has ten
+// rows, not every lift and run; what it does not name stays unknown. When
+// every row reads closed (the whole summer, every night) it says nothing
+// about the way: the route is not stopped, and the panel says the site is shut.
+var HR_MAX_MIN = 180;
+function _hrLive() {
+  var d = window._liveRow && window._liveRow.lifts_detail, h = d && d.hermon;
+  if (!h || !Array.isArray(h.rows) || !h.rows.length) return null;
+  var age = (Date.now() - new Date(h.at).getTime()) / 60000;
+  if (!(age >= -10 && age <= HR_MAX_MIN)) return null;
+  h._age = age;
+  h._anyOpen = h.rows.some(function (r) { return r[1] === 'O'; });
+  return h;
+}
+function _hrTok(s) {
+  return String(s || '').replace(/\([^)]*\)/g, ' ').replace(/בי["״']?ה?["״']?ס(?=[\s,.]|$)/g, 'בית ספר')
+    .replace(/["״'׳]/g, '').replace(/טי-?\s?בר/g, 'טיבר').split(/[\s,.\-]+/)
+    .filter(function (x) { return x && x !== 'מסלול' && x !== 'לסקי'; });
+}
+// mark the Hermon ways once per graph (south of 40°: nothing else is)
+function _hrMark(g) {
+  if (!g || g._hrDone) return;
+  g._hrDone = 1;
+  g.edges.forEach(function (e) {
+    var w = e[2] >= 0 ? g.ways[e[2]] : null, n = g.nodes[e[0]];
+    if (w && n && n[0] < 40) w._hr = 1;
+  });
+}
+// way -> 'open'/'closed', from the list, worked out once per reading
+function _hrMap(h) {
+  var g = SKI.graph;
+  if (h._map && h._mapG === g) return h._map;
+  var m = {}; h._map = m; h._mapG = g;
+  var ways = g.ways.filter(function (w) { return w && w._hr; });
+  h.rows.forEach(function (r) {
+    if (r[1] !== 'O' && r[1] !== 'F') return;
+    var t = _hrTok(r[0]), lift = r[2] === 'l' || (r[2] !== 'r' && /רכבל|טיבר|מעלית|מסוע/.test(t.join(' ')));
+    var num = t.length === 1 && /^\d+$/.test(t[0]) ? t[0] : '';
+    var best = [], extra = 99;
+    ways.forEach(function (w) {
+      if ((w.k === 'l') !== lift) return;
+      if (num) { if (String(w.ref || '').replace(/[a-z]+$/i, '') === num) best.push(w); return; }
+      var wt = _hrTok(w.name);
+      if (!t.length || !t.every(function (x) { return wt.indexOf(x) >= 0; })) return;
+      var ex = wt.length - t.length;
+      if (ex < extra) { extra = ex; best = [w]; } else if (ex === extra) best.push(w);
+    });
+    // a run keeps its stretches together: every stretch with the same number
+    if (!lift && best.length) {
+      var refs = best.map(function (w) { return String(w.ref || '').replace(/[a-z]+$/i, ''); });
+      ways.forEach(function (w) { if (w.k === 'p' && w.name && best.indexOf(w) < 0 && best.some(function (b) { return b.name === w.name; })
+        && refs.indexOf(String(w.ref || '').replace(/[a-z]+$/i, '')) >= 0) best.push(w); });
+    }
+    best.forEach(function (w) { m[w.id] = r[1] === 'O' ? 'open' : 'closed'; });
+  });
+  return m;
+}
+// null: not a Hermon way (Cervinia's rules apply); else its state
+function _hrState(w) {
+  if (!w || !SKI.graph) return null;
+  _hrMark(SKI.graph);
+  if (!w._hr) return null;
+  if (SKI.ignoreLive) return 'unknown';
+  var h = _hrLive();
+  if (!h || !h._anyOpen) return 'unknown';
+  return _hrMap(h)[w.id] || 'unknown';
+}
+// the panel's list
+function hrPaint() {
+  var el = document.getElementById('hr-status'); if (!el) return;
+  var h = _hrLive();
+  if (!h) {
+    el.innerHTML = '<div class="hr-st-none">' + L('עוד אין קריאה עדכנית מאתר החרמון. כשתהיה, יופיע כאן מה פתוח.', 'No recent reading from the Hermon site yet. When there is one, what is open shows here.') + '</div>';
+    return;
+  }
+  var mins = Math.max(0, Math.round(h._age));
+  var head = h._anyOpen
+    ? L('מה פתוח עכשיו, לפי אתר החרמון', 'What is open now, by the Hermon site')
+    : L('לפי אתר החרמון, הכול סגור כרגע', 'By the Hermon site, everything is closed now');
+  el.innerHTML = '<div class="hr-st-h">' + head + ' <small>· ' + L('נבדק לפני <bdi>' + mins + '</bdi> דק\'', 'checked <bdi>' + mins + '</bdi> min ago') + '</small></div>'
+    + '<div class="hr-st-list">' + h.rows.map(function (r) {
+        var ic = r[1] === 'O' ? '✅' : r[1] === 'F' ? '⛔' : '❔';
+        return '<span class="hr-st-i hr-st-' + r[1] + '">' + ic + ' '  + escHtml(r[0]) + '</span>';
+      }).join('') + '</div>'
+    + (h._anyOpen ? '<div class="hr-st-note">' + L('הניווט לא שולח במסלולים ובמעליות שסגורים לפי הרשימה. מה שלא ברשימה, אין עליו מידע.', 'The navigation keeps off what the list says is closed. What the list does not name, we know nothing about.') + '</div>' : '');
+}
+function openHermon() { openM('hermonModal'); }
 // SKI_RUN_BOX: in resorts/cervinia.js
 // Closed runs drawn over the map: grey and dashed, so it is plain what is not
 // open today. Drawn again only when the feed's reading changes.
@@ -12173,6 +12277,9 @@ function _skiClosedDraw() {
 }
 function skiRunState(w, wi) {
   if (!w || w.k !== 'p') return 'unknown';
+  // Mount Hermon: its own list. Its runs are numbered 1, 2, 3 too, and a
+  // number alone used to hand them the state of Cervinia's run 1, 2, 3 (13.12)
+  var hs = _hrState(w); if (hs) return hs;
   var d = _skiLive(), idx = d && _skiRunIdx(d), g = SKI.graph;
   if (!idx || !g) return 'unknown';
   var inside = wi !== undefined && _skiWayIn(g, wi);
@@ -32102,7 +32209,7 @@ const SEARCH_INDEX = [
   { text: 'לה טואיל la thuile ניווט', action: "navArea('lathuile')", icon: '🧭', label: 'ניווט בלה טואיל', en: ['la thuile navigation', 'Navigation in La Thuile'] },
   { text: 'טורגנון torgnon ניווט', action: "navArea('torgnon')", icon: '🧭', label: 'ניווט בטורגנון', en: ['torgnon navigation', 'Navigation in Torgnon'] },
   { text: 'שמואה chamois ניווט', action: "navArea('chamois')", icon: '🧭', label: 'ניווט בשמואה', en: ['chamois navigation', 'Navigation in Chamois'] },
-  { text: 'חרמון החרמון hermon ניווט סקי בארץ ישראל', action: "navArea('hermon')", icon: '🧭', label: 'ניווט בחרמון', en: ['mount hermon israel navigation', 'Navigation on Mount Hermon'] },
+  { text: 'חרמון החרמון hermon ניווט סקי בארץ ישראל מצלמות מה פתוח מעליות', action: "openHermon()", icon: '🏔️', label: 'החרמון: ניווט, מה פתוח ומצלמות', en: ['mount hermon israel navigation cameras open lifts', 'Mount Hermon: navigation, what is open, cameras'] },
   { text: 'ילדים משפחה תינוק פעוט מיני קלאב פארק שלג טיובינג מזחלת kids children family', action: "openM('kidsModal')", icon: '⛄', label: 'צ\'רוויניה עם ילדים', en: ['kids children family baby toddler snow park tubing sledge', 'Cervinia with children'] },
   { text: 'חברים קבוצה משפחה שיתוף מיקום איפה החברים מפה ניווט', action: "openFriendsPanel()", icon: '👥', label: 'חברים על המפה', en: ['friends group family share location where are my friends map', 'Friends on the map'] },
 ];
@@ -34714,8 +34821,33 @@ async function _admRenderUsers() {
         <a href="https://www.skylinewebcams.com/en/webcam/italia/valle-daosta/aosta/pila-monte-bianco.html" target="_blank" rel="noopener">Pila</a> ·
         <a href="https://www.skylinewebcams.com/en/webcam/italia/valle-daosta/ayas/champoluc.html" target="_blank" rel="noopener">Champoluc</a>
       </div>
-      <!-- Mount Hermon: the site's own two cameras, live video that plays here (Yossi, 13.12) -->
-      <h4 class="wcam-video-h" data-en="🏔️ Mount Hermon, live video">🏔️ החרמון, וידאו חי</h4>
+    </div>
+
+    <!-- Fullscreen overlay -->
+    <div id="cam-fullscreen" onclick="closeCamFull()"
+         style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:9999;cursor:zoom-out;align-items:center;justify-content:center;">
+      <!-- a close button of its own: a reader did not know a tap closes it (12.12) -->
+      <button type="button" class="cam-full-x" onclick="event.stopPropagation();closeCamFull()" aria-label="סגירה" data-en-aria-label="Close">×</button>
+      <img id="cam-full-img" style="max-width:95vw;max-height:90vh;border-radius:8px;box-shadow:0 0 40px rgba(0,0,0,0.8);">
+      <div id="cam-full-label" style="position:absolute;bottom:20px;left:50%;transform:translateX(-50%);color:white;font-size:0.9rem;background:rgba(0,0,0,0.5);padding:6px 16px;border-radius:20px;"></div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- 🏔️ Mount Hermon - a part of its own (Yossi, 13.12: not among the
+     Cervinia webcams; with the Hermon navigation, apart from the rest) -->
+<div id="hermonModal" class="modal" onclick="if(event.target===this)closeM('hermonModal')">
+  <div class="modal-content" style="max-width:560px;max-height:94vh;overflow-y:auto;padding:24px 20px;">
+    <span class="close-btn" onclick="closeM('hermonModal')">×</span>
+    <h3 style="margin:0 0 4px;font-size:1.15rem;" data-en="🏔️ Mount Hermon">🏔️ החרמון</h3>
+    <p style="margin:0 0 12px;color:#5f6b7a;font-size:0.82rem;line-height:1.55;" data-en="Navigation on the runs and lifts of the Hermon ski site, what is open, and its cameras.">ניווט במסלולים ובמעליות של אתר החרמון, מה פתוח, והמצלמות שלו.</p>
+    <button type="button" class="hr-nav" onclick="closeM('hermonModal');navArea('hermon')" data-en="🧭 Navigation on Mount Hermon">🧭 ניווט בחרמון</button>
+    <div id="hr-status" class="hr-status"></div>
+    <div class="wcam-video">
+      <h4 class="wcam-video-h" data-en="📺 Live video">📺 וידאו חי</h4>
+      <!-- the site's own two cameras, live video that plays here (13.12) -->
       <div id="wcam-hr1">
         <button type="button" class="wcam-video-main wcam-yt-b wcam-hr-b" onclick="wcamPlay('wcam-hr1',1)">
           <span class="wcam-video-ic">📺</span>
@@ -34731,19 +34863,11 @@ async function _admRenderUsers() {
         </button>
       </div>
     </div>
-
-    <!-- Fullscreen overlay -->
-    <div id="cam-fullscreen" onclick="closeCamFull()"
-         style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:9999;cursor:zoom-out;align-items:center;justify-content:center;">
-      <!-- a close button of its own: a reader did not know a tap closes it (12.12) -->
-      <button type="button" class="cam-full-x" onclick="event.stopPropagation();closeCamFull()" aria-label="סגירה" data-en-aria-label="Close">×</button>
-      <img id="cam-full-img" style="max-width:95vw;max-height:90vh;border-radius:8px;box-shadow:0 0 40px rgba(0,0,0,0.8);">
-      <div id="cam-full-label" style="position:absolute;bottom:20px;left:50%;transform:translateX(-50%);color:white;font-size:0.9rem;background:rgba(0,0,0,0.5);padding:6px 16px;border-radius:20px;"></div>
+    <div class="wcam-video-more" style="margin-top:12px;"><span data-en="On the Hermon site:">באתר החרמון:</span>
+      <a href="https://skihermon.co.il/%D7%92%D7%95%D7%9C%D7%A9%D7%99%D7%9D/" target="_blank" rel="noopener" data-en="the skiers' page, with the piste map">עמוד הגולשים, עם מפת המסלולים</a>
     </div>
-
   </div>
 </div>
-
 
 <!-- 🅿️ Parking + 🚨 Emergency Modal -->
 <div id="parkingModal" class="modal" onclick="if(event.target===this)closeM('parkingModal')">
