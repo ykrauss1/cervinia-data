@@ -2118,7 +2118,7 @@ html[data-panel] #zermattStayModal .panel-share:not(.inline) { top: -40px !impor
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.178';
+  var v='v19.179';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -19527,7 +19527,34 @@ function gsSuggest() {
     + GS_SUGGEST.map(function (x) { var w = L(x[0], x[1]); return '<button type="button" onmousedown="event.preventDefault();gsPick(\'' + escJs(w) + '\')">' + esc(w) + '</button>'; }).join('')
     + '<br><button type="button" onmousedown="event.preventDefault();closeGlobalSearch();openGuides()" style="margin-top:8px;">📚 ' + L('כל המדריכים', 'All the guides') + '</button></div>';
   box.style.display = 'block';
+  _gsFit(box);
 }
+// The results hang from the search box. On a narrow phone the box can sit at
+// the left edge, and the list, opening from its right end, ran off the screen
+// (a reader's screenshot, 13.12). When it would not fit, it spans the screen
+// under the box, and stops above the keyboard.
+function _gsFit(box) {
+  try {
+    var bar = document.getElementById('global-search-bar');
+    box.style.position = 'absolute'; box.style.left = ''; box.style.right = ''; box.style.top = '';
+    box.style.insetInlineStart = '0'; box.style.maxWidth = 'min(92vw,380px)'; box.style.minWidth = '250px'; box.style.maxHeight = '320px';
+    var r = box.getBoundingClientRect(), vw = window.innerWidth || document.documentElement.clientWidth;
+    var vv = window.visualViewport, vh = vv ? vv.height + vv.offsetTop : window.innerHeight;
+    if (r.left < 6 || r.right > vw - 6) {
+      var b = bar ? bar.getBoundingClientRect() : { bottom: r.top - 6 };
+      box.style.position = 'fixed'; box.style.insetInlineStart = 'auto';
+      box.style.left = '8px'; box.style.right = '8px'; box.style.top = Math.round(b.bottom + 6) + 'px';
+      box.style.maxWidth = 'none'; box.style.minWidth = '0';
+      r = box.getBoundingClientRect();
+    }
+    box.style.maxHeight = Math.max(140, Math.min(320, Math.round(vh - r.top - 10))) + 'px';
+  } catch (e) {}
+}
+// the keyboard opens after the list does: fit it again
+try { (window.visualViewport || window).addEventListener('resize', function () {
+  var box = document.getElementById('global-search-results');
+  if (box && box.style.display === 'block') _gsFit(box);
+}); } catch (e) {}
 function gsPick(w) {
   var inp = document.getElementById('global-search-input');
   if (!inp) return;
@@ -32608,6 +32635,7 @@ function globalSearch(q) {
     }).join('');
   }
   box.style.display = 'block';
+  _gsFit(box);
 }
 
 document.addEventListener('click', function(e) {
