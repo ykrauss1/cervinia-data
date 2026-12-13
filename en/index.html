@@ -461,6 +461,9 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .wcam-video-go { margin-inline-start:auto; font-size:1.1rem; opacity:.8; flex:none; }
 .wcam-video-more { font-size:0.74rem; color:#6b7c8f; margin-top:6px; }
 .wcam-video-more a { color:#1a5fb4; }
+.wcam-yt-b { width:100%; margin-top:8px; border:none; font:inherit; text-align:start; cursor:pointer; background:linear-gradient(135deg,#7a1020,#c62a35); }
+.wcam-yt-f { position:relative; margin-top:8px; padding-top:56.25%; border-radius:12px; overflow:hidden; background:#000; }
+.wcam-yt-f iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
 /* the arrows at the ends of a row that scrolls sideways (10.12) */
 .hs-on { position:relative; }
 .hs-pin { position:sticky; flex:none; width:0; align-self:stretch; z-index:3; pointer-events:none; }
@@ -25827,6 +25830,13 @@ function openCamFull(img) {
   try { if (!history.state || history.state.cl !== 'cam') history.pushState({ cl: 'cam' }, '', location.href); } catch (e) {}
 }
 
+// the live stream, played in the site on a tap (13.12)
+function wcamYT() {
+  var h = document.getElementById('wcam-yt'); if (!h) return;
+  try { _gcEvent('webcam/video/zermatt', 'Live video Zermatt'); } catch (e) {}
+  h.innerHTML = '<div class="wcam-yt-f"><iframe src="https://www.youtube-nocookie.com/embed/live_stream?channel=UCgbBnwUsg4ps-EEhQXSFaxw&autoplay=1&mute=1&playsinline=1&rel=0" title="Fluhalp Zermatt live" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'
+    + '<div class="wcam-video-more">' + L('שידור של מסעדת Fluhalp ביוטיוב. אם הוא לא משדר כרגע, תופיע הודעה של יוטיוב.', 'A stream by the Fluhalp restaurant on YouTube. If it is off the air, YouTube says so.') + '</div>';
+}
 function closeCamFull(fromBack) {
   var ov = document.getElementById('cam-fullscreen');
   var was = ov && ov.style.display === 'flex';
@@ -34292,7 +34302,7 @@ async function _admRenderUsers() {
     <span class="close-btn" onclick="closeM('webcamModal')">×</span>
     <h3 style="margin:0 0 4px;font-size:1.15rem;" data-en="📷 Live webcams — Cervinia">📷 מצלמות חי — Cervinia</h3>
     <!-- in a colour of its own: a reader missed it in grey (12.12) -->
-    <p class="wcam-note" data-en="📸 These are live pictures, not video: they refresh every few minutes from the official website. For live video, the button below">📸 אלה תמונות חיות, לא וידאו: הן מתעדכנות כל כמה דקות מהאתר הרשמי. לווידאו חי, הכפתור שמתחת</p>
+    <p class="wcam-note" data-en="📸 These are live pictures, not video: they refresh every few minutes from the official website. For live video, the buttons below">📸 אלה תמונות חיות, לא וידאו: הן מתעדכנות כל כמה דקות מהאתר הרשמי. לווידאו חי, הכפתורים שמתחת</p>
 
     <!-- Real moving video (Yossi, 10.12: "people want to see movement").
          Not embedded - SkylineWebcams offers no embedding; it opens there. -->
@@ -34302,8 +34312,19 @@ async function _admRenderUsers() {
         <span><b data-en="Live video from Cervinia">וידאו חי מצ'רוויניה</b><small data-en="The runs from Plateau Rosa down to Valtournenche · opens at SkylineWebcams, press ▶">המסלולים מ-Plateau Rosa ל-Valtournenche · נפתח ב-SkylineWebcams, ללחוץ ▶</small></span>
         <span class="wcam-video-go">↗</span>
       </a>
-      <div class="wcam-video-more"><span data-en="More live video around (not always on air):">עוד וידאו חי באזור (לא תמיד משדר):</span>
-        <a href="https://www.skylinewebcams.com/en/webcam/schweiz/canton-of-valais/zermatt/zermatt.html" target="_blank" rel="noopener">Zermatt</a> ·
+      <!-- A live stream that can play here, in the site (13.12): Fluhalp, up
+           in Zermatt's Rothorn area, facing the Matterhorn. Loaded only on a
+           tap - a video stream is heavy on a phone's data. Embedded by the
+           channel, not by one broadcast, so a restarted stream still plays. -->
+      <div id="wcam-yt">
+        <button type="button" class="wcam-video-main wcam-yt-b" onclick="wcamYT()">
+          <span class="wcam-video-ic">📺</span>
+          <span><b data-en="Live video from Zermatt, right here">וידאו חי מצרמט, כאן באתר</b><small data-en="Fluhalp, on the Swiss side of the ski area, facing the Matterhorn · tap to play">Fluhalp, בצד השווייצי של אזור הסקי, מול המטרהורן · ללחוץ כדי לנגן</small></span>
+          <span class="wcam-video-go">▶</span>
+        </button>
+      </div>
+      <div class="wcam-video-more"><span data-en="More moving video around:">עוד וידאו באזור:</span>
+        <a href="https://www.feratel.com/en/webcams/italy/aosta-valley/breuil-cervinia-seggiovia-goillet-6350" target="_blank" rel="noopener" data-en="Cervinia, Goillet (a panning clip, refreshed every few minutes)">צ'רוויניה, Goillet (סרטון סיבוב שמתחדש כל כמה דקות)</a> ·
         <a href="https://www.skylinewebcams.com/en/webcam/italia/valle-daosta/aosta/pila-monte-bianco.html" target="_blank" rel="noopener">Pila</a> ·
         <a href="https://www.skylinewebcams.com/en/webcam/italia/valle-daosta/ayas/champoluc.html" target="_blank" rel="noopener">Champoluc</a>
       </div>
