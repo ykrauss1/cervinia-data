@@ -9787,7 +9787,7 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     closeM('costModal');
     return out;
   });
-  const need = [/אין החזר/, /4 ימים קדימה/, /14 ימים/, /שבוע שלם ברצף/, /€52/, /בכל בוקר כרטיס יומי/, /היעזרו במחשבון/, /ולטורננש/];
+  const need = [/אין החזר/, /4 ימים קדימה/, /14 ימים/, /שבוע שלם ברצף/, /€52/, /בכל בוקר סקי פס יומי/, /היעזרו במחשבון/, /ולטורננש/];
   const miss = need.filter(re => !re.test(r.txt)).map(String);
   if (!r.visible || !r.before) fail(T, `the price list is not a closed line at the top with the advice under it (shown ${r.visible}, order ${r.before})`); else ok();
   if (miss.length) fail(T, `the advice lacks: ${miss.join(' ')}`); else ok();
