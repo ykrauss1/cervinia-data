@@ -77,7 +77,8 @@ const STATIC = ['./index.html', './manifest.json', './icon-192.png',
                 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
                 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
                 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
-                'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'];
+                'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css',
+                'https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js'];
 
 // Libraries are pinned to a version in their address, so a cached copy is
 // the same file the network would send.

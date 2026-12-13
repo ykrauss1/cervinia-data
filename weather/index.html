@@ -2136,7 +2136,7 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.192';
+  var v='v19.193';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -9039,6 +9039,10 @@ function loadMap(type) {
 var GEO = { map: null, watch: null, me: null, acc: null, first: true, lib: null, hi: true };
 // GEO_HOME: in resorts/cervinia.js
 var GEO_LEAFLET = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
+// Leaflet turns the map only with this addition (leaflet-rotate): the
+// Hermon's map with the top of the mountain up, as its official map is
+// drawn (Yossi, 13.12). Without it the map simply stays north up.
+var GEO_ROTATE = 'https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js';
 
 // One run, every piece of it, drawn on the "where am I" map: the pieces are
 // found in the ski map by their names, so a run that the map splits in three
@@ -9101,10 +9105,20 @@ function _geoLib() {
     sc.src = GEO_LEAFLET + 'leaflet.js';
     sc.onload = function () {
       var lf = window.L;
-      if (lf && lf.noConflict) { lf.noConflict(); }
-      window.L = keep;
-      window.Leaflet = lf;
-      resolve(lf);
+      var done = function () {
+        if (lf && lf.noConflict) { lf.noConflict(); }
+        window.L = keep;
+        window.Leaflet = lf;
+        GEO.rot = !!(lf && lf.Map && lf.Map.prototype.setBearing);
+        resolve(lf);
+      };
+      // the turning addition. It asks for the global L every time it works,
+      // and here L is the site's translation helper - so it is run with
+      // Leaflet handed to it as its L.
+      fetch(GEO_ROTATE).then(function (r) { return r.ok ? r.text() : ''; }).then(function (code) {
+        if (code) { try { (new Function('L', code))(lf); } catch (e) {} }
+        done();
+      }).catch(done);
     };
     sc.onerror = function () { GEO.lib = null; reject(new Error('leaflet')); };
     document.head.appendChild(sc);
@@ -9112,6 +9126,39 @@ function _geoLib() {
   return GEO.lib;
 }
 
+// a pane of our own turns with the map: inside the turning pane when there is one
+function _geoPane(map, name) { return map.createPane(name, map._rotatePane || undefined); }
+// the map's turn, in degrees (0: north up)
+function _mapB() { try { return GEO.map && GEO.map.getBearing ? GEO.map.getBearing() || 0 : 0; } catch (e) { return 0; } }
+// Mount Hermon: the top of the mountain is east of the lower station, so a
+// north-up map lays the lifts on their side. Its map is turned so the
+// mountain's top is up, as the official map is drawn (Yossi, 13.12).
+// Turned once on the way in and back on the way out - a skier who turns it
+// back himself is not fought every move.
+var HERMON_UP = 100;      // the direction that is "up" there, degrees from north
+function _geoAutoBearing() {
+  var map = GEO.map;
+  if (!map || !map.setBearing) return;
+  var c = map.getCenter(), inH = _skiDist([c.lat, c.lng], [33.309, 35.778]) < 15000;
+  if (inH === GEO.inHermon) return;
+  GEO.inHermon = inH;
+  map.setBearing(inH ? -HERMON_UP : 0);
+}
+// north, shown while the map is turned
+function _geoNorthPaint() {
+  var map = GEO.map; if (!map) return;
+  var b = _mapB(), el = document.getElementById('map-geo-north');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'map-geo-north';
+    el.setAttribute('aria-label', L('צפון', 'North'));
+    el.style.cssText = 'position:absolute;top:10px;right:10px;z-index:800;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none;display:none;';
+    el.innerHTML = '<svg viewBox="0 0 30 30" width="30" height="30"><g><path d="M15 4 L19.5 15 L15 13 L10.5 15 Z" fill="#d93025"/><path d="M15 26 L19.5 15 L15 17 L10.5 15 Z" fill="#9aa3ad"/></g></svg>';
+    map.getContainer().appendChild(el);
+  }
+  el.style.display = b ? '' : 'none';
+  el.firstChild.firstChild.setAttribute('transform', 'rotate(' + Math.round(b) + ' 15 15)');
+  try { _meUpdate(); } catch (e) {}
+}
 function geoOpen() {
   var ph = document.getElementById('map-placeholder');
   var wrap = document.getElementById('map-geo-wrap');
@@ -9120,7 +9167,11 @@ function geoOpen() {
     if (ph) ph.style.display = 'none';
     if (wrap) wrap.style.display = 'flex';
     if (!GEO.map) {
-      GEO.map = lf.map('map-geo', { zoomControl: true, attributionControl: true }).setView(GEO_HOME, 14);
+      GEO.map = lf.map('map-geo', GEO.rot
+        ? { zoomControl: true, attributionControl: true, rotate: true, bearing: 0, rotateControl: false, touchRotate: false, shiftKeyRotate: false, compassBearing: false }
+        : { zoomControl: true, attributionControl: true }).setView(GEO_HOME, 14);
+      GEO.map.on('moveend', _geoAutoBearing);
+      GEO.map.on('rotate', _geoNorthPaint);
       // the runs lie east of the village and nothing much to its west: the
       // village a fifth of the width left of the middle (3.12)
       setTimeout(function () { try { if (!GEO.me) { GEO.map.invalidateSize(); GEO.map.panBy([Math.round(GEO.map.getSize().x * 0.2), 0], { animate: false }); } } catch (e) {} }, 120);
@@ -9502,12 +9553,13 @@ function _meIcon(st, hdg) {
 function _meUpdate() {
   if (!GEO.me || !GEO.me.setIcon) return;
   var st = _meState(), h = GEO.hdg == null ? null : Math.round(GEO.hdg / 10) * 10 % 360;
-  st.face = _meFacing(st.b != null ? st.b : GEO.hdg, Date.now());
-  var sig = st.k + st.d + (st.fast ? 'f' : '') + (st.board ? 'b' : '') + st.face + '|' + h;
+  var mb = _mapB(), fb = st.b != null ? st.b : GEO.hdg;
+  st.face = _meFacing(fb == null ? fb : (fb + mb + 360) % 360, Date.now());     // left or right on the screen, the map turned or not
+  var sig = st.k + st.d + (st.fast ? 'f' : '') + (st.board ? 'b' : '') + st.face + '|' + h + '|' + Math.round(mb);
   GEO.meState = st;
   if (sig === ME.sig) return;
   ME.sig = sig;
-  GEO.me.setIcon(_meIcon(st, h));
+  GEO.me.setIcon(_meIcon(st, h == null ? h : h + _mapB()));
 }
 function _geoFix(pos) {
   var lf = window.Leaflet;
@@ -10059,7 +10111,7 @@ function _geoDestPaint0() {
   var deg = _geoBearing(here, d.ll), i = Math.round(deg / 45) % 8;
   var dist = m < 1000 ? (Math.round(m / 10) * 10) + L(' מ\'', ' m')
                       : (m / 1000).toFixed(1) + L(' ק״מ', ' km');
-  var arrow = '<span aria-hidden="true" style="display:inline-block;transform:rotate(' + Math.round(deg) + 'deg);font-weight:bold;color:#d93025;">↑</span>';
+  var arrow = '<span aria-hidden="true" style="display:inline-block;transform:rotate(' + Math.round(deg + _mapB()) + 'deg);font-weight:bold;color:#d93025;">↑</span>';
   var crow = dist + L(' בקו אוויר · ', ' as the crow flies · ') + arrow + ' ' + L(_GEO_DIRS_HE[i], _GEO_DIRS_EN[i]);
 
   // the route: computed again when the destination or the level changes,
@@ -11731,7 +11783,7 @@ function _navPaint() {
   if (!rt) {
     var deg = _geoBearing(here, d.ll), i = Math.round(deg / 45) % 8;
     card.style.background = '#3c4043';
-    card.innerHTML = '<span style="' + big + 'display:inline-block;transform:rotate(' + Math.round(deg) + 'deg);">⬆</span><div><div style="font-weight:700;">'
+    card.innerHTML = '<span style="' + big + 'display:inline-block;transform:rotate(' + Math.round(deg + _mapB()) + 'deg);">⬆</span><div><div style="font-weight:700;">'
       + esc(_navFmtDist(m) + ' · ' + L(_GEO_DIRS_HE[i], _GEO_DIRS_EN[i])) + '</div><div style="font-size:0.8rem;opacity:0.85;">'
       + (function () {
           if (!SKI.graph) return esc(L('טוען את מפת הניווט…', 'Loading the route map…'));
@@ -13345,7 +13397,7 @@ function geoTraffic(on, visit) {
   var c = document.getElementById('map-geo-traffic'); if (c) c.checked = !!on;
   var lf = window.Leaflet;
   if (!lf || !GEO.map) return;
-  if (!GEO.map.getPane('trafficPane')) { var pn = GEO.map.createPane('trafficPane'); pn.style.zIndex = 410; pn.style.pointerEvents = 'none'; }
+  if (!GEO.map.getPane('trafficPane')) { var pn = _geoPane(GEO.map, 'trafficPane'); pn.style.zIndex = 410; pn.style.pointerEvents = 'none'; }
   if (on) {
     GEO.traffic = GEO.traffic || lf.tileLayer(_trafficUrl(), { pane: 'trafficPane', maxNativeZoom: 18, maxZoom: 20, opacity: 0.9,
       attribution: L('תנועה', 'Traffic') + ' © <a href="https://www.tomtom.com" target="_blank">TomTom</a>' });
@@ -14145,7 +14197,18 @@ function _omAlpha(hex, a) {
 }
 function _omLabels(ctx, z, s, o, x0, y0, x1, y1) {
   var taken = [], FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif', hits = OURMAP.hits = [];
-  function free(r) { for (var i = 0; i < taken.length; i++) { var t = taken[i]; if (r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]) return false; } taken.push(r); return true; }
+  // a turned map (the Hermon's): each name and mark is drawn upright, turned
+  // back about its own point, and its room on the map measured as drawn
+  var B = -_mapB() * Math.PI / 180, cB = Math.cos(B), sB = Math.sin(B), ax = 0, ay = 0;
+  function upright(r) {
+    if (!B) return r;
+    var xs = [], ys = [];
+    [[r[0], r[1]], [r[2], r[1]], [r[0], r[3]], [r[2], r[3]]].forEach(function (p) {
+      var dx = p[0] - ax, dy = p[1] - ay; xs.push(ax + dx * cB - dy * sB); ys.push(ay + dx * sB + dy * cB);
+    });
+    return [Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys)];
+  }
+  function free(r) { r = upright(r); for (var i = 0; i < taken.length; i++) { var t = taken[i]; if (r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]) return false; } taken.push(r); return true; }
   function halo(t, x, y, font, color, align) {
     ctx.font = font; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineJoin = 'round'; ctx.strokeText(t, x, y);
@@ -14153,13 +14216,22 @@ function _omLabels(ctx, z, s, o, x0, y0, x1, y1) {
   }
   OURMAP.labels.forEach(function (l) {
     if (z < l.z || l.x < x0 || l.x > x1 || l.y < y0 || l.y > y1) return;
+    if (!B || l.k === 'street') { one(l); return; }
+    ax = l.x * s - o.x; ay = l.y * s - o.y;
+    ctx.save(); ctx.translate(ax, ay); ctx.rotate(B); ctx.translate(-ax, -ay);
+    one(l);
+    ctx.restore();
+  });
+  function one(l) {
     var x = l.x * s - o.x, y = l.y * s - o.y, w, h, f;
     if (l.k === 'lifti') {
       if (l.short) {
         var sx0 = l.short[0] * s - o.x, sy0 = l.short[1] * s - o.y, sx1 = l.short[2] * s - o.x, sy1 = l.short[3] * s - o.y;
         ctx.save(); ctx.lineCap = 'round';
+        if (B) { ctx.translate(ax, ay); ctx.rotate(-B); ctx.translate(-ax, -ay); }     // the lift itself where it is on the map
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx1, sy1); ctx.stroke();
         ctx.strokeStyle = _omState(l) === 'closed' ? '#8a939c' : '#1f2630'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx1, sy1); ctx.stroke();
+        if (B) { ctx.translate(ax, ay); ctx.rotate(B); ctx.translate(-ax, -ay); }
         // its mark right beside it, to the west (Yossi, 30.11: by the carpet
         // at Cretaz); further out only when something stands there already
         // (the Plan Maison restaurant's name), with a thin line back to it
@@ -14170,7 +14242,8 @@ function _omLabels(ctx, z, s, o, x0, y0, x1, y1) {
         ctx.restore();
         x = spot[0]; y = spot[1];
       } else if (!free([x - 12.5, y - 12.5, x + 12.5, y + 12.5])) return;
-      _omLiftMark(ctx, x, y, l.lt, _omState(l) === 'closed', FONT, l.sl, l.ang);
+      var lang = l.ang - B, lsl = l.ang == null ? l.sl : (Math.cos(lang) * Math.sin(lang) > 0 ? 1 : -1);
+      _omLiftMark(ctx, x, y, l.lt, _omState(l) === 'closed', FONT, lsl, l.ang == null ? l.ang : lang);
       hits.push({ b: [x - 14, y - 14, x + 14, y + 14], l: l });
       return;
     }
@@ -14188,7 +14261,8 @@ function _omLabels(ctx, z, s, o, x0, y0, x1, y1) {
       f = '500 10.5px ' + FONT; ctx.font = f; w = ctx.measureText(l.t).width;
       var cA = Math.abs(Math.cos(l.a)), sA = Math.abs(Math.sin(l.a)), bw = (w * cA + 12 * sA) / 2 + 2, bh = (w * sA + 12 * cA) / 2 + 2;
       if (!free([x - bw, y - bh, x + bw, y + bh])) return;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(l.a);
+      var sa = l.a; if (B) { var on = l.a - B; while (on > Math.PI) on -= 2 * Math.PI; while (on < -Math.PI) on += 2 * Math.PI; if (Math.abs(on) > Math.PI / 2) sa += Math.PI; }
+      ctx.save(); ctx.translate(x, y); ctx.rotate(sa);
       halo(l.t, 0, 0, f, '#55606b');
       ctx.restore();
       return;
@@ -14216,7 +14290,7 @@ function _omLabels(ctx, z, s, o, x0, y0, x1, y1) {
     else if (mark) { ctx.font = '12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(mark, x, y); }
     halo(t, x, y + dy, f, col);
     if (sub) halo(sub, x, y + dy + 11, '10px ' + FONT, '#6b5a46');
-  });
+  }
 }
 // the data, once; the map is drawn as soon as the graph is in
 function _omLoad() {
@@ -14246,8 +14320,8 @@ function _omApply() {
   var lf = window.Leaflet, map = GEO.map;
   if (!lf || !map || !GEO.base) return;
   var ours = _omWantOurs();
-  if (!map.getPane('ourMap')) { map.createPane('ourMap').style.zIndex = 240; map.getPane('ourMap').style.pointerEvents = 'none'; }
-  if (!map.getPane('ourMapTop')) { map.createPane('ourMapTop').style.zIndex = 450; map.getPane('ourMapTop').style.pointerEvents = 'none'; }
+  if (!map.getPane('ourMap')) { _geoPane(map, 'ourMap').style.zIndex = 240; map.getPane('ourMap').style.pointerEvents = 'none'; }
+  if (!map.getPane('ourMapTop')) { _geoPane(map, 'ourMapTop').style.zIndex = 450; map.getPane('ourMapTop').style.pointerEvents = 'none'; }
   if (ours) {
     if (!OURMAP.layer) OURMAP.layer = new (_omLayerClass(lf))();
     if (!OURMAP.top) OURMAP.top = new (_omLayerClass(lf, true))();
@@ -14337,7 +14411,7 @@ function _skiExtraPaint() {
   var lf = window.Leaflet, g = SKI.graph;
   if (!lf || !GEO.map || !g || GEO.extraFor === g) return;
   if (GEO.extra) GEO.map.removeLayer(GEO.extra);
-  if (!GEO.map.getPane('skiExtra')) { GEO.map.createPane('skiExtra').style.zIndex = 250; GEO.map.getPane('skiExtra').style.pointerEvents = 'none'; }
+  if (!GEO.map.getPane('skiExtra')) { _geoPane(GEO.map, 'skiExtra').style.zIndex = 250; GEO.map.getPane('skiExtra').style.pointerEvents = 'none'; }
   var grp = lf.layerGroup(), longest = {};
   g.edges.forEach(function (e) {
     var w = e[2] >= 0 ? g.ways[e[2]] : null;
