@@ -297,6 +297,60 @@ async function sendInvite(
   });
 }
 
+
+// A meeting point set in a friend group (cl_meet_push, 13.12): the other
+// members, on each device where they switched notifications on while signed
+// in. The place's name is the member's own words, cut short.
+async function sendMeet(
+  rest: (path: string, init?: RequestInit) => Promise<Response>,
+  id: string, subject: string, pub: string, priv: string,
+) {
+  if (!id) return new Response("no meeting point", { status: 400 });
+  const tRes = await rest("rpc/cl_meet_targets", { method: "POST", body: JSON.stringify({ p_id: id }) });
+  if (!tRes.ok) return new Response("meet targets failed: " + (await tRes.text()), { status: 500 });
+  const targets: { endpoint: string; p256dh: string; auth: string; lang: string; group_name: string; by_name: string; place: string; at: string | null; lat: number }[] =
+    await tRes.json();
+  let sent = 0, gone = 0, failed = 0;
+  for (const t of targets) {
+    const en = t.lang === "en";
+    const who = (t.by_name || "").slice(0, 30) || (en ? "A friend" : "חבר");
+    const place = (t.place || "").slice(0, 60);
+    // the time as the clock on that mountain shows it: the Alps, or Mount Hermon
+    const tz = t.lat < 40 ? "Asia/Jerusalem" : "Europe/Rome";
+    const when = t.at ? new Date(t.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz }) : "";
+    const payload = JSON.stringify({
+      title: en ? `📍 Meet: ${place}` : `📍 נקודת מפגש: ${place}`,
+      body: en ? `${who} set a meeting point${when ? " for " + when : ", now"}. Tap to answer and get there.`
+               : `${who} קבע נקודת מפגש${when ? " ל-" + when : " עכשיו"}. לחץ כדי לענות ולנווט לשם.`,
+      severity: "info",
+      tag: "cervinia-meet-" + id,
+      url: en ? "./index.html?open=friends&lang=en" : "./index.html?open=friends",
+    });
+    try {
+      const res = await fetch(t.endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: await vapidHeader(t.endpoint, subject, pub, priv),
+          "Content-Encoding": "aes128gcm",
+          "Content-Type": "application/octet-stream",
+          TTL: "10800",
+          Urgency: "high",
+        },
+        body: await encryptPayload(payload, t.p256dh, t.auth),
+      });
+      if (res.status === 404 || res.status === 410) {
+        gone++;
+        await rest("push_subs?endpoint=eq." + encodeURIComponent(t.endpoint), { method: "DELETE" });
+      } else if (res.ok) sent++;
+      else { failed++; console.error("meet push " + res.status + " " + (await res.text()).slice(0, 200)); }
+    } catch (e) {
+      failed++;
+      console.error("meet push threw: " + (e instanceof Error ? e.message : String(e)));
+    }
+  }
+  return new Response(JSON.stringify({ meet: id, sent, gone, failed }), { headers: { "Content-Type": "application/json" } });
+}
+
 // The morning nudge: the day's update for the WhatsApp channel is ready.
 // Only to the admins' devices (cl_admin_push_targets); the tap opens the
 // site on the channel tab, where the text and picture wait.
@@ -471,6 +525,7 @@ Deno.serve(async (req) => {
   let reply = "";
   let nudge = "";
   let trip = "";
+  let meet = "";
   try {
     const body = await req.json();
     // Supabase's database webhook shape, with a plain {id} accepted too so the
@@ -478,6 +533,8 @@ Deno.serve(async (req) => {
     alertId = String(body?.record?.id ?? body?.id ?? "");
     // An invitation to a friend group (cl_invite_push): {invite:{group,user}}
     if (body?.invite) invite = body.invite;
+    // A meeting point set in a friend group (cl_meet_push): {meet: id}
+    if (body?.meet) meet = String(body.meet);
     // A reply in the forum (cl_reply_push): {reply: id}
     if (body?.reply) reply = String(body.reply);
     // The morning nudge to the admins (cl_morning_nudge): {nudge: "morning"}
@@ -498,6 +555,9 @@ Deno.serve(async (req) => {
     return await sendNudge(rest, SUBJECT, VAPID_PUB, VAPID_PRIV);
   }
 
+  if (meet) {
+    return await sendMeet(rest, meet, SUBJECT, VAPID_PUB, VAPID_PRIV);
+  }
   if (invite) {
     return await sendInvite(rest, String(invite.group || ""), String(invite.user || ""), SUBJECT, VAPID_PUB, VAPID_PRIV);
   }

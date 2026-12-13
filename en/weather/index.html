@@ -568,6 +568,7 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .cam-full-x { position:absolute; top:max(14px, env(safe-area-inset-top)); inset-inline-end:14px; width:44px; height:44px; border-radius:50%; border:none;
   background:rgba(255,255,255,0.92); color:#0a192f; font-size:1.7rem; line-height:44px; padding:0; cursor:pointer; box-shadow:0 2px 10px rgba(0,0,0,0.4); z-index:2; }
 .cs-360b { background:#16314f; }
+.fr-meet-tip { font-weight:700; font-size:0.72rem; padding:1px 6px; }
 /* guided shooting (13.12) */
 #cs-guide { position:fixed; inset:0; z-index:200002; background:#0a1220; color:#fff; display:flex; flex-direction:column; }
 .csg-top { display:flex; align-items:center; gap:10px; padding:max(10px, env(safe-area-inset-top)) 12px 8px; }
@@ -2103,7 +2104,7 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.171';
+  var v='v19.172';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -5658,7 +5659,7 @@ Italy runs on 230V. Italian sockets take the thin two-pin European plug (Type C,
 &lt;div class=&quot;prep-h&quot;&gt;The list&lt;/div&gt;
 • &lt;b&gt;Candlesticks and candles.&lt;/b&gt; Many rentals forbid open flame; stand them on a metal tray, away from curtains and smoke detectors. Some prefer small oil candles or a Shabbat lamp.&lt;br&gt;
 • &lt;b&gt;Never light right by a window.&lt;/b&gt; It is freezing outside, and the heat of candles on cold glass can crack it. That is how a guest in a rented chalet cracked a large window, with small Hanukkah candles standing against the pane. Keep Shabbat candles and the menorah away from the glass.&lt;br&gt;
-• &lt;b&gt;A Shabbat belt&lt;/b&gt; for the key. The village has no eruv, and you cannot buy one there: bring it from home. A simple elastic one is sold in Judaica shops, and a leather one can be ordered online, e.g. &lt;a href=&quot;https://thekeybelt.com/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;The Key Belt&lt;/a&gt;.&lt;br&gt;
+• &lt;b&gt;A Shabbat belt&lt;/b&gt; for the key. The village has no eruv, and you cannot buy one there: bring it from home. A simple elastic one is sold in Judaica shops, and a leather one can be ordered online, e.g. &lt;a href=&quot;https://thekeybelt.com/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;The Key Belt&lt;/a&gt;. Delivery by post takes time, so order it a month before the trip.&lt;br&gt;
 • &lt;b&gt;A small electric hot plate&lt;/b&gt;, or a metal cover for an electric hob.&lt;br&gt;
 • &lt;b&gt;An urn&lt;/b&gt; or a large thermos. A thermos also solves the power-load problem.&lt;br&gt;
 • &lt;b&gt;A mechanical Shabbat timer&lt;/b&gt;, with a plug that fits the Italian socket.&lt;br&gt;
@@ -5714,7 +5715,8 @@ In January Shabbat begins in the village after four in the afternoon, and it is 
             מרחיקים מהזכוכית גם נרות שבת וגם חנוכייה.<br>
             • <b>חגורת שבת</b> למפתח. בכפר אין עירוב, ואי אפשר לקנות אותה במקום: מצטיידים בארץ.
             חגורת גומי פשוטה נמכרת בחנויות יודאיקה, ויש גם חגורת עור שמזמינים אונליין עם משלוח בארץ, למשל
-            <a href="https://thekeybelt.com/?lang=he" target="_blank" rel="noopener" style="color:#1a73e8;font-weight:bold;">The Key Belt</a>.<br>
+            <a href="https://thekeybelt.com/?lang=he" target="_blank" rel="noopener" style="color:#1a73e8;font-weight:bold;">The Key Belt</a>.
+            המשלוח בדואר לוקח זמן, אז כדאי להזמין כבר חודש לפני הנסיעה.<br>
             • <b>פלטה חשמלית</b> קטנה, או מכסה מתכת על כיריים חשמליות.<br>
             • <b>מיחם</b> או תרמוס גדול. תרמוס פותר גם את בעיית העומס בחשמל.<br>
             • <b>שעון שבת</b> מכני, עם תקע מתאים לשקע האיטלקי.<br>
@@ -15078,7 +15080,8 @@ function _frPaintBody() {
     // a round button: the people, and a small badge - invitations first, then
     // how many friends are on the map; a green ring while sharing
     var inv = FR.invites && FR.invites.length ? FR.invites.length : 0;
-    var badge = inv ? '📩' + inv : (n ? String(n) : '');
+    var mt = (FR.meets || []).filter(function (x) { return !_frMeetMine(x); }).length;
+    var badge = inv ? '📩' + inv : mt ? '📍' + mt : (n ? String(n) : '');
     btn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="#fff" aria-hidden="true" style="display:block"><circle cx="9" cy="8" r="3.6"/><path d="M2 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5z"/><circle cx="17" cy="9" r="2.9" opacity=".78"/><path d="M15.6 13.7c3.6-.4 6.4 1.9 6.4 5.8h-4.6c0-2.3-.7-4.3-1.8-5.8z" opacity=".78"/></svg>' + (badge ? '<span style="position:absolute;top:-4px;inset-inline-end:-4px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:'
       + (inv ? '#d93025' : '#1a73e8') + ';color:#fff;font-size:0.62rem;font-weight:700;line-height:17px;font-family:inherit;">' + badge + '</span>' : '');
     btn.title = L('חברים', 'Friends') + (n ? ' · ' + n : '') + (FR.sharing ? ' · ' + L('משתף מיקום', 'sharing') : '');
@@ -15179,6 +15182,7 @@ function _frPaintBody() {
         }).join('');
   }
   h += '</div>';
+  h += _frMeetHtml();
   // the members
   var others = FR.members.filter(function (m) { return !m.is_me; });
   if (others.length) {
@@ -15403,6 +15407,8 @@ async function _frPollNow() {
   if (!FR.gid || !_frSignedIn() || !document.getElementById('map-geo')) return;
   try {
     FR.members = await _frRpc('cl_group_locations', { p_group: FR.gid });
+    // the group's meeting points (13.12); before the SQL is run: none
+    try { FR.meets = await _frRpc('cl_group_meets', { p_group: FR.gid }) || []; } catch (e) { FR.meets = []; }
     var mine = FR.members.find(function (m) { return m.is_me; });
     FR.sharing = !!(mine && mine.lat != null);
     FR.until = mine && mine.share_until;
@@ -15443,7 +15449,192 @@ function _frDraw() {
   Object.keys(FR.markers).forEach(function (h) {
     if (!seen[h]) { GEO.map.removeLayer(FR.markers[h]); delete FR.markers[h]; }
   });
+  _frMeetDraw();
 }
+
+// ── a meeting point (Yossi, 13.12: "spontaneous or set for a time") ──────
+// A member sets a place - where he is, the destination he picked, or a
+// place fair to everybody - and a time, or none for now. Every member
+// answers coming / late / not, with how many minutes away he is by the
+// navigation itself, not by a straight line: on a mountain the hut that
+// looks near can be a lift ride and a long run away.
+FR.meets = [];
+FR.meetMk = {};
+// where I am, as a [lat, lon] (GEO.me is the marker)
+function _frMeLL() { try { if (GEO.me && GEO.me.getLatLng) { var p = GEO.me.getLatLng(); return [p.lat, p.lng]; } } catch (e) {} return null; }
+function _frMeetMine(x) { return (x.replies || []).some(function (r) { return r.me; }); }
+function _frMeetMyReply(x) { return (x.replies || []).filter(function (r) { return r.me; })[0] || null; }
+function _frHM(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+// minutes from me to a point, by the router at my level; null when unknown
+function _frMeetEta(ll) {
+  var me = _frMeLL();
+  if (!me || !SKI.graph) return null;
+  try {
+    var r = skiRoute(me, ll, GEO.level || 2);
+    return r ? Math.max(1, Math.round(r.secs / 60)) : null;
+  } catch (e) { return null; }
+}
+function _frMeetHtml() {
+  var h = '<div style="margin-top:8px;padding-top:7px;border-top:1px solid #e6edf5;">'
+    + '<div style="display:flex;align-items:center;gap:6px;"><b>📍 ' + L('נקודות מפגש', 'Meeting points') + '</b>'
+    + '<button type="button" onclick="FR.meetNew=FR.meetNew?null:{t:\'now\'};_frPaint()" style="' + _frBtn(!FR.meetNew) + 'margin-inline-start:auto;">'
+    + (FR.meetNew ? L('ביטול', 'Cancel') : '➕ ' + L('נקודת מפגש', 'Meeting point')) + '</button></div>';
+  if (FR.meetNew) h += _frMeetForm();
+  var now = Date.now();
+  (FR.meets || []).forEach(function (x) {
+    var at = x.at ? new Date(x.at) : null, my = _frMeetMyReply(x);
+    var eta = _frMeetEta([x.lat, x.lon]);
+    var when = at ? L('ב-', 'at ') + '<bdi>' + _frHM(at) + '</bdi>' : L('עכשיו', 'now');
+    // when to leave, for a point set for a time: by my own way there
+    var leave = '';
+    if (at && eta != null && (!my || my.status !== 'no')) {
+      var go = new Date(at.getTime() - (eta + 5) * 60000);
+      leave = go.getTime() <= now
+        ? '<div style="color:#c5221f;font-weight:bold;margin-top:2px;">⏰ ' + L('כדי להגיע בזמן: לצאת עכשיו (' + eta + ' דק\' דרך)', 'To be on time: leave now (' + eta + ' min away)') + '</div>'
+        : '<div style="color:#1a5fb4;margin-top:2px;">⏰ ' + L('כדי להגיע בזמן: לצאת עד ', 'To be on time: leave by ') + '<bdi>' + _frHM(go) + '</bdi> (' + L(eta + ' דק\' דרך', eta + ' min away') + ')</div>';
+    }
+    var reps = (x.replies || []).map(function (r) {
+      var st = r.status === 'yes' ? '✓' : r.status === 'late' ? '⏰' : '✗';
+      return '<span style="white-space:nowrap;color:' + (r.status === 'no' ? '#8a97a5' : '#16314f') + ';">' + st + ' ' + escHtml(r.name || '') + (r.eta != null && r.status !== 'no' ? ' · ' + L(r.eta + ' דק\'', r.eta + ' min') : '') + '</span>';
+    }).join(' &nbsp; ');
+    var b = function (st, lbl) { return '<button type="button" onclick="frMeetReply(\'' + x.id + '\',\'' + st + '\')" style="' + _frBtn(my && my.status === st) + '">' + lbl + '</button>'; };
+    h += '<div style="margin-top:6px;padding:7px 8px;border:1px solid ' + (my ? '#d8e6fb' : '#f6d47a') + ';background:' + (my ? '#f7fbff' : '#fff8e1') + ';border-radius:9px;">'
+      + '<div><b>' + escHtml(x.name) + '</b> · ' + when + (x.by_name ? ' <span style="color:#6b7c8f;">· ' + L('קבע ', 'set by ') + escHtml(x.by_name) + '</span>' : '') + '</div>'
+      + (x.note ? '<div style="color:#45607d;">' + escHtml(x.note) + '</div>' : '')
+      + (reps ? '<div style="margin-top:3px;font-size:0.74rem;">' + reps + '</div>' : '')
+      + leave
+      + '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;">'
+      + b('yes', '✓ ' + L('מגיע', 'Coming')) + b('late', '⏰ ' + L('מאחר', 'Late')) + b('no', '✗ ' + L('לא מגיע', 'Not coming'))
+      + '<button type="button" onclick="frMeetGo(\'' + x.id + '\')" style="' + _frBtn(true) + '">🎯 ' + L('קח אותי', 'Take me') + '</button>'
+      + (x.can_cancel ? '<button type="button" onclick="frMeetCancel(\'' + x.id + '\')" style="' + _frBtn() + 'color:#c5221f;margin-inline-start:auto;">' + L('בטל', 'Cancel') + '</button>' : '')
+      + '</div></div>';
+  });
+  if (!(FR.meets || []).length && !FR.meetNew)
+    h += '<div style="color:#6b7c8f;margin-top:3px;">' + L('"נפגשים בבקתה בעוד חצי שעה" או "ארוחת צהריים ב-12:30": כולם רואים את הנקודה, מי מגיע וכמה כל אחד רחוק.', '"Meet at the hut in half an hour" or "lunch at 12:30": everybody sees the point, who is coming and how far each one is.') + '</div>';
+  return h + '</div>';
+}
+function _frMeetForm() {
+  var f = FR.meetNew, d = GEO.dest && !/^f:/.test(GEO.dest.id) ? GEO.dest : null;
+  var opt = function (k, lbl, on) { return '<label style="display:flex;gap:6px;align-items:center;margin-top:4px;"><input type="radio" name="fr-mw" ' + (f.where === k ? 'checked ' : '') + (on ? '' : 'disabled ') + 'onchange="FR.meetNew.where=\'' + k + '\';_frPaint()"> ' + lbl + '</label>'; };
+  if (!f.where) f.where = d ? 'dest' : _frMeLL() ? 'me' : 'fair';
+  var sharing = FR.members.filter(function (m) { return m.lat != null; }).length;
+  var h = '<div style="margin-top:6px;padding:7px 8px;border:1px dashed #b6c8dc;border-radius:9px;">'
+    + '<div style="font-weight:bold;">' + L('איפה?', 'Where?') + '</div>'
+    + opt('dest', '🎯 ' + L('היעד שבחרתי בניווט', 'The destination I picked') + (d ? ': <b>' + escHtml(d.name) + '</b>' : ' (' + L('קודם לבחור ב"לאן?"', 'pick one in "Where to?" first') + ')'), !!d)
+    + opt('me', '📍 ' + L('איפה שאני עכשיו', 'Where I am now'), !!_frMeLL())
+    + opt('fair', '💡 ' + L('מקום הוגן לכולם: הבקתה או התחנה שכולם מגיעים אליה הכי מהר', 'Fair to everybody: the hut or station all can reach soonest') + (sharing < 2 ? ' (' + L('צריך שלפחות שניים ישתפו מיקום', 'needs at least two sharing their location') + ')' : ''), sharing >= 2);
+  if (f.where === 'fair' && f.fair) h += '<div style="margin:4px 0 0 0;padding:5px 7px;background:#eef7ee;border-radius:7px;">💡 <b>' + escHtml(f.fair.name) + '</b> · ' + L('הכי רחוק מגיע תוך ' + f.fair.max + ' דק\'', 'the farthest gets there in ' + f.fair.max + ' min') + '</div>';
+  h += '<div style="font-weight:bold;margin-top:7px;">' + L('מתי?', 'When?') + '</div>'
+    + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px;">'
+    + '<button type="button" onclick="FR.meetNew.t=\'now\';_frPaint()" style="' + _frBtn(f.t === 'now') + '">' + L('עכשיו', 'Now') + '</button>'
+    + [30, 60].map(function (m) { return '<button type="button" onclick="FR.meetNew.t=' + m + ';_frPaint()" style="' + _frBtn(f.t === m) + '">' + L('בעוד ' + (m === 60 ? 'שעה' : m + ' דק\''), 'in ' + (m === 60 ? 'an hour' : m + ' min')) + '</button>'; }).join('')
+    + '<input type="time" value="' + (f.time || '') + '" onchange="FR.meetNew.t=\'at\';FR.meetNew.time=this.value;_frPaint()" style="padding:4px 6px;border:1px solid ' + (f.t === 'at' ? '#1a73e8' : '#c9d6e3') + ';border-radius:7px;font-family:inherit;width:6.4em;">'
+    + '</div>'
+    + '<input id="fr-meet-note" maxlength="120" placeholder="' + L('הערה, לא חובה: "ליד הכניסה", "תפילת מנחה"', 'A note, optional: "by the entrance", "Mincha"') + '" value="' + escHtml(f.note || '') + '" oninput="FR.meetNew.note=this.value" style="width:100%;box-sizing:border-box;margin-top:6px;padding:5px 7px;border:1px solid #c9d6e3;border-radius:7px;font-family:inherit;">'
+    + '<button type="button" onclick="frMeetSave()" style="' + _frBtn(true) + 'margin-top:7px;width:100%;padding:7px;">📍 ' + L('קבע ושלח לקבוצה', 'Set it and tell the group') + '</button>'
+    + '</div>';
+  if (f.where === 'fair' && !f.fair && !f.fairBusy && sharing >= 2) setTimeout(frMeetFair, 50);
+  return h;
+}
+// a place fair to everybody: of the huts and stations around the group,
+// the one whose farthest member gets there soonest - by the router, from
+// where each one shares his position
+function frMeetFair() {
+  var f = FR.meetNew; if (!f || f.fairBusy || !SKI.graph) return;
+  f.fairBusy = true;
+  var who = FR.members.filter(function (m) { return m.lat != null; }).map(function (m) { return [m.lat, m.lon]; });
+  if (_frMeLL() && !FR.members.some(function (m) { return m.is_me && m.lat != null; })) who.push(_frMeLL());
+  var mid = [who.reduce(function (a, p) { return a + p[0]; }, 0) / who.length, who.reduce(function (a, p) { return a + p[1]; }, 0) / who.length];
+  var cand = [];
+  (SKI.graph.places || []).forEach(function (p) { cand.push({ name: L(p[2], p[3]), ll: [p[4], p[5]] }); });
+  // the huts, as the "where to?" list has them
+  try {
+    var rs = (window._texts && window._texts.pistes && window._texts.pistes.restaurants) || [];
+    rs.forEach(function (r) { var ll = _geoLL(r.latlon); if (ll) cand.push({ name: _geoName(r.name), ll: ll }); });
+  } catch (e) {}
+  cand = cand.filter(function (c) { return _skiDist(c.ll, mid) < 6000; })
+    .sort(function (a, b) { return _skiDist(a.ll, mid) - _skiDist(b.ll, mid); }).slice(0, 14);
+  var best = null;
+  cand.forEach(function (c) {
+    var max = 0;
+    for (var i = 0; i < who.length; i++) {
+      var r = null; try { r = skiRoute(who[i], c.ll, GEO.level || 2); } catch (e) {}
+      if (!r) { max = Infinity; break; }
+      max = Math.max(max, r.secs / 60);
+    }
+    if (max < Infinity && (!best || max < best.max)) best = { name: c.name, ll: c.ll, max: Math.max(1, Math.round(max)) };
+  });
+  f.fairBusy = false;
+  f.fair = best || { none: true, name: L('לא נמצא מקום שכולם מגיעים אליו', 'No place all can reach'), max: 0 };
+  _frPaint();
+}
+async function frMeetSave() {
+  var f = FR.meetNew; if (!f) return;
+  var name, ll;
+  if (f.where === 'dest' && GEO.dest) { name = GEO.dest.name; ll = GEO.dest.ll; }
+  else if (f.where === 'me' && _frMeLL()) { name = L('המיקום של ', 'Where ') + ((FR.members.find(function (m) { return m.is_me; }) || {}).name || L('החבר', 'a friend')) + L('', ' is'); ll = _frMeLL(); }
+  else if (f.where === 'fair' && f.fair && !f.fair.none) { name = f.fair.name; ll = f.fair.ll; }
+  if (!ll) { FR.err = L('לא נבחר מקום.', 'No place chosen.'); _frPaint(); return; }
+  var at = null;
+  if (typeof f.t === 'number') at = new Date(Date.now() + f.t * 60000);
+  else if (f.t === 'at' && f.time) {
+    var p = f.time.split(':'), d = new Date(); d.setHours(+p[0], +p[1], 0, 0);
+    if (d.getTime() < Date.now() - 10 * 60000) d.setDate(d.getDate() + 1);
+    at = d;
+  }
+  try {
+    await _frRpc('cl_meet_set', { p_group: FR.gid, p_name: String(name).replace(/^[^\wא-ת]+/, '').slice(0, 60), p_lat: ll[0], p_lon: ll[1], p_at: at ? at.toISOString() : null, p_note: f.note || null });
+    FR.meetNew = null; FR.err = '';
+    try { _gcEvent('friends/meet', 'Meeting point set'); } catch (e) {}
+    _backToast('📍 ' + L('נקודת המפגש נשלחה לקבוצה', 'The meeting point went to the group'));
+  } catch (e) { FR.err = /function|does not exist|schema cache/.test(e.message) ? L('נקודות מפגש עוד לא פעילות בשרת.', 'Meeting points are not active on the server yet.') : e.message; }
+  _frPollNow();
+}
+async function frMeetReply(id, st) {
+  var x = (FR.meets || []).filter(function (m) { return m.id === id; })[0];
+  var eta = x && st !== 'no' ? _frMeetEta([x.lat, x.lon]) : null;
+  try { await _frRpc('cl_meet_reply', { p_id: id, p_status: st, p_eta: eta }); FR.err = ''; } catch (e) { FR.err = e.message; }
+  _frPollNow();
+}
+function frMeetCancel(id) {
+  uiConfirm(L('לבטל את נקודת המפגש? כל הקבוצה תפסיק לראות אותה.', 'Cancel the meeting point? The whole group stops seeing it.'), L('בטל', 'Cancel it'), true).then(async function (ok) {
+    if (!ok) return;
+    try { await _frRpc('cl_meet_cancel', { p_id: id }); } catch (e) { FR.err = e.message; }
+    _frPollNow();
+  });
+}
+function frMeetGo(id) {
+  var x = (FR.meets || []).filter(function (m) { return m.id === id; })[0]; if (!x) return;
+  var did = 'mp:' + id;
+  GEO.dests = GEO.dests || {};
+  GEO.dests[did] = { id: did, name: '📍 ' + x.name, ll: [x.lat, x.lon] };
+  var sel = document.getElementById('map-geo-dest');
+  if (sel && !sel.querySelector('option[value="' + did + '"]')) {
+    var o = document.createElement('option'); o.value = did; o.textContent = '📍 ' + x.name; sel.appendChild(o);
+  }
+  geoDest(did);
+  // coming, with the minutes, unless already answered
+  if (!_frMeetMyReply(x)) frMeetReply(id, 'yes');
+}
+function _frMeetDraw() {
+  var lf = window.Leaflet; if (!lf || !GEO.map) return;
+  var seen = {};
+  (FR.meets || []).forEach(function (x) {
+    seen[x.id] = 1;
+    var at = x.at ? _frHM(new Date(x.at)) : L('עכשיו', 'now');
+    var n = (x.replies || []).filter(function (r) { return r.status !== 'no'; }).length;
+    var icon = lf.divIcon({ className: 'fr-ico', iconSize: [34, 40], iconAnchor: [17, 38],
+      html: '<span style="display:block;position:relative;width:34px;height:40px;"><span style="position:absolute;left:3px;top:0;width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#e8453c;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45);"></span>'
+        + '<span style="position:absolute;left:0;right:0;top:5px;text-align:center;color:#fff;font:bold 11px/16px sans-serif;">' + n + '</span></span>' });
+    var tip = '📍 ' + escHtml(x.name) + ' · ' + at;
+    if (!FR.meetMk[x.id]) FR.meetMk[x.id] = lf.marker([x.lat, x.lon], { icon: icon, keyboard: false, zIndexOffset: 500 }).addTo(GEO.map)
+      .bindTooltip(tip, { direction: 'top', offset: [0, -36], permanent: true, className: 'fr-meet-tip' })
+      .on('click', function () { FR.open = true; _frPaint(); });
+    else FR.meetMk[x.id].setLatLng([x.lat, x.lon]).setIcon(icon).setTooltipContent(tip);
+  });
+  Object.keys(FR.meetMk).forEach(function (k) { if (!seen[k]) { GEO.map.removeLayer(FR.meetMk[k]); delete FR.meetMk[k]; } });
+}
+
 function frGoTo(handle) {
   var m = FR.members.find(function (x) { return x.handle === handle; });
   if (!m || m.lat == null) return;
@@ -17256,7 +17447,7 @@ var PACK = window.LANG === 'en' ? [
   ['Useful', ['Hand and toe warmers', 'Boot bag', 'A small boot dryer', 'Water bottle', 'A small backpack for the slopes', 'Snacks and games for the children for the journey']],
   ['Kosher kitchen — disposables', ['Cups for hot and cold drinks', 'Plates, small and large', 'Forks, knives, spoons and teaspoons', 'Bowls — for cornflakes and the like', 'Foil and disposable trays — for cooking and covering surfaces', 'A good sharp knife, dairy and meat — with cabin baggage only (no knives allowed), buy one there and immerse it in the river that flows through the village', 'A metal spoon and fork, one or two']],
   ['Food', ['Dry food for the first days: bread, biscuits, pasta, snacks', 'Meat and dairy: by EU rules they may not be brought in from Israel. In practice there is almost never a check, but it is worth knowing', 'Kosher meat can be bought in Milan on the way (butchers under the Milan rabbinate), or ordered from Kosher4U — the details are in the kosher food guide']],
-  ['Shabbat (if you keep it)', ['Candlesticks and candles, and a metal tray to stand them on', ['Shabbat belt for the key — the village has no eruv', [['Order one', 'https://thekeybelt.com/']]], 'Electric hot plate', 'Urn or a large thermos', 'Mechanical Shabbat timer', 'Shabbat lamp or a lamp cover', 'A flashlight for each room', 'Pre-cut toilet paper', 'Siddur, Chumash and sefarim', 'Paper tape and stickers to cover switches and sensors', 'Check in advance: a mechanical door key, and no automatic light sensors']],
+  ['Shabbat (if you keep it)', ['Candlesticks and candles, and a metal tray to stand them on', ['Shabbat belt for the key — the village has no eruv (order a month ahead, delivery takes time)', [['Order one', 'https://thekeybelt.com/']]], 'Electric hot plate', 'Urn or a large thermos', 'Mechanical Shabbat timer', 'Shabbat lamp or a lamp cover', 'A flashlight for each room', 'Pre-cut toilet paper', 'Siddur, Chumash and sefarim', 'Paper tape and stickers to cover switches and sensors', 'Check in advance: a mechanical door key, and no automatic light sensors']],
   ['Medicines', ['Regular medicines — not to forget, enough for the whole trip', 'For headache and fever', 'Travel-sickness tablets — the road up to Cervinia winds', 'Plasters and an elastic bandage']]
 ] : [
   ['חובה בחוק באיטליה', ['קסדה עם סימון CE (אפשר לשכור בכפר)', 'ביטוח צד שלישי — אפשר כתוספת לסקי פס', 'ביטוח נסיעות עם הרחבת ספורט חורף (לא "ספורט אתגרי")']],
@@ -17268,7 +17459,7 @@ var PACK = window.LANG === 'en' ? [
   ['שימושי', ['חבילות חימום לידיים ולרגליים', 'תיק מגפיים', 'מייבש מגפיים קטן', 'בקבוק מים', 'תיק קטן לגב למסלול', 'חטיפים ומשחקים לילדים לדרך']],
   ['מטבח כשר — חד-פעמי', ['כוסות לשתייה חמה וקרה', 'צלחות קטנות וגדולות', 'מזלגות, סכינים, כפות וכפיות', 'קעריות — לקורנפלקס וכדומה', 'נייר כסף ותבניות — לבישול ולכיסוי משטחים', 'סכין חדה טובה, חלבית ובשרית — אם יש רק כבודת יד (ואז אסור סכינים), קונים במקום ומטבילים בנחל שזורם בכפר', 'כף ומזלג ממתכת, אחד או שניים']],
   ['אוכל', ['אוכל יבש לימים הראשונים: לחם, עוגיות, פסטה, חטיפים', 'בשר ומוצרי חלב: לפי כללי האיחוד האירופי אסור להכניס אותם מישראל. בפועל כמעט אין בדיקה, אבל כדאי לדעת', 'בשר כשר אפשר לקנות במילאנו בדרך (קצביות תחת רבנות מילאנו), או להזמין משלוח Kosher4U — הפרטים במדריך האוכל הכשר']],
-  ['שבת', ['פמוטים ונרות, ומגש מתכת להניח עליו', ['חגורת שבת למפתח — בכפר אין עירוב', [['להזמנה', 'https://thekeybelt.com/?lang=he']]], 'פלטה חשמלית', 'מיחם או תרמוס גדול', 'שעון שבת מכני', 'מנורת שבת או כיסוי למנורה', 'פנס לכל חדר', 'נייר טואלט חתוך', 'סידור, חומש וספרי קודש', 'סרט נייר ומדבקות לכיסוי מתגים וחיישנים', 'לוודא מראש: מפתח מכני לדלת, ואין חיישני תאורה אוטומטיים']],
+  ['שבת', ['פמוטים ונרות, ומגש מתכת להניח עליו', ['חגורת שבת למפתח — בכפר אין עירוב (להזמין חודש לפני, המשלוח לוקח זמן)', [['להזמנה', 'https://thekeybelt.com/?lang=he']]], 'פלטה חשמלית', 'מיחם או תרמוס גדול', 'שעון שבת מכני', 'מנורת שבת או כיסוי למנורה', 'פנס לכל חדר', 'נייר טואלט חתוך', 'סידור, חומש וספרי קודש', 'סרט נייר ומדבקות לכיסוי מתגים וחיישנים', 'לוודא מראש: מפתח מכני לדלת, ואין חיישני תאורה אוטומטיים']],
   ['תרופות', ['תרופות קבועות — לא לשכוח, בכמות לכל הנסיעה', 'נגד כאבי ראש וחום', 'כדורים נגד בחילה — הכביש לצ\'רוויניה מפותל', 'פלסטרים ותחבושת אלסטית']]
 ];
 // The other lists, next to the packing (Yossi, 10.12): before the trip, on
@@ -17278,12 +17469,12 @@ var CHECKLISTS = [
   { k: 'pack', ico: '🧳', he: 'אריזה', en: 'Packing', cats: function () { return PACK; } },
   { k: 'before', ico: '🗓️', he: 'לפני הנסיעה', en: 'Before the trip', cats: function () { return L([
     ['חודשיים לפני', [['לחפש דירה ורכב: להזמין עם ביטול חינם, ולהחליט עד שזמן הביטול נגמר', [['🏨 חיפוש לינה', "js:planGo('hotel')"], ['🚗 חיפוש רכב', "js:planGo('car')"]]], 'מדריך פרטי מסוים: להזמין כבר עכשיו, המבוקשים נתפסים מוקדם']],
-    ['חודש לפני', ['ביטוח נסיעות עם הרחבת ספורט חורף', ['להזמין רכב: ביטוח ביטול השתתפות, ושרשראות', [['🚗 חיפוש רכב', "js:planGo('car')"]]], ['להזמין דירה, ולוודא מראש מפתח מכני ותאורה בלי חיישנים לשבת', [['🏨 חיפוש לינה', "js:planGo('hotel')"]]], 'כמה הזמנות עם ביטול חינם? להחליט מה נשאר לפני שזמן הביטול נגמר. אפשר לקבל תזכורת, למעלה ב"תאריכים ותזכורות"', 'סקי פס: לבדוק מחירים והנחות להזמנה מוקדמת', 'שיעורים בבית הספר לסקי: בעונת שיא להזמין מראש']],
+    ['חודש לפני', ['ביטוח נסיעות עם הרחבת ספורט חורף', ['להזמין רכב: ביטוח ביטול השתתפות, ושרשראות', [['🚗 חיפוש רכב', "js:planGo('car')"]]], ['להזמין דירה, ולוודא מראש מפתח מכני ותאורה בלי חיישנים לשבת', [['🏨 חיפוש לינה', "js:planGo('hotel')"]]], 'כמה הזמנות עם ביטול חינם? להחליט מה נשאר לפני שזמן הביטול נגמר. אפשר לקבל תזכורת, למעלה ב"תאריכים ותזכורות"', ['חגורת שבת למפתח (בכפר אין עירוב): להזמין עכשיו, המשלוח בדואר לוקח זמן', [['להזמנה', 'https://thekeybelt.com/?lang=he']]], 'סקי פס: לבדוק מחירים והנחות להזמנה מוקדמת', 'שיעורים בבית הספר לסקי: בעונת שיא להזמין מראש']],
     ['שבוע לפני', ['רישיון נהיגה בינלאומי (11.2 ₪, ניתן במקום)', 'אוכל כשר: להזמין משלוח, או לתכנן קנייה במילאנו בדרך', 'לבדוק את תוקף הדרכונים', 'מתאמים לשקע איטלקי', 'חבילת גלישה או eSIM לחו"ל', ['יורו במזומן, אם צריך: אפשר להזמין אונליין ולאסוף בנתב"ג לפני הטיסה, או למשוך בבנק. בחו"ל: בכספומט בשדה או בכפר', [['Fly Money', "https://flymoney.com/"], ['דואר ישראל', "https://doar.israelpost.co.il/content/transfer-money-airport/"]]]]],
     ['יום-יומיים לפני', ['צ\'ק-אין לטיסה', 'להתקין את האתר בטלפון ולשמור את מפות המסלולים לשימוש בלי קליטה', 'כל המסמכים: מודפסים וגם בטלפון', 'לעבור על רשימת האריזה', 'לבדוק באתר את התחזית ואת מצב הכביש לצ\'רוויניה']]
   ], [
     ['Two months before', [['Look for the apartment and the car: book with free cancellation, and decide before it runs out', [['🏨 Lodging search', "js:planGo('hotel')"], ['🚗 Car search', "js:planGo('car')"]]], 'A particular private instructor: book now, the sought-after ones go early']],
-    ['A month before', ['Travel insurance that names winter sports', ['Book the car: excess-waiver insurance, and chains', [['🚗 Car search', "js:planGo('car')"]]], ['Book the apartment, and check a mechanical key and no light sensors for Shabbat', [['🏨 Lodging search', "js:planGo('hotel')"]]], 'Several bookings with free cancellation? Decide what stays before the free cancellation runs out. A reminder can be set above, under "Dates and reminders"', 'Ski pass: check prices and early-booking discounts', 'Ski school lessons: book ahead in high season']],
+    ['A month before', ['Travel insurance that names winter sports', ['Book the car: excess-waiver insurance, and chains', [['🚗 Car search', "js:planGo('car')"]]], ['Book the apartment, and check a mechanical key and no light sensors for Shabbat', [['🏨 Lodging search', "js:planGo('hotel')"]]], 'Several bookings with free cancellation? Decide what stays before the free cancellation runs out. A reminder can be set above, under "Dates and reminders"', ['A Shabbat belt for the key (the village has no eruv): order it now, delivery by post takes time', [['Order one', 'https://thekeybelt.com/']]], 'Ski pass: check prices and early-booking discounts', 'Ski school lessons: book ahead in high season']],
     ['A week before', ['International Driving Permit', 'Kosher food: order a delivery, or plan to shop in Milan on the way', 'Check that the passports are valid', 'Adapters for the Italian socket', 'A data plan or an eSIM abroad', ['Euros in cash, if you need them: order online and collect at Ben Gurion before the flight, or draw them at the bank. Abroad: a cash machine at the airport or in the village', [['Fly Money', "https://flymoney.com/"], ['Israel Post', "https://doar.israelpost.co.il/content/transfer-money-airport/"]]]]],
     ['A day or two before', ['Check in for the flight', 'Install the site on the phone and keep the piste maps for no signal', 'All the documents: printed and on the phone', 'Go through the packing list', 'Check the forecast and the road to Cervinia in the site']]
   ]); } },
