@@ -56,11 +56,13 @@ var GEO_HOME = [45.9364, 7.6269];          // Breuil-Cervinia
 // was "away" and got the demo. Within 25 km of any of these is here.
 var GEO_CENTERS = [GEO_HOME, [45.688, 7.311], [45.790, 6.950],
   // Monterosa Ski - Champoluc, Gressoney (Staffal), Alagna - and La Thuile (8.12)
-  [45.832, 7.726], [45.859, 7.811], [45.855, 7.938], [45.714, 6.951]];
+  [45.832, 7.726], [45.859, 7.811], [45.855, 7.938], [45.714, 6.951],
+  // Mount Hermon, in Israel (13.12.2026): far from the rest, a piece of the map of its own
+  [33.309, 35.778]];
 // their names, for "navigation in Pila: no lift status" (Cervinia's own feed
 // covers Cervinia, Valtournenche, Zermatt and Torgnon)
 var GEO_CENTER_NAMES = [null, ['פילה', 'Pila'], ['קורמאיור', 'Courmayeur'], ['מונטרוזה', 'Monterosa'],
-  ['מונטרוזה', 'Monterosa'], ['מונטרוזה', 'Monterosa'], ['לה טואיל', 'La Thuile']];
+  ['מונטרוזה', 'Monterosa'], ['מונטרוזה', 'Monterosa'], ['לה טואיל', 'La Thuile'], ['החרמון', 'Mount Hermon']];
 function _geoCenterAt(ll) {
   var best = -1, m = 25000;
   GEO_CENTERS.forEach(function (c, i) { var d = _skiDist(ll, c); if (d < m) { m = d; best = i; } });
@@ -84,7 +86,7 @@ var ROADS_URL = 'data/resort-roads.json';
 // Courmayeur - their village streets, small places and drawn map, each in
 // its own files beside Cervinia's (streets-pila.json ...), merged on load.
 // A part whose files are not there yet is simply left out.
-var MAP_PARTS = ['south', 'pila', 'courmayeur', 'monterosa', 'lathuile'];
+var MAP_PARTS = ['south', 'pila', 'courmayeur', 'monterosa', 'lathuile', 'hermon'];   // + Mount Hermon (13.12): its places only
 
 // The Italian side's runs, Breuil-Cervinia and Valtournenche, by where a run's
 // middle lies: west of 7.700 and south of 45.965. The Swiss runs by the
