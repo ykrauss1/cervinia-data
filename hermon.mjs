@@ -48,8 +48,17 @@ export async function readHermon() {
     });
     clearTimeout(tm);
     if (!r.ok) { console.warn('Hermon: HTTP ' + r.status); return null; }
-    const rows = parseHermon(await r.text());
-    if (!rows) { console.warn('Hermon: no list on the page'); return null; }
+    const html = await r.text();
+    const rows = parseHermon(html);
+    if (!rows) {
+      // what came back instead (13.12: "no list" from GitHub's server, while a
+      // browser sees it) - a Cloudflare check, or a page that builds it later
+      const title = (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || '';
+      console.warn('Hermon: no list on the page - ' + html.length + ' chars, title "' + clean(title).slice(0, 80) + '"'
+        + (/cf-challenge|challenge-platform|Just a moment/i.test(html) ? ', a Cloudflare check' : '')
+        + (/routes-cable-cars/i.test(html) ? ', the list class is there' : ', no list class'));
+      return null;
+    }
     console.log('Hermon:', rows.map(x => x[0] + '=' + x[1]).join(', '));
     return { at: new Date().toISOString(), rows };
   } catch (e) {
