@@ -239,7 +239,7 @@ async function liveLines(): Promise<string> {
   const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !key) return "";
   try {
-    const r = await fetch(url + "/rest/v1/ski_status_current?select=*&limit=1",
+    const r = await fetch(url + "/rest/v1/ski_status_history?select=*&order=created_at.desc&limit=1",   // as the page reads it
       { headers: { apikey: key, Authorization: "Bearer " + key } });
     if (!r.ok) return "";
     const row = (await r.json())[0];
