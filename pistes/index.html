@@ -2129,7 +2129,7 @@ html[data-panel] #pisteModal .panel-share:not(.inline) { top: -40px !important; 
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.183';
+  var v='v19.184';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2868,11 +2868,7 @@ stop in gusts, and sometimes the link is closed in advance for fear they will st
 So the forecast here is measured &lt;b&gt;at Plateau Rosa itself&lt;/b&gt; (about 3,440 m) and not in the village —
 the difference is huge, and the village can see a calm day while the ridge has gusts of
 &lt;span dir=&quot;ltr&quot;&gt;80 km/h&lt;/span&gt;.&lt;br&gt;&lt;br&gt;
-The gust bands we use are &lt;b&gt;our own estimate&lt;/b&gt;, not a figure from the
-lift operator: below &lt;span dir=&quot;ltr&quot;&gt;40&lt;/span&gt; the wind is no limit ·
-&lt;span dir=&quot;ltr&quot;&gt;40–60&lt;/span&gt; slowdowns possible ·
-&lt;span dir=&quot;ltr&quot;&gt;60–80&lt;/span&gt; a real chance of closure ·
-above &lt;span dir=&quot;ltr&quot;&gt;80&lt;/span&gt; probably closed.&lt;br&gt;&lt;br&gt;
+We judge &lt;b&gt;the days ahead&lt;/b&gt; from our own history: the ridge forecast made a day or two ahead, set against what actually happened on 205 days since February 2026. What decides is &lt;b&gt;the wind in the daytime hours&lt;/b&gt; (not the day&#x27;s peak, which often comes at night) and &lt;b&gt;snow&lt;/b&gt;: on a calm day without snow the link opened on 94% of days, on a calm snowy day only about half. That makes the forecast right on 87% of days. Even on a good day it is shut again by midday about once in six, so the way back from Zermatt is judged on its own.&lt;br&gt;&lt;br&gt;
 No source announces in advance whether the crossing will open. &lt;b&gt;The decision is made that
 morning&lt;/b&gt;, so the buttons below — to the live status of both sides — are
 what counts.">
@@ -2881,11 +2877,13 @@ what counts.">
             לכן התחזית כאן נמדדת <b>בפלטאו רוזה עצמו</b> (כ-3,440 מ') ולא בכפר —
             ההפרש עצום, ובכפר אפשר לראות יום רגוע בזמן שברכס יש משבים של
             <span dir="ltr">80 km/h</span>.<br><br>
-            חלוקת המשבים שאנחנו משתמשים בה היא <b>הערכה שלנו</b>, לא נתון של
-            מפעילת הרכבלים: מתחת ל-<span dir="ltr">40</span> הרוח אינה מגבלה ·
-            <span dir="ltr">40–60</span> ייתכנו האטות ·
-            <span dir="ltr">60–80</span> סיכוי ממשי לסגירה ·
-            מעל <span dir="ltr">80</span> סביר שסגור.<br><br>
+            את <b>הימים הקרובים</b> אנחנו מעריכים מתוך ההיסטוריה שלנו: השווינו
+            את התחזית לרכס, יום-יומיים מראש, עם מה שקרה בפועל ב-205 ימים מאז
+            פברואר 2026. מה שקובע הוא <b>הרוח בשעות היום</b> (לא השיא של כל
+            היממה, שמגיע לא פעם בלילה) ו<b>שלג</b>: ביום רגוע בלי שלג הלינק נפתח
+            ב-94% מהימים, וביום רגוע עם שלג רק בכחצי. כך התחזית צודקת ב-87%
+            מהימים. גם ביום טוב, בערך פעם בשישה ימים הלינק נסגר כבר עד הצהריים,
+            ולכן החזרה מצרמט מוערכת בנפרד.<br><br>
             אין שום מקור שמפרסם מראש אם המעבר ייפתח. <b>ההחלטה נופלת בבוקר
             עצמו</b>, ולכן הכפתורים למטה — לסטטוס החי של שני הצדדים — הם
             הדבר הקובע.
@@ -6891,6 +6889,9 @@ async function _fetchCrossingWx() {
   var url = 'https://api.open-meteo.com/v1/forecast'
     + '?latitude=' + CROSS_PT.lat + '&longitude=' + CROSS_PT.lon
     + '&current=temperature_2m,apparent_temperature,windspeed_10m,windgusts_10m,weathercode'
+    // hourly gusts, weather and snowfall for the link odds (13.12): the daytime
+    // hours decide, not the day's peak, which often comes at night
+    + '&hourly=windgusts_10m,weathercode,snowfall'
     + '&daily=weathercode,temperature_2m_max,temperature_2m_min,snowfall_sum,'
     + 'windspeed_10m_max,windgusts_10m_max,uv_index_max'
     + '&timezone=' + encodeURIComponent(RESORT.tz) + '&forecast_days=5';
@@ -6959,6 +6960,65 @@ function _paintBarTop(wx) {
     + (f != null ? L(', מרגיש כמו ', ', feels like ') + Math.round(f) + '°C' : '');
 }
 
+// ── The Zermatt link: the odds, from our own history (Yossi, 13.12) ──
+// Fitted on 205 days (20.2-31.7 and 1.11-13.12.2026; Aug-Oct left out, when
+// the link was shut for the season, not the wind) of our readings against
+// Open-Meteo's archived forecasts for the ridge made one and two days ahead.
+// What decides: the gusts between 9:00 and 15:00 (mean, peak, and how far
+// the mean is above 55 km/h - strong wind shuts it faster than a straight
+// line says), hours of snowfall in those hours, and how much snow. Checked
+// on days left out of the fit: right on 87% of days one and two days ahead,
+// where "always open" is right on 77% and the old peak-gust bands on 73%.
+// The groups below are what actually happened on days the model put there:
+//   open      85%+ -> open on 94%   70-85 -> 72%   40-70 -> 59%   <40 -> 17%
+//   afternoon 70%+ -> open 13-15 on 83%   40-70 -> 54%   <40 -> 14%
+// The afternoon is the way back from Zermatt: on 18% of the days the link
+// opened, it was shut again by 13:00. Refit as the season adds days.
+var ZL_OPEN = [3.121, -0.416, -0.803, -0.956, -2.411, -0.995];
+var ZL_BACK = [2.176, -0.255, -1.036, -0.549, -2.521, -0.795];
+function _zlDays(wx) {
+  var h = wx && wx.hourly; if (!h || !h.time) return [];
+  var by = {};
+  h.time.forEach(function (t, i) {
+    var d = t.slice(0, 10), hr = +t.slice(11, 13);
+    if (hr < 9 || hr > 15) return;
+    var o = by[d] || (by[d] = { d: d, sum: 0, n: 0, max: 0, snowH: 0, snowCm: 0 });
+    var g = h.windgusts_10m ? h.windgusts_10m[i] : null, c = h.weathercode ? h.weathercode[i] : null;
+    if (g != null) { o.sum += g; o.n++; o.max = Math.max(o.max, g); }
+    if (c >= 71 && c <= 86) o.snowH++;
+    o.snowCm += (h.snowfall ? h.snowfall[i] : 0) || 0;
+  });
+  function p(w, o) {
+    var m = o.sum / o.n;
+    var x = [1, m / 50, o.max / 50, Math.max(0, m - 55) / 30, Math.min(o.snowH, 7) / 7, Math.min(o.snowCm, 10) / 10];
+    return 1 / (1 + Math.exp(-x.reduce(function (s, v, k) { return s + v * w[k]; }, 0)));
+  }
+  return Object.keys(by).sort().map(function (d) {
+    var o = by[d]; if (!o.n) return null;
+    o.mean = o.sum / o.n; o.pOpen = p(ZL_OPEN, o); o.pBack = p(ZL_BACK, o);
+    return o;
+  }).filter(Boolean);
+}
+// the groups, in words a reader can act on, with what happened on such days
+function _zlOpenBand(p) {
+  if (p >= 0.85) return { k: 'ok',   ic: '✅', t: L('כמעט בטוח', 'Almost certain'), r: L('בימים כאלה נפתח ב-94%', 'On such days it opened 94% of the time') };
+  if (p >= 0.70) return { k: 'mild', ic: '🟢', t: L('סביר', 'Likely'),           r: L('בימים כאלה נפתח בכ-3 מתוך 4', 'On such days it opened about 3 times in 4') };
+  if (p >= 0.40) return { k: 'risk', ic: '⚠️', t: L('בספק', 'In doubt'),         r: L('בימים כאלה נפתח בקצת יותר מחצי', 'On such days it opened a little over half the time') };
+  return              { k: 'bad',  ic: '❌', t: L('לא סביר', 'Unlikely'),       r: L('בימים כאלה נפתח רק בכ-1 מתוך 6', 'On such days it opened only about 1 time in 6') };
+}
+function _zlBackBand(p) {
+  if (p >= 0.70) return { k: 'mild', ic: '🟢', t: L('סביר', 'Likely'),     r: L('בכ-5 מתוך 6 ימים כאלה היה פתוח אחה"צ', 'On such days it was open in the afternoon about 5 times in 6') };
+  if (p >= 0.40) return { k: 'risk', ic: '⚠️', t: L('בספק', 'In doubt'),   r: L('בערך בחצי מהימים כאלה היה פתוח אחה"צ', 'On such days it was open in the afternoon about half the time') };
+  return              { k: 'bad',  ic: '❌', t: L('לא סביר', 'Unlikely'), r: L('בימים כאלה היה פתוח אחה"צ רק בכ-1 מתוך 7', 'On such days it was open in the afternoon only about 1 time in 7') };
+}
+function _zlDay(d, i) {
+  if (i === 0) return L('היום', 'today');
+  if (i === 1) return L('מחר', 'tomorrow');
+  var p = d.split('-'); return p[2] + '.' + p[1];
+}
+// Hebrew wants a prefix on a date and none on a word: "למחר", "ל-15.12"
+function _zlFor(d, i) { return i === 1 ? L('למחר', 'for tomorrow') : i === 0 ? L('להיום', 'for today') : L('ל-', 'for ') + _zlDay(d, i); }
+function _zlOn(d, i) { return i <= 1 ? _zlDay(d, i) : L('ב-', 'on ') + _zlDay(d, i); }
 async function openZermattForecast() {
   openM('zermattForecastModal');
   var d = window._liveData || {};
@@ -7059,43 +7119,67 @@ async function openZermattForecast() {
       + '</div>';
   } else if (llEl) { llEl.innerHTML = ''; }
 
-  // ── 4 days ahead, by gusts at the pass ──
-  // The old version read day.periods[].icon and compared it with keys like
-  // 'snow'. The live feed stores an emoji there, so nothing ever matched and
-  // every day was labelled "conditions possible". It now uses the daily gust
-  // maximum from the call above, which is the figure that actually decides.
+  // ── the days ahead: will it open, and is there a way back (13.12) ──
   var grid = document.getElementById('zermatt-4day');
   if (!grid) return;
-  if (!wx || !wx.daily || !wx.daily.time) {
+  var Z = _zlDays(wx);
+  if (!Z.length) {
     grid.innerHTML = '<div style="font-size:0.75rem;color:#888;text-align:center;">'
       + L('לא התקבלה תחזית לרכס. בדקו את הסטטוס הרשמי.', 'No forecast came for the ridge. Check the official status.') + '</div>';
     return;
   }
-  var dayBg = { ok: '#f3fbf5', mild: '#fffdf2', risk: '#fff8e1', bad: '#fff5f5', unknown: '#f7f7f7' };
-  var dayFg = { ok: '#1e7e45', mild: '#9a7b12', risk: '#b26a00', bad: '#b02a2a', unknown: '#888' };
-  var dayIc = { ok: '✅', mild: '🟡', risk: '⚠️', bad: '❌', unknown: '❔' };
-  var rows = '';
-  for (var i = 0; i < wx.daily.time.length && i < 5; i++) {
-    var g = wx.daily.windgusts_10m_max ? wx.daily.windgusts_10m_max[i] : null;
-    var b = _gustBand(g);
-    var v = _visFlag(wx.daily.weathercode ? wx.daily.weathercode[i] : null);
-    var parts = wx.daily.time[i].split('-');
-    var label = i === 0 ? L('היום', 'Today') : parts[2] + '.' + parts[1];
-    rows += '<div style="background:' + dayBg[b.k] + ';border-radius:9px;padding:8px 11px;'
-      + 'display:grid;grid-template-columns:54px 82px 1fr;align-items:center;gap:8px;margin-bottom:5px;">'
-      + '<div style="font-size:0.78rem;font-weight:bold;">' + label + '</div>'
-      + '<div dir="ltr" style="font-size:0.74rem;color:#555;white-space:nowrap;text-align:right;">'
-      + (g != null ? Math.round(g) + ' km/h' : '--') + '</div>'
-      + '<div style="font-size:0.72rem;color:' + dayFg[b.k] + ';line-height:1.5;">'
-      + dayIc[b.k] + ' ' + b.txt
-      + (v ? '<div style="font-size:0.66rem;color:#8a8a8a;margin-top:1px;">' + v + '</div>' : '')
-      + '</div>'
+  var fg = { ok: '#1e7e45', mild: '#2e7d32', risk: '#b26a00', bad: '#b02a2a' };
+  var bgc = { ok: '#f3fbf5', mild: '#f5fbf6', risk: '#fff8e1', bad: '#fff5f5' };
+  var today = new Date().toLocaleDateString('en-CA', { timeZone: RESORT.tz });
+  var rows = Z.slice(0, 5).map(function (o, i) {
+    var a = _zlOpenBand(o.pOpen), b = _zlBackBand(o.pBack);
+    // today the official status, when there is one, says more than any odds
+    if (o.d === today && (zVal === 'OPEN' || zVal === 'CLOSED')) {
+      a = zVal === 'OPEN' ? { k: 'ok', ic: '✅', t: L('פתוח לפי הסטטוס', 'Open, officially') } : { k: 'bad', ic: '❌', t: L('סגור לפי הסטטוס', 'Closed, officially') };
+      if (zVal === 'CLOSED') b = { k: 'bad', ic: '❌', t: L('סגור', 'Closed') };
+    }
+    return '<div style="background:' + bgc[a.k] + ';border-radius:9px;padding:8px 11px;margin-bottom:5px;'
+      + 'display:grid;grid-template-columns:52px 1fr 1fr;gap:8px;align-items:center;font-size:0.74rem;">'
+      + '<b>' + _zlDay(o.d, i) + '</b>'
+      + '<div style="color:' + fg[a.k] + ';">' + a.ic + ' ' + a.t + '</div>'
+      + '<div style="color:' + fg[b.k] + ';">' + b.ic + ' ' + b.t + '</div>'
       + '</div>';
-  }
+  }).join('');
+  // the two questions readers ask, for the next two days
+  var advice = '';
+  var nx = Z.slice(Z[0] && Z[0].d === today ? 1 : 0).slice(0, 2);
+  nx.forEach(function (o) {
+    var i = Z.indexOf(o), a = _zlOpenBand(o.pOpen), day = _zlDay(o.d, i);
+    var pass = o.pOpen >= 0.85
+      ? L('אפשר לתכנן. ', 'You can plan on it. ') + a.r + '.'
+      : o.pOpen >= 0.70
+        ? L('סביר, אבל עדיף לקנות בבוקר, אחרי שהלינק נפתח. ', 'Likely, but better to buy in the morning, once the link is open. ') + a.r + '.'
+        : o.pOpen >= 0.40
+          ? L('בספק. לקנות רק בבוקר, אם הלינק פתוח.', 'In doubt. Buy only in the morning, if the link is open.')
+          : L('לא כדאי: ' , 'Not worth it: ') + a.r + '.';
+    advice += '<div style="margin-top:8px;"><b>🎟️ ' + L('סקי פס בינלאומי ', 'An international ski pass ') + _zlFor(o.d, i) + ':</b> ' + pass + '</div>';
+    var nextDay = Z[i + 1];
+    if (nextDay) {
+      var bb = _zlBackBand(nextDay.pBack), nd = _zlOn(nextDay.d, i + 1), on = _zlOn(o.d, i);
+      var night = o.pOpen < 0.40
+        ? L('לא סביר שהלינק ייפתח בכלל ', 'The link is unlikely to open at all ') + on + '.'
+        : nextDay.pBack >= 0.70
+          ? L('סביר. ', 'Likely. ') + bb.r + L('. צריך בכל זאת תוכנית גיבוי.', '. Have a fallback all the same.')
+          : nextDay.pBack >= 0.40
+            ? L('מסוכן: ', 'Risky: ') + bb.r + '.'
+            : L('לא כדאי: ', 'Not worth it: ') + bb.r + '.';
+      advice += '<div style="margin-top:6px;"><b>🌙 ' + L('לילה בצרמט ', 'A night in Zermatt ') + on + L(', חזרה ', ', back ') + nd + ':</b> ' + night + '</div>';
+    }
+  });
   grid.innerHTML = '<div style="font-weight:bold;font-size:0.8rem;margin-bottom:6px;color:#0a192f;">'
-    + L('📆 משבי רוח ברכס — 5 ימים', '📆 Ridge gusts — 5 days') + '</div>' + rows
+    + L('📆 הימים הקרובים', '📆 The days ahead') + '</div>'
+    + '<div style="display:grid;grid-template-columns:52px 1fr 1fr;gap:8px;padding:0 11px 4px;font-size:0.66rem;color:#8a95a3;">'
+    + '<span></span><span>' + L('ייפתח?', 'Will it open?') + '</span><span>' + L('פתוח אחה"צ (לחזרה)?', 'Open in the afternoon (to come back)?') + '</span></div>'
+    + rows
+    + (advice ? '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#f5f8fb;border:1px solid #dfe8f1;font-size:0.76rem;color:#33475b;line-height:1.65;">' + advice
+      + '<div style="margin-top:8px;font-size:0.7rem;color:#6b7c8f;">' + L('עם סקי פס רב-יומי של צ\'רוויניה לא צריך להחליט מראש: את התוספת לצרמט קונים בקופה בבוקר עצמו, כשהלינק פתוח. ומי שנתקע בצרמט חוזר בכביש, 3.5–5 שעות.', 'With a multi-day Cervinia ski pass there is nothing to decide ahead: the Zermatt add-on is bought at the desk that morning, once the link is open. And if you are stuck in Zermatt, the way back is by road, 3.5–5 hours.') + '</div></div>' : '')
     + '<div style="font-size:0.66rem;color:#aaa;margin-top:6px;line-height:1.6;">'
-    + RT('setU.3') + '</div>';
+    + L('לפי הרוח בשעות היום והשלג בתחזית לרכס, מול מה שקרה בפועל ב-205 ימים מאז פברואר 2026. יום-יומיים מראש התחזית צדקה ב-87% מהימים. זה סיכוי, לא הבטחה: ההחלטה נופלת כל בוקר אצל מפעילת הרכבלים.', 'From the daytime wind and snow in the ridge forecast, set against what actually happened on 205 days since February 2026. A day or two ahead it was right on 87% of days. Odds, not a promise: the lift operator decides each morning.') + '</div>';
 }
 
 // Every modal has its own X in its header, but the header scrolls away, and
@@ -35183,14 +35267,16 @@ async function _admRenderUsers() {
       <!-- Main emergency numbers -->
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
 
-        <a href="tel:118" style="padding:14px 16px;background:#c0392b;color:white;border-radius:11px;text-decoration:none;display:flex;align-items:center;gap:12px;">
-          <span style="font-size:1.8rem;">🚑</span>
-          <div data-en="&lt;div style=&quot;font-weight:bold;font-size:1.1rem;&quot;&gt;118 — Ambulance / medical&lt;/div&gt;&lt;div style=&quot;font-size:0.78rem;opacity:0.85;&quot;&gt;Italy&#x27;s national medical line&lt;/div&gt;"><div style="font-weight:bold;font-size:1.1rem;">118 — אמבולנס / מדיקל</div><div style="font-size:0.78rem;opacity:0.85;">מוקד רפואי לאומי איטליה</div></div>
-        </a>
-
+        <!-- 13.12: 112 first, one number for everything (since 2017 in the
+             Aosta Valley); 118 still answers, so it stays below it. -->
         <a href="tel:112" style="padding:14px 16px;background:#1a237e;color:white;border-radius:11px;text-decoration:none;display:flex;align-items:center;gap:12px;">
           <span style="font-size:1.8rem;">🚓</span>
           <div data-en="&lt;div style=&quot;font-weight:bold;font-size:1.1rem;&quot;&gt;112 — General emergency&lt;/div&gt;&lt;div style=&quot;font-size:0.78rem;opacity:0.85;&quot;&gt;Police, fire, rescue — Europe-wide&lt;/div&gt;"><div style="font-weight:bold;font-size:1.1rem;">112 — חירום כללי</div><div style="font-size:0.78rem;opacity:0.85;">משטרה, כיבוי אש, הצלה — אירופה</div></div>
+        </a>
+
+        <a href="tel:118" style="padding:14px 16px;background:#c0392b;color:white;border-radius:11px;text-decoration:none;display:flex;align-items:center;gap:12px;">
+          <span style="font-size:1.8rem;">🚑</span>
+          <div data-en="&lt;div style=&quot;font-weight:bold;font-size:1.1rem;&quot;&gt;118 — Ambulance / medical&lt;/div&gt;&lt;div style=&quot;font-size:0.78rem;opacity:0.85;&quot;&gt;Italy&#x27;s national medical line&lt;/div&gt;"><div style="font-weight:bold;font-size:1.1rem;">118 — אמבולנס / מדיקל</div><div style="font-size:0.78rem;opacity:0.85;">מוקד רפואי לאומי איטליה</div></div>
         </a>
 
         <a href="tel:115" style="padding:14px 16px;background:#e65100;color:white;border-radius:11px;text-decoration:none;display:flex;align-items:center;gap:12px;">
@@ -35256,11 +35342,11 @@ async function _admRenderUsers() {
         <div style="padding:11px 14px;background:#fce4ec;border:1px solid #f48fb1;border-radius:9px;font-size:0.8rem;color:#880e4f;line-height:1.7;" data-en="⛷️ &lt;b&gt;A ski accident on the slope?&lt;/b&gt;&lt;br&gt;
           1. Stop and keep the injured person warm&lt;br&gt;
           2. Plant skis in an X above the injured person to mark the spot&lt;br&gt;
-          3. Call 118 and give the GPS location from your phone">
+          3. Call 112 (118 works too) and give the GPS location from your phone">
           ⛷️ <b>תאונת סקי בשטח?</b><br>
           1. עצור ושמור על הנפגע חמים<br>
           2. הנח גלשניים X מעל לנפגע לסימון<br>
-          3. חייג 118 ומסור מיקום GPS מהטלפון
+          3. חייג 112 (גם 118 עובד) ומסור מיקום GPS מהטלפון
         </div>
       </div>
     </div>
