@@ -468,7 +468,9 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .zl-head, .zl-row { display:grid; grid-template-columns:62px 1fr; gap:6px; align-items:center; }
 .zl-title { font-weight:bold; font-size:0.8rem; color:#0a192f; margin-bottom:4px; }
 .zl-head { font-size:0.68rem; color:#8a95a3; margin-bottom:2px; }
-.zl-row { font-size:0.76rem; padding:5px 2px; border-top:1px solid #eef1f5; } .zl-row b { font-weight:600; color:#33475b; }
+.zl-row { font-size:0.76rem; padding:3px 0; } .zl-row b { font-weight:600; color:#33475b; }
+.zl-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 10px; border-radius:9px; min-width:0; }
+.zl-wx { font-size:0.68rem; color:#6b7c8f; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .zl-plan { margin-top:8px; font-size:0.76rem; color:#33475b; } .zl-plan summary { cursor:pointer; color:#1a73e8; font-weight:600; padding:4px 0; }
 .zl-adv { margin-top:6px; line-height:1.6; } .zl-why { color:#6b7c8f; font-size:0.72rem; }
 .zl-foot { margin-top:8px; font-size:0.64rem; color:#a0a8b3; line-height:1.55; }
@@ -2101,7 +2103,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.204';
+  var v='v19.205';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -7134,14 +7136,23 @@ async function openZermattForecast() {
   var today = new Date().toLocaleDateString('en-CA', { timeZone: RESORT.tz });
   // one light line a day: the day, will it open, is there a way back (13.12:
   // "nicely, and not too much")
-  var cell = function (x) { return '<span style="color:' + fg[x.k] + ';white-space:nowrap;">' + x.ic + ' ' + x.t + '</span>'; };
+  // the whole width, a tinted bar a day (14.12: with the second column gone
+  // the verdict sat small at one edge): the verdict, and on the other side
+  // what it rests on - the ridge's gusts and the snow
+  var bgc = { ok: '#eaf6ee', mild: '#f1f8ec', risk: '#fff6e0', bad: '#fdecea' };
+  var cell = function (x, o) {
+    var why = o ? L('משבים עד ', 'gusts to ') + '<bdi>' + Math.round(o.max) + '</bdi>' + L(' קמ"ש', ' km/h')
+      + (o.snowCm >= 1 ? ' · ' + L('שלג ', 'snow ') + '<bdi>' + Math.round(o.snowCm) + '</bdi>' + L(' ס"מ', ' cm') : '') : '';
+    return '<span class="zl-bar" style="background:' + (bgc[x.k] || '#f4f6f8') + ';"><span style="color:' + fg[x.k] + ';font-weight:600;white-space:nowrap;">' + x.ic + ' ' + x.t + '</span>'
+      + (why ? '<span class="zl-wx">' + why + '</span>' : '') + '</span>';
+  };
   var rows = Z.slice(0, 5).map(function (o, i) {
     var a = _zlOpenBand(o.pOpen);
     // today the official status, when there is one, says more than any odds
     if (o.d === today && (zVal === 'OPEN' || zVal === 'CLOSED')) {
       a = zVal === 'OPEN' ? { k: 'ok', ic: '✅', t: L('פתוח', 'Open') } : { k: 'bad', ic: '❌', t: L('סגור', 'Closed') };
     }
-    return '<div class="zl-row"><b>' + _zlDay(o.d, i) + '</b>' + cell(a) + '</div>';
+    return '<div class="zl-row"><b>' + _zlDay(o.d, i) + '</b>' + cell(a, o) + '</div>';
   }).join('');
   // the two questions readers ask, for the next two days - behind one tap
   var advice = '';
@@ -8929,7 +8940,7 @@ function _mapShowToolbar(downloadUrl, downloadName) {
 function _mapImgFit() {
   try {
     var imgWrap = document.getElementById('map-img-wrap'), img = document.getElementById('map-img');
-    if (!imgWrap || !img || _mapCurrentType !== 'mymap' || _mapZoomLevel !== 1) return;
+    if (!imgWrap || !img || _mapCurrentType !== 'mymap' || _mapZoomLevel !== 1 || !/mymap\.jpg/.test(img.src)) return;
     var cw = imgWrap.clientWidth, ch = imgWrap.clientHeight, r = img.naturalHeight / img.naturalWidth;
     if (!cw || !ch || !r) return;
     var w = cw * r < ch ? Math.round(ch / r) : cw;
