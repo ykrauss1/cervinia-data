@@ -1101,6 +1101,10 @@ th { background: #f8f9fa; font-size: 0.9rem; color: #555; }
         .trip-diff a { color:#1a73e8; cursor:pointer; text-decoration:underline; }
         .result-link { display:flex; align-items:center; gap:10px; padding:11px 14px; border:1px solid #e5e5e5; border-radius:9px; margin-bottom:7px; text-decoration:none; color:inherit; background:white; transition:box-shadow 0.15s; }
         .result-link:hover { box-shadow:0 2px 10px rgba(0,0,0,0.1); }
+        /* the booking partner, a little more present than the others (14.12) */
+        .result-link.rl-hl { border:1.5px solid #6ea8ef; background:#f3f8ff; box-shadow:0 1px 6px rgba(26,115,232,0.12); }
+        .result-link.rl-hl .rl-title { color:#0f4f9e; }
+        .result-link.rl-hl .rl-arrow { color:#1a73e8; }
         .result-link .rl-icon { font-size:1.4rem; flex-shrink:0; }
         .result-link .rl-ico-img { width:1.45rem; height:1.45rem; display:block; }
         .result-link .rl-body { flex:1; }
@@ -2138,7 +2142,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.203';
+  var v='v19.204';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -8280,6 +8284,11 @@ function openM(id) {
   // straight after, which overrides this.
   if (id === 'hotelModal' && typeof planGo === 'function') planGo('hub');
   if (id === 'mapModal' && typeof mapOfflineStatus === 'function') mapOfflineStatus();
+  // a map at once, not "choose a map" (14.12): our points-of-interest sheet,
+  // unless the caller is already loading another one
+  if (id === 'mapModal') setTimeout(function () {
+    if (_openModalId === 'mapModal' && !_mapCurrentType && typeof loadMap === 'function') loadMap('mymap');
+  }, 0);
   if (typeof _addPanelShare === 'function') _addPanelShare(id);
   // The letter is written the moment the panel opens, and the dates the
   // reader already typed into the planner are carried over - asking a
@@ -8749,7 +8758,32 @@ function closeM(id) {
 // Fragment links make entries with no state and are left alone; the panel
 // hash uses replaceState, so it never adds entries of its own.
 var _backArmed = 0;
+// Layers that are not panels (.modal) but cover the page all the same: a
+// photo, a film, the lodging map, a question card... The back button closed
+// the panel UNDER them, or nothing (14.12, a reader: only the × worked).
+// Topmost first; each with how it closes.
+var BACK_LAYERS = [
+  // (its own Escape listener answers first, as "no"; this is the fallback)
+  ['ui-dialog', function (e) { var b = e.querySelector('.ui-dialog-cancel') || e.querySelector('.ui-dialog-ok'); if (b) b.click(); }],
+  ['demo-film', function (e) { e.remove(); }],
+  ['img-view', function (e) { e.remove(); }],
+  ['place-big', function (e) { e.remove(); }],
+  ['cs-360', function (e) { e.remove(); }],
+  ['cs-viewer', function (e) { e.remove(); }],
+  ['cs-guide', function () { try { if (CSG.rec) csgRecStop(true); _csgStop(); } catch (x) {} var g = document.getElementById('cs-guide'); if (g) g.remove(); }],
+  ['carshots', function () { closeCarShots(); }],
+  ['stay-map-ov', function () { _stayMapClose(); }],
+  ['piste-map-overlay', function (e) { e.remove(); }]
+];
+function _topBackLayer() {
+  for (var i = 0; i < BACK_LAYERS.length; i++) {
+    var e = document.getElementById(BACK_LAYERS[i][0]);
+    if (e && e.style.display !== 'none') return [e, BACK_LAYERS[i][1]];
+  }
+  return null;
+}
 function _anyLayerOpen() {
+  if (_topBackLayer()) return true;
   if (typeof _sideMenuOpen === 'function' && _sideMenuOpen()) return true;
   var cam = document.getElementById('cam-fullscreen');
   if (cam && cam.style.display === 'flex') return true;
@@ -8802,6 +8836,8 @@ function _backGuard() {
 // ESC key closes the topmost open modal
 document.addEventListener('keydown', function(e) {
   if (e.key !== 'Escape' && e.key !== 'Esc') return;
+  var lay = _topBackLayer();
+  if (lay) { try { lay[1](lay[0]); } catch (x) { lay[0].remove(); } e.preventDefault(); return; }
   if (_sideMenuOpen()) { closeSideMenu(); e.preventDefault(); return; }
   var camOv = document.getElementById('cam-fullscreen');
   if (camOv && camOv.style.display === 'flex') { closeCamFull(); e.preventDefault(); return; }
@@ -8931,6 +8967,20 @@ function _mapShowToolbar(downloadUrl, downloadName) {
   if (dlBtn)  { dlBtn.href = downloadUrl; dlBtn.download = downloadName || ''; }
 }
 
+function _mapImgFit() {
+  try {
+    var imgWrap = document.getElementById('map-img-wrap'), img = document.getElementById('map-img');
+    if (!imgWrap || !img || _mapCurrentType !== 'mymap' || _mapZoomLevel !== 1) return;
+    var cw = imgWrap.clientWidth, ch = imgWrap.clientHeight, r = img.naturalHeight / img.naturalWidth;
+    if (!cw || !ch || !r) return;
+    var w = cw * r < ch ? Math.round(ch / r) : cw;
+    if (img.clientWidth === w) return;
+    img.style.width = w > cw ? w + 'px' : '100%';
+    img.style.maxWidth = w > cw ? 'none' : '';     // the site's img { max-width:100% } would undo it
+    // dir=ltr box: the middle of the sheet in view
+    imgWrap.scrollLeft = Math.max(0, (w - cw) / 2);
+  } catch (e) {}
+}
 function loadMap(type) {
   if (type !== 'gps') geoFull(false);
   _geoMode(type === 'gps');
@@ -8951,7 +9001,15 @@ function loadMap(type) {
     var imgWrap = document.getElementById('map-img-wrap');
     var img     = document.getElementById('map-img');
     var ph      = document.getElementById('map-placeholder');
-    img.onload  = function() { if (ph) ph.style.display = 'none'; if (imgWrap) imgWrap.style.display = 'block'; };
+    img.style.width = '100%'; img.style.maxWidth = '';
+    img.onload  = function() {
+      if (ph) ph.style.display = 'none'; if (imgWrap) imgWrap.style.display = 'block';
+      // fill the window (14.12): on a phone the sheet is wider than tall, so
+      // at the window's width it left an empty band below. It is drawn to the
+      // window's height instead, and opens at its middle; a finger pans it.
+      _mapImgFit();
+      requestAnimationFrame(_mapImgFit); setTimeout(_mapImgFit, 250);    // once the panel has its final size
+    };
     img.onerror = function() { if (ph) ph.innerHTML = '<span style="color:#e74c3c;">' + L('שגיאה בטעינת המפה', 'Error loading the map') + '</span>'; };
     img.style.transform = 'scale(1)';
     img.style.transformOrigin = 'top right';
@@ -17120,6 +17178,12 @@ function showResults(el) {
   // אחרי "הבן" המסך קפץ לתוצאות והסתיר את שורת "הבנתי" — ואז אי אפשר לוודא שההבנה נכונה.
   // התוצאות מופיעות מתחת וממתינות.
   if (_skipResultScroll) { _skipResultScroll = false; return; }
+  // below the planner's sticky bar, not under it: the results' own sticky
+  // dates bar then sat on top of the first result, Kosher Fly (14.12)
+  try {
+    var pb = document.getElementById('plan-bar');
+    el.style.scrollMarginTop = (pb && pb.offsetParent && /sticky|fixed/.test(getComputedStyle(pb).position) ? pb.offsetHeight + 8 : 8) + 'px';
+  } catch (e) {}
   setTimeout(function() { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
 }
 function growTripFree(el) {
@@ -17711,7 +17775,7 @@ function openKosherFly(url) {
 document.addEventListener('click', function (e) {
   var a = e.target && e.target.closest && e.target.closest('a[href^="' + KF_HOST + '"]');
   if (!a || a.id === 'kf-out' || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  e.preventDefault();
+  e.preventDefault(); e.stopPropagation();     // the link's own onclick would open a new window too
   openKosherFly(a.href);
 }, true);
 
@@ -17796,7 +17860,7 @@ function _svcIcon(sym) {
 
 function makeResultLinks(links) {
   return '<div style="margin-top:4px;">' + links.map(l =>
-    '<a href="' + l.url + '" target="_blank" class="result-link">'
+    '<a href="' + l.url + '" target="_blank" class="result-link' + (l.hl ? ' rl-hl' : '') + '">'
     + '<span class="rl-icon">' + l.icon + '</span>'
     + '<span class="rl-body"><div class="rl-title">' + l.title + '</div>'
     + '<div class="rl-desc">' + l.desc + '</div></span>'
@@ -17816,6 +17880,8 @@ function _resOpen(i) {
   if (!RES.links.length) return;
   i = (i + RES.links.length) % RES.links.length;
   RES.i = i;
+  // our own engine opens inside the site, also from the results bar (14.12)
+  if (RES.links[i].url.indexOf(KF_HOST) === 0) { openKosherFly(RES.links[i].url); _resLabel(); return; }
   var w = window.open(RES.links[i].url, 'cl_results');
   if (w) try { w.focus(); } catch (e) {}
   _resLabel();
@@ -18474,7 +18540,7 @@ function searchFlight() {
   const gfWithDates = gFlightsUrl(org, fCode, dr.ci, dr.co, pax);
   const links = [
     { icon: _svcIcon('ico-candle'), title: L('Kosher Fly — המנוע שלנו', 'Kosher Fly — our search engine') + ' <span style="font-size:0.62rem;font-weight:bold;background:#f0a500;color:#fff;border-radius:4px;padding:1px 5px;vertical-align:middle;">BETA</span>', desc: L('סינון שבת וחג ועוד אפשרויות רבות · בהרצה — ייתכנו טעויות', 'Filters out Shabbat and holidays, and much more · in testing — there may be errors'), url: kosherFlyUrl(fCode, dr.ci, dr.co, pax) },
-    { icon: '✈️', title: 'Aviasales', desc: L('השוואת מחירים והזמנה', 'Compare and book'), url: _aviaUrl(org, fCode, dr.ci, dr.co, pax) },
+    { hl: true, icon: '✈️', title: 'Aviasales', desc: L('השוואת מחירים והזמנה', 'Compare and book'), url: _aviaUrl(org, fCode, dr.ci, dr.co, pax) },
     { icon: '✈️', title: 'Google Flights', desc: L('לוח מחירים לפי תאריך' + (isDirect || org !== 'TLV' ? '' : ' · ללא ישיר'), 'Price calendar by date'), url: gfWithDates },
     { icon: '✈️', title: 'Skyscanner', desc: L('השוואת מחירים', 'Price comparison'), url: skUrl },
     { icon: '✈️', title: 'Kayak', desc: L('השוואה כוללת', 'Broad comparison'), url: 'https://www.kayak.com/flights/' + org + '-' + fCode + '/' + dr.ci + '/' + dr.co + '?adults=' + pax },
@@ -19361,9 +19427,9 @@ function searchAll() {
   // Nothing in that change had anything to do with the trip planner.
   let links = [
     { kind: 'flight', icon: _svcIcon('ico-candle'), title: L('Kosher Fly — המנוע שלנו', 'Kosher Fly — our search engine') + ' <span style="font-size:0.62rem;font-weight:bold;background:#f0a500;color:#fff;border-radius:4px;padding:1px 5px;vertical-align:middle;">BETA</span>', desc: L('סינון שבת וחג ועוד אפשרויות רבות · בהרצה — ייתכנו טעויות', 'Filters out Shabbat and holidays, and much more · in testing — there may be errors'), url: kosherFlyUrl(airCode, dr.ci, dr.co, adults) },
+    { kind: 'flight', hl: true, icon: '✈️', title: 'Aviasales', desc: L('השוואת מחירים והזמנה', 'Compare and book'), url: _aviaUrl(flOrigin() || 'TLV', airCode, dr.ci, dr.co, adults) },
     { kind: 'flight', icon: '✈️', title: 'Google Flights', desc: L('לוח מחירים לפי תאריך', 'Price calendar by date'), url: gfUrl },
     { kind: 'flight', icon: '✈️', title: 'Skyscanner', desc: L('השוואת מחירים', 'Price comparison'), url: skUrl },
-    { kind: 'flight', icon: '✈️', title: 'Aviasales', desc: L('השוואת מחירים והזמנה', 'Compare and book'), url: _aviaUrl(flOrigin() || 'TLV', airCode, dr.ci, dr.co, adults) },
     { kind: 'flight', icon: '✈️', title: 'Kayak', desc: L('השוואה כוללת', 'Broad comparison'), url: 'https://www.kayak.com/flights/' + org + '-' + airCode + '/' + dr.ci + '/' + dr.co + '?adults=' + adults },
   ];
   if (hasHotel) {
