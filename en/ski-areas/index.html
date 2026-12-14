@@ -507,7 +507,7 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .hs-start { inset-inline-start:0; order:-999; }
 .hs-end { inset-inline-end:0; order:999; margin-inline-start:auto; }
 .hs-btn { position:absolute; top:50%; transform:translateY(-50%); width:28px; height:28px; border-radius:50%; border:1px solid #d6dde6; background:#fff; color:#33475b;
-  font-size:1.05rem; line-height:1; box-shadow:0 1px 5px rgba(0,0,0,.18); cursor:pointer; display:none; align-items:center; justify-content:center; padding:0; pointer-events:auto; font-family:inherit; }
+  font-size:0; line-height:0; box-shadow:0 1px 5px rgba(0,0,0,.18); cursor:pointer; display:none; align-items:center; justify-content:center; padding:0; pointer-events:auto; font-family:inherit; }
 .hs-start .hs-btn { inset-inline-start:2px; }
 .hs-end .hs-btn { inset-inline-end:2px; }
 .hs-pin.on .hs-btn { display:flex; }
@@ -2145,7 +2145,7 @@ html[data-panel] #skiAreasModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.212';
+  var v='v19.213';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -11780,7 +11780,11 @@ function _hsDecorate(row) {
       var w = document.createElement('span'); w.className = 'hs-pin ' + cls; w.setAttribute('aria-hidden', 'true');
       // a span, not a <button>: code that picks a row's buttons or children must not catch it
       var b = document.createElement('span'); b.setAttribute('role', 'presentation'); b.className = 'hs-btn';
-      b.textContent = (fwd ? (_hsRtl(row) ? '‹' : '›') : (_hsRtl(row) ? '›' : '‹'));
+      // a drawn chevron, not the characters ‹ ›: a glyph sits on a text
+      // baseline and never lands in the middle of the circle (Yossi, 14.12)
+      var left = fwd ? _hsRtl(row) : !_hsRtl(row);
+      b.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="display:block"><path d="'
+        + (left ? 'M10 3 5 8l5 5' : 'M6 3l5 5-5 5') + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       b.onclick = function (ev) { ev.stopPropagation(); ev.preventDefault(); _hsGo(b, fwd); };
       w.appendChild(b); return w;
     };
