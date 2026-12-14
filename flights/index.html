@@ -482,6 +482,7 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .ask-a { padding:12px 14px; border-radius:12px; background:#f5f8fb; border:1px solid #dfe8f1; font-size:0.9rem; line-height:1.65; color:#22313f; white-space:normal; }
 .ask-wait, .ask-err { font-size:0.85rem; color:#5f6b7a; padding:8px 2px; }
 .ask-srcs { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:8px; font-size:0.78rem; color:#6b7c8f; }
+.ask-warn { margin-top:8px; font-size:0.72rem; color:#8a6d1f; background:#fff8e6; border-radius:8px; padding:6px 9px; line-height:1.5; }
 .ask-src { border:1px solid #c9d6e3; background:#fff; border-radius:14px; padding:3px 10px; font:inherit; font-size:0.78rem; color:#1a73e8; cursor:pointer; }
 .it-bar { display:flex; align-items:center; gap:10px; padding:8px 12px; background:#eef6ee; border-bottom:1px solid #b9dcbd; color:#1f3a26; font-size:0.84rem; line-height:1.45; text-align:left; }
 .it-bar a { color:#0b6b2e; font-weight:700; white-space:nowrap; }
@@ -2136,7 +2137,7 @@ html[data-panel] #hotelModal .panel-share:not(.inline) { top: -40px !important; 
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.198';
+  var v='v19.199';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -12469,7 +12470,11 @@ async function askSend() {
       return '<button type="button" class="ask-src" onclick="closeM(\'askModal\');openM(PANEL_LINKS[\'' + escJs(x.p) + '\'])">' + esc(x.t || x.p) + ' ›</button>';
     }).join('');
     out.innerHTML = '<div class="ask-a" dir="' + (rtl ? 'rtl' : 'ltr') + '">' + esc(it.a || '').replace(/\n/g, '<br>') + '</div>'
-      + (links ? '<div class="ask-srcs"><span>' + L('מתוך:', 'From:') + '</span>' + links + '</div>' : '');
+      + (links ? '<div class="ask-srcs"><span>' + L('מתוך:', 'From:') + '</span>' + links + '</div>' : '')
+      // under every answer (14.12, the tester's condition for publishing)
+      + '<div class="ask-warn">' + (links
+        ? L('🧪 העוזר חדש ועלול לטעות. את הפרטים החשובים כדאי לבדוק בחלון שממנו התשובה לקוחה: לחיצה על הכפתור שלמעלה.', '🧪 The assistant is new and can be wrong. Check the important details in the part of the site the answer comes from: tap the button above.')
+        : L('🧪 העוזר חדש ועלול לטעות. את הפרטים החשובים כדאי לבדוק באתר.', '🧪 The assistant is new and can be wrong. Check the important details on the site.')) + '</div>';
     try { _gcEvent(it.known ? 'ask/known' : 'ask/unknown', it.known ? 'Assistant: answered' : 'Assistant: not on the site'); } catch (e) {}
   } catch (e) {
     out.innerHTML = '<div class="ask-err">' + L('לא הצלחתי לקבל תשובה. אפשר לנסות שוב.', 'Could not get an answer. Please try again.') + '</div>';
