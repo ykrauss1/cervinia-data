@@ -2139,7 +2139,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.201';
+  var v='v19.202';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -23968,7 +23968,7 @@ CH.load = async function () {
   CH.msg('אוסף נתונים…', true);
   var since = new Date(Date.now() - (n + 2) * 864e5).toISOString();
   var res = await sb.from('ski_status_history')
-    .select('created_at,lifts_open_local,lifts_total_local,slopes_open_local,slopes_total_local,snow_points,last_snowfall,forecast_next_days')
+    .select('created_at,lifts_open_local,lifts_total_local,slopes_open_local,slopes_total_local,snow_points,last_snowfall,forecast_next_days,lifts_detail')
     .gte('created_at', since).order('created_at', { ascending: true }).limit(2000);
   if (res.error) { CH.msg('שגיאה: ' + res.error.message, false); return; }
   var rows = res.data || [];
@@ -23978,16 +23978,23 @@ CH.load = async function () {
   var days = {}, order = [];
   rows.forEach(function (r) {
     var k = CH._day(r.created_at), d = days[k];
-    if (!d) { d = days[k] = { day: k, lifts: 0, liftsT: 0, runs: 0, runsT: 0, last: null }; order.push(k); }
+    if (!d) { d = days[k] = { day: k, lifts: 0, liftsT: 0, runs: 0, runsT: 0, last: null, late: false }; order.push(k); }
+    // read after 10:00 in Cervinia: by then the lifts are open if they open at all
+    try { if (+new Date(r.created_at).toLocaleString('en-GB', { timeZone: RESORT.tz, hour: '2-digit', hour12: false }) >= 10) d.late = true; } catch (e) {}
     d.lifts = Math.max(d.lifts, r.lifts_open_local || 0);
     d.runs = Math.max(d.runs, r.slopes_open_local || 0);
     if (r.lifts_total_local) d.liftsT = r.lifts_total_local;
     if (r.slopes_total_local) d.runsT = r.slopes_total_local;
     if (r.snow_points && r.snow_points.length) d.last = r;
   });
-  // today, or yesterday if nothing has opened yet this morning
-  var nowK = order[order.length - 1];
-  if (!days[nowK].runs && order.length > 1) nowK = order[order.length - 2];
+  // today, or yesterday if it is still early and nothing has opened yet.
+  // After 10:00 with nothing open, today IS the news: the mountain is shut
+  // (14.12: a wind day went out as yesterday's 30 runs against the day before)
+  var nowK = order[order.length - 1], shut = false;
+  if (!days[nowK].runs && !days[nowK].lifts) {
+    if (days[nowK].late) shut = true;
+    else if (order.length > 1) nowK = order[order.length - 2];
+  }
   var nowD = days[nowK];
   var target = new Date(new Date(nowK + 'T12:00:00Z').getTime() - n * 864e5).toISOString().slice(0, 10);
   var thenK = order.filter(function (k) { return k <= target; }).pop() || order[0];
@@ -24005,7 +24012,14 @@ CH.load = async function () {
     if (snow) { fc = CH.DAYS[String(d.date || '').split(',')[0]] || null; return true; }
     return false;
   });
-  CH.data = { n: n, now: nowD, then: thenD, falls: Object.keys(falls).length,
+  // shut, or only on hold: the feed marks lifts waiting for a decision "P"
+  // (14.12: a wind morning, every lift "next update" - not yet closed)
+  var hold = false;
+  if (shut) {
+    var ll = ((last.lifts_detail || {}).lifts || []).filter(function (l) { return /BREUIL|CERVINIA/i.test(l[0]); });
+    hold = ll.length > 0 && ll.every(function (l) { return l[2] === 'P'; });
+  }
+  CH.data = { n: n, now: nowD, then: thenD, falls: Object.keys(falls).length, shut: shut, hold: hold,
     span: Math.round((new Date(nowK) - new Date(thenK)) / 864e5) || n, fc: fc };
   CH.msg('');
   CH.paint();
@@ -24031,6 +24045,23 @@ CH.text = function () {
   var pts = CH.points(), sumA = 0, sumB = 0;
   pts.forEach(function (p) { if (p.from != null) { sumA += p.from; sumB += p.to; } });
   var L1 = [];
+  if (d.shut) {
+    // a shut day: say so, and the snow; no counts, no guessed reason
+    L1.push(R + '⛷️ עדכון מצ\'רוויניה');
+    L1.push('');
+    L1.push(R + (d.hold
+      ? 'הבוקר המעליות בצ\'רוויניה עדיין לא נפתחו: מפעילת המעליות מודיעה על עדכון בהמשך.'
+      : 'הבוקר המעליות והמסלולים בצ\'רוויניה סגורים (נכון לעכשיו).'));
+    var sp = CH.points();
+    if (sp.length) {
+      L1.push('');
+      L1.push(R + 'גובה השלג:');
+      sp.forEach(function (p) { L1.push(R + p.icon + ' ' + (p.town ? 'העיירה ' + p.label : p.label) + ': ' + p.to + ' ס"מ'); });
+    }
+    L1.push('');
+    L1.push(R + 'מתי ייפתח, מצב עדכני ותחזית באתר 👈 cervinialive.co.il');
+    return L1.join('\n');
+  }
   L1.push(R + (d.falls ? '❄️ שלג טרי בצ\'רוויניה!' : '⛷️ עדכון מצ\'רוויניה'));
   L1.push('');
   var head = d.falls ? period + ' ירד שלג ב-' + d.falls + (d.falls === 1 ? ' יום' : ' ימים') : period + ' לא ירד שלג חדש';
@@ -30139,7 +30170,7 @@ function _applyTexts(t) {
   if (t.kosher) {
     var ko = t.kosher;
     // the title too: two drawn candles, whatever texts.json leads it with
-    _set('kosher-modal-title', '🍽️' + _candles() + ' ' + String(ko.title || '').replace(/^[\u{1F37D}\u{1F56F}\u{FE0F}\s]+/u, ''));
+    _set('kosher-modal-title', '🍽️ ' + String(ko.title || '').replace(/^[\u{1F37D}\u{1F56F}\u{FE0F}\s]+/u, ''));
     // the label is content, the symbol is not - the drawing is put back on
     // whatever texts.json calls this button
     _set('kosher-btn-shabbat-label',
@@ -35683,7 +35714,9 @@ var CHN = {
     if (!(typeof isAdmin === 'function' && isAdmin())) return false;
     var h = +new Date().toLocaleString('en-GB', { timeZone: RESORT.tz, hour: '2-digit', hour12: false });
     var seen = ''; try { seen = localStorage.getItem(CHN.mKey) || ''; } catch (e) {}
-    return h >= 9 && h < 20 && seen !== CHN.today();
+    // the lifts really open now, not only the clock past nine (14.12)
+    var lr = window._liveRow, open = lr && (lr.lifts_open_local || 0) > 0;
+    return open && h >= 9 && h < 20 && seen !== CHN.today();
   },
   morningDone: function () { try { localStorage.setItem(CHN.mKey, CHN.today()); } catch (e) {} CHN.bar(); },
   morning: function () {
