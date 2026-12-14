@@ -2139,7 +2139,7 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.202';
+  var v='v19.203';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -8275,6 +8275,7 @@ function openM(id) {
   // re-applied on every open. The function is idempotent and returns at once
   // when the icon is already there.
   if (typeof _applyModalIcon === 'function') _applyModalIcon(id);
+  try { _candleSweep(document.getElementById(id)); } catch (e) {}
   // The planner is three screens behind a menu. Opening it from anywhere
   // lands on the menu; callers that want a particular screen call planGo
   // straight after, which overrides this.
@@ -17760,6 +17761,29 @@ function discoverCarsUrl(code) {
 // a single dripping wax candle - a different object, and drawn differently by
 // every system. The kashrut card has carried the drawing from the start; this
 // is the same symbol, so everything that means Shabbat looks alike.
+// Shabbat is always the two candles on their candlesticks (Yossi, 14.12):
+// a 🕯️ or 🕯️🕯️ left in the page's text - from texts.json, a label, a menu
+// line - becomes the drawing. Text that leaves the page (a message to copy,
+// the tab title) keeps the characters; only shown text is swept.
+function _candleSweep(root) {
+  if (!root) return;
+  var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: function (n) {
+      var p = n.parentNode && n.parentNode.nodeName;
+      if (/^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE)$/.test(p || '')) return NodeFilter.FILTER_REJECT;
+      return n.nodeValue.indexOf('\ud83d\udd6f') >= 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+    }
+  }), list = [], n;
+  while ((n = tw.nextNode())) list.push(n);
+  list.forEach(function (tn) {
+    var parts = tn.nodeValue.split(/(?:\ud83d\udd6f\ufe0f?\s?){1,2}/), frag = document.createDocumentFragment();
+    parts.forEach(function (t, i) {
+      if (i) { var w = document.createElement('span'); w.innerHTML = _candles() + ' '; while (w.firstChild) frag.appendChild(w.firstChild); }
+      if (t) frag.appendChild(document.createTextNode(t));
+    });
+    tn.parentNode.replaceChild(frag, tn);
+  });
+}
 function _candles(cls) {
   return '<svg class="' + (cls || 'ico-inline') + '" viewBox="0 0 128 128" '
        + 'aria-hidden="true"><use href="#ico-candle"/></svg>';
@@ -19769,7 +19793,7 @@ var GUIDES = [
   ]],
   [['כשרות ושבת', 'Kosher and Shabbat'], [
     ['🍽️', 'כשרות', 'Kosher food', function () { openM('kosherModal'); try { switchKoshMain('kosher'); } catch (e) {} }],
-    ['🕯️', 'שבת', 'Shabbat', function () { openM('kosherModal'); try { switchKoshMain('shabbat'); } catch (e) {} }],
+    [_candles(), 'שבת', 'Shabbat', function () { openM('kosherModal'); try { switchKoshMain('shabbat'); } catch (e) {} }],
     ['🛒', 'מוצרים כשרים בשוויץ', 'Kosher products in Switzerland', function () { kosherSwiss(true); }]
   ]],
   [['מיוחדים', 'Special'], [
@@ -30378,6 +30402,7 @@ function _applyTexts(t) {
   // number that reached the DOM without a left-to-right isolate, and build
   // the contents strip of every panel long enough to need one.
   _polishRendered(document.body);
+  try { _candleSweep(document.body); } catch (e) {}
   ['kosh-panel-milan', 'kosh-panel-torino', 'kosh-panel-cervinia',
    'park-panel-transport'].forEach(buildPanelToc);
   // the cards have just been rewritten from the content file, so the live
