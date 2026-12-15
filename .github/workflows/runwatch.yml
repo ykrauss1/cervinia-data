@@ -1,0 +1,71 @@
+name: בדיקת מצב המסלולים
+
+# Every two hours while the lifts run, December to April: is the open/closed
+# state the map and the navigation trust still sound? (Yossi, 15.12: "this is
+# very sensitive and changes - keep a hand on the pulse, often".)
+# It never edits the site. A new finding becomes a GitHub issue, which GitHub
+# e-mails to the repo owner; the same finding is not sent twice.
+on:
+  schedule:
+    # 07:41-15:41 UTC = 08:41-16:41 in Cervinia, off the busy minutes
+    - cron: "41 7-15/2 * 12,1,2,3,4 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: run-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: התקנת Playwright
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: בדיקת מצב המסלולים
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node runwatch.mjs
+
+      # One open issue at a time: a new finding is added to it as a comment.
+      - name: דיווח
+        if: hashFiles('runwatch-report.md') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh label create run-watch --color D93F0B --description "מצב מסלולים בניווט" 2>/dev/null || true
+          num=$(gh issue list --label run-watch --state open --json number --jq '.[0].number // empty')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body-file runwatch-report.md
+          else
+            gh issue create --label run-watch \
+              --title "⛷️ מצב המסלולים בניווט: יש מה לבדוק" \
+              --body-file runwatch-report.md
+          fi
+
+      - name: שמירת המצב
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          rm -f runwatch-report.md
+          if [ -z "$(git status --porcelain runwatch-state.json)" ]; then exit 0; fi
+          git add runwatch-state.json
+          git commit -m "run watch: state"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done
+          exit 1
