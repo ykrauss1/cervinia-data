@@ -424,6 +424,10 @@ Return {"lang":"<two-letter language of the question>","he":[...],"en":[...],"pa
   let usedModel = ASK_MODEL;
   try { res = await haiku(key, ASK_RULES, userMsg, 1300, ASK_MODEL); } catch (_e) { res = null; }
   if (!res || !res.a) { usedModel = MODEL; res = await haiku(key, ASK_RULES, userMsg, 1300) || {}; }
+  // a follow-up that came back empty (15.12: one pair of turns did, every
+  // time) is asked again on its own: an answer to the question alone beats
+  // none at all
+  if (!res.a && prev.length) return ask(key, q, []);
   const used = (Array.isArray(res.src) ? res.src : []).map((n: any) => scored[Number(n) - 1]).filter(Boolean);
   const panels = [...new Set(used.map((x: any) => x.it.p))].slice(0, 3)
     .map((p) => ({ p, t: (kb.panels[p as string] || {})[lang === "he" ? "he" : "en"] || p }));
