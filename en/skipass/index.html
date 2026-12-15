@@ -2146,7 +2146,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.217';
+  var v='v19.219';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -10340,13 +10340,23 @@ function _geoDestPaint0() {
     ? '<div style="margin:4px 0;padding:5px 8px;border-radius:7px;background:#eef5fd;color:#16314f;">🚡 '
       + L('בגלישה ברמה הזאת אין לשם דרך, ולכן חלק מהדרך היא ירידה בקבינה.', 'There is no way there on skis at this level, so part of the way is riding a cabin down.') + '</div>'
     : '';
-  info.innerHTML = '🎯 ' + name + ' · ' + time + _skiAltsHtml() + warn + rideNote + vnote
+  // a numbered run or a lift on the way whose state no live page gives:
+  // said once, above the steps (Yossi, 15.12: "a skier sent onto an unknown
+  // run that turns out closed is stuck there")
+  var unk = _skiLive() && steps.some(function (st) {
+    if (st.way < 0 || st.way === undefined) return false;
+    var w = SKI.graph.ways[st.way];
+    return st.kind === 'lift' ? skiLiftState(w) === 'unknown' : st.kind === 'run' && st.ref && skiRunState(w, st.way) === 'unknown';
+  });
+  var unkNote = unk ? '<div style="margin:4px 0;padding:5px 8px;border-radius:7px;background:#f4f5f7;color:#3d4a5a;">❔ '
+    + L('על חלק מהדרך אין מידע חי. בדוק בשילוט.', 'No live information on part of the way. Check the signs.') + '</div>' : '';
+  info.innerHTML = '🎯 ' + name + ' · ' + time + _skiAltsHtml() + warn + rideNote + unkNote + vnote
     + '<ol style="margin:4px 0 2px;padding-inline-start:20px;">'
     + steps.map(function (st) { return '<li style="margin:2px 0;">' + _skiStepHtml(st) + '</li>'; }).join('')
     + '</ol><span style="color:#6b7c8f;font-size:0.72rem;">'
     + (LOCAL.on ? L('📍 בדיקת ניווט מקומית: הרחובות לפי מפת OpenStreetMap.', '📍 Local navigation test: the streets from the OpenStreetMap map.')
-      : liveNote + L('המסלולים לפי מפת OpenStreetMap. ודא בשילוט ובמפה הרשמית.',
-        'Runs from the OpenStreetMap map. Check the signs and the official map.'))
+      : liveNote + L('ייתכנו טעויות: בדוק את השילוט במקום. מפה: OpenStreetMap.',
+        'Mistakes can happen: check the signs on the spot. Map: OpenStreetMap.'))
     + '</span>';
 }
 
@@ -12812,6 +12822,13 @@ function _runsFocusDraw(lf) {
   var ag = document.getElementById('runs-age');
   if (ag) ag.innerHTML = '<b style="color:#5b3cc4;">⬆ ' + escHtml(name) + '</b><br>' + ag.innerHTML;
 }
+function _runsRefresh() {
+  var d = window._liveRow && window._liveRow.lifts_detail;
+  var ag = document.getElementById('runs-age');
+  if (ag) ag.innerHTML = _liveAgeLine() || '';
+  _runsList(d);
+  if (RUNS.map && window.Leaflet) { RUNS.sig = null; _runsDraw(window.Leaflet); }
+}
 function _runsIn(n) { return n && n[0] >= RUNS_BOX[0] && n[0] <= RUNS_BOX[2] && n[1] >= RUNS_BOX[1] && n[1] <= RUNS_BOX[3]; }
 function _runsDraw(lf) {
   var g = SKI.graph; if (!g || !RUNS.map) return;
@@ -12949,13 +12966,26 @@ function _skiZerIdx(d) {
   });
   return (d._zr = by);
 }
-function _skiZerRun(d, g, w, wi) {
-  if (!d || !_skiZerIdx(d) || !_skiWayIn(g, wi, SKI_ZER_BOX)) return 'unknown';
-  var best = 'unknown', idx = d._zr;
-  String(w.ref || '').toLowerCase().split('/').forEach(function (r) {
-    (idx[r.replace(/\s+/g, '')] || []).forEach(function (st) { if (SKI_RUN_RANK[st] > SKI_RUN_RANK[best]) best = st; });
+function _skiZerRun(d, g, w, wi, glacier) {
+  if (!d || !_skiZerIdx(d) || !(glacier || _skiWayIn(g, wi, SKI_ZER_BOX))) return 'unknown';
+  var best = 'unknown', idx = d._zr, seen = false;
+  var refs = String(w.ref || '').toLowerCase().split('/').map(function (r) { return r.replace(/\s+/g, ''); }).filter(Boolean);
+  refs.forEach(function (r) {
+    // "85.1" on the map is a stretch of Zermatt's 85: hear the whole number too
+    var rows = idx[r] || idx[r.split('.')[0]] || [];
+    if (rows.length) seen = true;
+    rows.forEach(function (st) { if (SKI_RUN_RANK[st] > SKI_RUN_RANK[best]) best = st; });
   });
-  return best;
+  if (best !== 'unknown') return best;
+  // A numbered run that Zermatt's page does not list at all is not running
+  // this season yet: closed, so the router never sends a skier onto it
+  // (Yossi, 15.12: "if it has not opened yet, you cannot ski there").
+  // Only when the list is whole enough to trust (a page half-read lists a
+  // few runs and would shut the rest). A stretch with no number stays
+  // unknown: it is a link between runs, and a way through it still needs
+  // an open run or lift on both sides.
+  if (refs.length && !seen && d.zermatt_pistes.length >= 20) return 'closed';
+  return 'unknown';
 }
 function skiRunState(w, wi) {
   if (!w || w.k !== 'p') return 'unknown';
@@ -13001,7 +13031,10 @@ function skiRunState(w, wi) {
     if (mine.every(function (x) { return r.words.indexOf(x) >= 0; }) && SKI_RUN_RANK[r.st] > SKI_RUN_RANK[best]) best = r.st;
   });
   if (best !== 'unknown') return best;
-  return inside ? 'closed' : 'unknown';
+  if (inside) return 'closed';
+  // the glacier on the Swiss side: what the Italian feed does not name,
+  // Zermatt's own list may (71 Theodulgletscher, 86 Gobba di Rollin)
+  return _skiZerRun(d, g, w, wi, true);
 }
 // is there another run on the map with this number whose name the feed's
 // names match? Then the feed is talking about that one, not this.
@@ -13669,7 +13702,8 @@ function _skiStepHtml(s) {
   var label = s.ref ? L('מסלול ', 'Run ') + escHtml(s.ref) : L('מסלול', 'Run');
   var rs = s.way >= 0 ? skiRunState(SKI.graph.ways[s.way], s.way) : 'unknown';
   var rtag = rs === 'closed' ? ' <span style="color:#c5221f;">· ⛔ ' + L('סגור כרגע', 'closed now') + '</span>'
-           : rs === 'later' ? ' <span style="color:#b06000;">· ' + L('ייפתח בהמשך היום', 'opens later today') + '</span>' : '';
+           : rs === 'later' ? ' <span style="color:#b06000;">· ' + L('ייפתח בהמשך היום', 'opens later today') + '</span>'
+           : rs === 'unknown' && s.ref && _skiLive() ? ' <span style="color:#7b8798;">· ' + L('מצב לא ידוע', 'state unknown') + '</span>' : '';
   var ftag = s.rise >= 5
     ? ' <span style="color:#b06000;">· ⚠️ ' + L('יש עלייה בהמשך, צבור מהירות לפניה', 'a rise ahead, build speed before it') + '</span>'
     : s.flat >= 150
@@ -32390,6 +32424,8 @@ async function loadLiveData() {
         console.log('✅ Live data from Supabase:', rows && rows.length > 0 ? rows[0].updated_at : 'empty array', 'count:', rows ? rows.length : 0, 'keys:', rows && rows[0] ? Object.keys(rows[0]).join(',') : 'none', 'temp:', rows && rows[0] ? rows[0].temperature : 'N/A');
         if (rows && rows.length > 0) {
           window._liveRow = rows[0];     // the ski router reads each lift's state from it
+          // the map of what is open, if it was opened before the data came (#open link)
+          try { if (_openModalId === 'runsModal') _runsRefresh(); } catch (e) {}
           try { _omLiveRepaint(); } catch (e) {}
           try { _roadsRender(); } catch (e) {}
           try { _recRender(); } catch (e) {}
