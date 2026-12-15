@@ -528,7 +528,7 @@ async function scrape() {
       const zp = await browser.newPage();
       await zp.goto('https://www.matterhornparadise.ch/en/information/lifts-and-pistes', { waitUntil: 'networkidle2', timeout: 60000 });
       await sleep(2000);
-      const zermatt = [];
+      const zermatt = [], zRuns = [], zHours = {};
       for (const area of ['MATTERHORN GLACIER PARADISE', 'SUNNEGGA', 'GORNERGRAT']) {
         const ok = await zp.evaluate((area) => {
           const a = [...document.querySelectorAll('a.js-dynamic-tabbing__toggle')]
@@ -547,8 +547,32 @@ async function scrape() {
           const e = /^open/i.test(st) ? 'O' : /prepar/i.test(st) ? 'P' : /closed/i.test(st) ? 'F' : '';
           if (name && e && !zermatt.some(z => z[1] === name)) zermatt.push([area, name, e]);
         });
+        // each lift's hours today, "08:30 - 16:50" beside its name (15.12):
+        // the last ride up on every Swiss lift, as the operator sets it that day
+        const hrs = await zp.evaluate(() => [...document.querySelectorAll('.facilities-collapse-item')]
+          .filter(it => it.getClientRects().length && it.querySelector('.facilities-collapse-item__name'))
+          .map(it => [it.querySelector('.facilities-collapse-item__name').innerText.trim(),
+                      (it.innerText.match(/(\d\d:\d\d)\s*-\s*(\d\d:\d\d)/) || []).slice(1, 3).join('-')]));
+        hrs.forEach(([name, h]) => { if (name && /^\d\d:\d\d-\d\d:\d\d$/.test(h)) zHours[name] = h; });
+        // the runs of the same tab (15.12, Yossi: "Zermatt is part of the
+        // area and on our map"): number, name, state and grade, one per row
+        const runs = await zp.evaluate(() => [...document.querySelectorAll('.facilities-pist-item')]
+          .filter(it => it.getClientRects().length)
+          .map(it => {
+            const sp = it.querySelectorAll(':scope > span'), ic = (it.querySelector('.icon') || {}).className || '';
+            return [((sp[0] || {}).textContent || '').trim(), ((sp[1] || {}).textContent || '').trim(),
+                    ((it.querySelector('.facilities-collapse-item__text') || {}).textContent || '').trim(),
+                    /danger/.test(ic) ? 'R' : /primary|info|blue/.test(ic) ? 'B' : /dark|black/.test(ic) ? 'N' : ''];
+          }));
+        runs.forEach(([num, name, st, lv]) => {
+          const e = /^open/i.test(st) ? 'O' : /prepar/i.test(st) ? 'P' : /closed/i.test(st) ? 'F' : '';
+          const nm = (num + ' ' + name).trim();
+          if (nm && e && !zRuns.some(z => z[1] === nm)) zRuns.push([area, nm, e, lv]);
+        });
       }
       await zp.close();
+      if (zRuns.length) { lifts_detail.zermatt_pistes = zRuns; console.log('Zermatt runs:', zRuns.length); }
+      if (Object.keys(zHours).length) lifts_detail.zermatt_hours = zHours;
       if (zermatt.length) {
         lifts_detail.zermatt = zermatt;
         console.log('Zermatt one by one:', zermatt.map(z => z[1] + '=' + z[2]).join(', '));

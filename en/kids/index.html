@@ -2146,7 +2146,7 @@ html[data-panel] #kidsModal .panel-share:not(.inline) { top: -40px !important; i
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.214';
+  var v='v19.216';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2297,7 +2297,7 @@ html[data-panel] #kidsModal .panel-share:not(.inline) { top: -40px !important; i
 
         <div style="width:1px;height:32px;background:rgba(255,255,255,0.1);"></div>
 
-        <div id="bar-slopes-cell" style="text-align:center;cursor:pointer;" onclick="helpOpen(L('מספרים', 'numbers'))">
+        <div id="bar-slopes-cell" style="text-align:center;cursor:pointer;" onclick="openRuns()">
           <div style="line-height:1;">
             <span id="bar-slopes-local" style="color:#4cc9f0;font-size:1.15rem;font-weight:800;">--</span>
             <span id="bar-slopes-global" style="color:#4cc9f0;font-size:0.85rem;font-weight:400;opacity:0.7;"></span>
@@ -2305,7 +2305,7 @@ html[data-panel] #kidsModal .panel-share:not(.inline) { top: -40px !important; i
           <div style="color:rgba(255,255,255,0.4);font-size:0.58rem;margin-top:2px;" data-en="⛷️ Slopes &lt;span id=&quot;bar-slopes-scope&quot; style=&quot;opacity:0.6;&quot;&gt;&lt;/span&gt;">⛷️ מסלולים <span id="bar-slopes-scope" style="opacity:0.6;"></span></div>
         </div>
 
-        <div id="bar-lifts-cell" style="text-align:center;cursor:pointer;" onclick="helpOpen(L('מספרים', 'numbers'))">
+        <div id="bar-lifts-cell" style="text-align:center;cursor:pointer;" onclick="openRuns()">
           <div style="line-height:1;">
             <span id="bar-lifts-local" style="color:#4cc9f0;font-size:1.15rem;font-weight:800;">--</span>
             <span id="bar-lifts-global" style="color:#4cc9f0;font-size:0.85rem;font-weight:400;opacity:0.7;"></span>
@@ -2933,6 +2933,20 @@ what counts.">
   </div>
 </div>
 
+<!-- 15.12 (Yossi): the runs and lifts open now, on a map of their own and as a list, without starting a route -->
+<div id="runsModal" class="modal" onclick="if(event.target===this)closeM('runsModal')">
+  <div class="modal-content" style="max-width:720px;max-height:95vh;overflow-y:auto;padding:18px 16px;">
+    <span class="close-btn" onclick="closeM('runsModal')">×</span>
+    <h3 style="margin:0 0 2px;font-size:1.12rem;" data-en="🗺️ What is open now">🗺️ מה פתוח עכשיו</h3>
+    <div id="runs-age" style="color:#7b8798;font-size:0.74rem;margin:0 0 8px;"></div>
+    <div id="runs-high" style="margin:0 0 8px;"></div>
+    <div id="runs-map" style="height:56vh;min-height:300px;border-radius:12px;overflow:hidden;border:1px solid #d6dde6;background:#eef2f6;"></div>
+    <div id="runs-key" style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:0.72rem;color:#33475b;margin:7px 2px 10px;"></div>
+    <div id="runs-list"></div>
+    <p style="color:#8a97a8;font-size:0.72rem;margin:12px 0 0;line-height:1.7;" data-en="From the lift companies&#x27; live pages, in Italy and in Zermatt. The decision to open is the operator&#x27;s, and can change during the day.">מתוך הדפים החיים של חברות הרכבלים, באיטליה ובצרמט. ההחלטה לפתוח היא של המפעילה, ויכולה להשתנות במהלך היום.</p>
+    <button type="button" class="kids-link" style="margin-top:8px;background:#eef4fb;border:1px solid #c5d8ee;color:#1a4f85;border-radius:18px;padding:7px 14px;font:inherit;font-size:0.8rem;font-weight:700;cursor:pointer;" onclick="closeM('runsModal');helpOpen(L('מספרים', 'numbers'))" data-en="What do the numbers in the top bar mean? →">מה אומרים המספרים בפס העליון? ←</button>
+  </div>
+</div>
 <div id="forecastModal" class="modal" onclick="if(event.target===this)closeM('forecastModal')">
   <div class="modal-content" style="max-width:520px;padding:0;border-radius:16px;overflow:hidden;">
     <div style="background:linear-gradient(135deg,#0a192f,#1a3a6c);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;">
@@ -7167,7 +7181,11 @@ async function openZermattForecast() {
       + '<div style="font-size:0.76rem;color:#555;line-height:1.6;">⏰ ' + ll.label
       + '<br><span style="font-size:0.68rem;color:#999;">' + L('מי שמאחר חוזר בכביש, ‎3.5–5 שעות', 'Miss it and you go back by road, 3.5–5 hours') + '</span></div>'
       + '<div dir="ltr" style="font-size:1.3rem;font-weight:bold;color:#d33;">' + w.time + '</div>'
-      + '</div>';
+      + '</div>'
+      + '<details style="margin-top:6px;font-size:0.76rem;"><summary style="cursor:pointer;color:#1a5fb4;font-weight:700;">'
+      + L('ומי שכבר למעלה? השעות לפי מעלית', 'Already up the mountain? The times by lift') + '</summary>'
+      + (ll.note ? '<div style="font-size:0.74rem;color:#555;line-height:1.7;margin-top:6px;">' + _fixNums(ll.note) + '</div>' : '')
+      + _swissLiftSteps(Object.assign({}, ll, { steps_title: '' })) + '</details>';
   } else if (llEl) { llEl.innerHTML = ''; }
 
   // ── the days ahead: will it open, and is there a way back (13.12) ──
@@ -7295,6 +7313,7 @@ window.addEventListener('resize', function () {
 // a person can read in a WhatsApp message and type from memory, and it
 // stays the same if the element behind it is ever renamed.
 var PANEL_LINKS = {
+  open: 'runsModal',   // cervinialive.co.il/#open - what is open now (15.12)
   vote: 'voteModal',   hermon: 'hermonModal',   ask: 'askModal',
   kosher:   'kosherModal',   pistes:  'pisteModal',
   webcams:  'webcamModal',   rental:  'rentalModal',
@@ -8155,6 +8174,7 @@ PANEL_ACTIONS.install = function () {
   if (typeof _iosEnv === 'function' && _iosEnv() && !(typeof _pwaInstalled === 'function' && _pwaInstalled())) { iosInstallOpen(); return; }
   SIDE_MENU_ACTIONS.install();
 };
+PANEL_ACTIONS.open = function () { openRuns(); };
 window.addEventListener('hashchange', openPanelFromHash);
 
 // ── the roads to Cervinia (2.12) ──
@@ -12352,6 +12372,14 @@ function _skiHoursState(feed) {
 function skiLiftState(w) {
   var hs = _hrState(w); if (hs) return hs;      // Mount Hermon: its own list, never Cervinia's (13.12)
   var st = _skiLiftState0(w);
+  if (st === 'open' && !w.feed && w.zf) {
+    // a Zermatt lift: its own hours from Zermatt's page (15.12)
+    var d = _skiLive(), zh = d && d.zermatt_hours, h = zh && (zh[w.zf] || zh[Object.keys(zh).find(function (k) { return k.toLowerCase() === String(w.zf).toLowerCase(); })]);
+    if (h && !(typeof SIM !== 'undefined' && SIM.on)) {
+      var a = _skiHm(h.split('-')[0]), b = _skiHm(h.split('-')[1]), now = _skiRomeMin();
+      if (a != null && b != null) return now < a ? 'later' : now >= b ? 'closed' : 'open';
+    }
+  }
   return st === 'open' ? _skiHoursState(w.feed || '') : st;
 }
 function _skiLiftState0(w) {
@@ -12423,7 +12451,7 @@ var SKI_RUN_RANK = { open: 3, later: 2, closed: 1, unknown: 0 };
 var SKI_FEED_GLACIER = [45.915, 7.70, 45.99, 7.745];
 function _skiWayIn(g, i, bx) {
   // whether a way lies inside the box the feed covers (worked out once per way)
-  var ck = bx ? '_in2' : '_in';
+  var ck = !bx ? '_in' : bx === SKI_FEED_GLACIER ? '_in2' : '_in_' + bx.join('_');
   g[ck] = g[ck] || {};
   if (g[ck][i] !== undefined) return g[ck][i];
   var box = bx || SKI_RUN_BOX, la = 0, lo = 0, n = 0;
@@ -12701,6 +12729,195 @@ function _skiClosedDraw() {
   GEO.closedRuns = grp.addTo(GEO.map);
   try { if (SKI.layer) SKI.layer.eachLayer(function (l) { if (l.bringToFront) l.bringToFront(); }); } catch (e) {}
 }
+// ── What is open now: a map and a list of their own (Yossi, 15.12) ──
+// Until now the open and closed runs showed only inside "Where am I", on
+// the way to a destination. This window draws every run and lift between
+// Valtournenche and the Zermatt glacier in its state now, and lists the
+// feed's own rows by area. The high ground at the border closes in wind,
+// so above the map stands the same forecast that the Zermatt link uses.
+var RUNS = { map: null, layer: null };
+var RUNS_BOX = [45.86, 7.56, 46.035, 7.83];
+var RUNS_COL = { open: '', later: '#e8a33a', closed: '#8a939e', unknown: '#b9c1ca' };
+function _runsStTxt(st, lift) {
+  var t = st === 'open' ? L(lift ? 'פתוחה' : 'פתוח', 'Open') : st === 'later' ? L(lift ? 'תיפתח בהמשך' : 'ייפתח בהמשך', 'Later today')
+        : st === 'closed' ? L(lift ? 'סגורה' : 'סגור', 'Closed') : L('לא ידוע', 'Unknown');
+  return t;
+}
+function _runsChip(st, lift) {
+  var c = st === 'open' ? ['#e6f6ec', '#1d7a3e'] : st === 'later' ? ['#fff3df', '#9a5b00'] : st === 'closed' ? ['#eef0f3', '#5f6b7a'] : ['#f4f5f7', '#8a949f'];
+  return '<span style="flex:none;background:' + c[0] + ';color:' + c[1] + ';border-radius:10px;padding:1px 8px;font-size:0.7rem;font-weight:700;">' + _runsStTxt(st, lift) + '</span>';
+}
+function openRuns() {
+  openM('runsModal');
+  var d = window._liveRow && window._liveRow.lifts_detail;
+  var ag = document.getElementById('runs-age');
+  if (ag) {
+    var now = _skiRomeMin(), off = now < _skiHm(SKI_DAY[0]) || now >= _skiHm(SKI_DAY[1]);
+    ag.innerHTML = (_liveAgeLine() || L('אין כרגע מידע חי מהאתר הרשמי', 'No live information from the official site right now'))
+      + (off && d ? '<br>' + L('🌙 מחוץ לשעות הפעילות: המצב כאן הוא כפי שהמפעילה סימנה להיום.', '🌙 Outside lift hours: this is the state the operator marked for today.') : '');
+  }
+  _runsList(d);
+  _runsHigh();
+  _runsKey();
+  _geoLib().then(function (lf) {
+    if (!RUNS.map) {
+      RUNS.map = lf.map('runs-map', { zoomControl: true, attributionControl: true }).setView([45.945, 7.70], 12);
+      lf.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 17, referrerPolicy: 'strict-origin-when-cross-origin',
+        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' }).addTo(RUNS.map);
+      RUNS.map.attributionControl.setPrefix(false);
+    }
+    setTimeout(function () { try { RUNS.map.invalidateSize(); } catch (e) {} }, 80);
+    return _skiLoad().then(function () { _runsDraw(lf); });
+  }).catch(function () {
+    var m = document.getElementById('runs-map');
+    if (m && !RUNS.map) m.innerHTML = '<div style="padding:30px 14px;text-align:center;color:#5f6b7a;font-size:0.84rem;">' + L('המפה צריכה קליטה. הרשימה שלמטה מתעדכנת גם בלעדיה.', 'The map needs a signal. The list below works without it.') + '</div>';
+  });
+}
+function _runsIn(n) { return n && n[0] >= RUNS_BOX[0] && n[0] <= RUNS_BOX[2] && n[1] >= RUNS_BOX[1] && n[1] <= RUNS_BOX[3]; }
+function _runsDraw(lf) {
+  var g = SKI.graph; if (!g || !RUNS.map) return;
+  var sig = String((window._liveRow && window._liveRow.lifts_detail && window._liveRow.lifts_detail.at) || '') + ':' + Math.floor(_skiRomeMin() / 15);
+  if (RUNS.layer && RUNS.sig === sig) return;
+  if (RUNS.layer) { RUNS.map.removeLayer(RUNS.layer); RUNS.layer = null; }
+  RUNS.sig = sig;
+  var back = lf.layerGroup(), front = lf.layerGroup(), seen = {};
+  g.edges.forEach(function (e) {
+    var k = e[4], w = e[2] >= 0 ? g.ways[e[2]] : null;
+    if (!w) return;
+    var lift = (k === 'u' || k === 'r') && w.k === 'l', run = (k === 's' || k === 'f') && w.k === 'p';
+    if (!lift && !run) return;
+    // a lift is two edges, up and down; draw it once
+    if (lift) { if (seen[e[2]]) return; seen[e[2]] = 1; }
+    if (!_runsIn(g.nodes[e[0]])) return;
+    var st = lift ? skiLiftState(w) : skiRunState(w, e[2]), pts = _skiGeom(e);
+    var nm = (w.ref ? w.ref + ' ' : '') + (w.name || '');
+    var tip = '<b>' + escHtml(nm || (lift ? L('מעלית', 'Lift') : L('מסלול', 'Run'))) + '</b><br>' + _runsStTxt(st, lift);
+    var o;
+    if (run) {
+      var col = SKI_COL[w.d || 2];
+      o = st === 'open' ? { color: col, weight: 4, opacity: 0.95 }
+        : st === 'later' ? { color: col, weight: 4, opacity: 0.45, dashArray: '6 6' }
+        : st === 'closed' ? { color: RUNS_COL.closed, weight: 4, opacity: 0.8, dashArray: '5 6' }
+        : { color: col, weight: 2, opacity: 0.35 };
+      if (st === 'open') lf.polyline(pts, { color: '#fff', weight: 7, opacity: 0.8, interactive: false }).addTo(back);
+    } else {
+      o = st === 'open' ? { color: '#14843f', weight: 3.5, opacity: 1 }
+        : st === 'later' ? { color: '#e8a33a', weight: 3, dashArray: '4 5' }
+        : st === 'closed' ? { color: '#d33', weight: 2.5, dashArray: '3 6', opacity: 0.9 }
+        : { color: '#6b7785', weight: 1.5, opacity: 0.5 };
+    }
+    o.lineCap = 'round';
+    lf.polyline(pts, o).bindTooltip(tip, { sticky: true, direction: 'top' }).addTo(lift ? front : back);
+  });
+  RUNS.layer = lf.layerGroup([back, front]).addTo(RUNS.map);
+}
+function _runsKey() {
+  var k = document.getElementById('runs-key'); if (!k) return;
+  var ln = function (c, dash, w) { return '<svg width="26" height="8" style="vertical-align:middle;margin-inline-end:4px;"><line x1="0" y1="4" x2="26" y2="4" stroke="' + c + '" stroke-width="' + (w || 4) + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/></svg>'; };
+  k.innerHTML = '<span>' + ln('#1a73e8') + ln('#d93025') + L('מסלול פתוח (בצבע הרמה)', 'Run open (in its grade colour)') + '</span>'
+    + '<span>' + ln('#8a939e', '5 6') + L('מסלול סגור', 'Run closed') + '</span>'
+    + '<span>' + ln('#14843f', '', 3.5) + L('מעלית פתוחה', 'Lift open') + '</span>'
+    + '<span>' + ln('#d33', '3 6', 2.5) + L('מעלית סגורה', 'Lift closed') + '</span>'
+    + '<span>' + ln('#e8a33a', '4 5', 3) + L('ייפתח בהמשך היום', 'Opens later today') + '</span>'
+    + '<span>' + ln('#9aa4af', '', 1.5) + L('אין מידע', 'No information') + '</span>';
+}
+// the high ground at the border: the Zermatt link model, read for the runs
+async function _runsHigh() {
+  var el = document.getElementById('runs-high'); if (!el) return;
+  el.innerHTML = '';
+  var wx = null; try { wx = await _fetchCrossingWx(); } catch (e) {}
+  var Z = _zlDays(wx); if (!Z.length) return;
+  var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Rome' });
+  var days = Z.filter(function (x) { return x.d >= today; }).slice(0, 2);
+  if (!days.length) return;
+  var rows = days.map(function (x, i) {
+    var b = _zlOpenBand(x.pOpen);
+    return '<div style="display:flex;gap:8px;align-items:baseline;"><b style="min-width:42px;">' + _zlDay(x.d, i) + '</b><span>' + b.ic + ' ' + b.t + '</span>'
+      + '<span style="color:#7b8798;font-size:0.7rem;">' + L('משבים עד ', 'gusts to ') + Math.round(x.max) + L(' קמ"ש', ' km/h') + (x.snowCm >= 1 ? L(' · שלג ', ' · snow ') + Math.round(x.snowCm) + L(' ס"מ', ' cm') : '') + '</span></div>';
+  }).join('');
+  el.innerHTML = '<div style="background:#f6f9fd;border:1px solid #d6e2f0;border-radius:10px;padding:8px 11px;font-size:0.78rem;color:#24384f;line-height:1.7;">'
+    + '<b>' + L('🔮 תחזית לאזור הגבוה בגבול', '🔮 Forecast for the high ground at the border') + '</b>'
+    + '<div style="font-size:0.7rem;color:#5f6b7a;">' + L('Plateau Rosa, Testa Grigia והמעבר לצרמט: האם המסלולים שם צפויים להיפתח. הם הראשונים להיסגר ברוח.', 'Plateau Rosa, Testa Grigia and the crossing to Zermatt: whether the runs there are expected to open. They are the first to close in wind.') + '</div>'
+    + rows + '</div>';
+}
+var RUNS_AREAS = [
+  { k: 'cervinia', he: "צ'רוויניה", en: 'Cervinia', lifts: 'CERVINIA IMPIANTI', runs: 'CERVINIA PISTE' },
+  { k: 'valtournenche', he: 'ולטורננש (Valtournenche)', en: 'Valtournenche', lifts: 'VALTOURNENCHE', runs: 'VALTOURNENCHE' },
+  { k: 'glacier', he: 'הקרחון בצד השוויצרי', en: 'The glacier, Swiss side', lifts: 'ZERMATT', runs: 'ZERMATT' },
+  { k: 'zermatt', he: 'צרמט (Zermatt)', en: 'Zermatt', zermatt: 1 },
+  { k: 'torgnon', he: 'טורגנון (Torgnon)', en: 'Torgnon', lifts: 'TORGNON', runs: 'TORGNON' },
+  { k: 'chamois', he: 'שאמואה (Chamois)', en: 'Chamois', lifts: 'CHAMOIS', runs: 'CHAMOIS' }
+];
+var RUNS_TYPE = { TPH: ['רכבל', 'Cable car'], TC: ['גונדולה', 'Gondola'], TSD: ['רכבל כיסאות', 'Chairlift'], TS: ['רכבל כיסאות', 'Chairlift'], TK: ['מעלית גרירה', 'Drag lift'], TR: ['מסוע', 'Carpet'] };
+function _runsName(n, t, area) {
+  n = String(n || '');
+  // a row named by its village is that village's cable car
+  if (n === n.toUpperCase() && /^[A-Z ]+$/.test(n)) {
+    var ty = RUNS_TYPE[t] || ['רכבל', 'Cable car'];
+    return L(ty[0], ty[1]) + ' ' + n.charAt(0) + n.slice(1).toLowerCase();
+  }
+  return n;
+}
+function _runsList(d) {
+  var box = document.getElementById('runs-list'); if (!box) return;
+  if (!d || !Array.isArray(d.lifts) || !d.lifts.length) { box.innerHTML = '<div style="font-size:0.82rem;color:#7b8798;">' + L('אין כרגע מידע חי מהאתר הרשמי.', 'No live information from the official site right now.') + '</div>'; return; }
+  var dot = { B: '#1a73e8', R: '#d93025', N: '#111' };
+  var row = function (name, st, lift, lv, hrs) {
+    return '<div style="display:flex;align-items:center;gap:7px;padding:4px 0;border-bottom:1px solid #f0f3f6;font-size:0.8rem;">'
+      + (lift ? '<span style="flex:none;width:10px;text-align:center;color:#5b3cc4;">⬆</span>' : '<span style="flex:none;width:10px;height:10px;border-radius:50%;background:' + (dot[lv] || '#9aa4af') + ';"></span>')
+      + '<span style="flex:1;min-width:0;"><bdi>' + escHtml(name) + '</bdi>'
+      + (hrs ? ' <span style="color:#7b8798;font-size:0.7rem;white-space:nowrap;">' + L('עלייה אחרונה ', 'last ride up ') + '<bdi dir="ltr">' + escHtml(String(hrs).split('-')[1] || '') + '</bdi></span>' : '')
+      + '</span>' + _runsChip(st, lift) + '</div>';
+  };
+  var html = '';
+  RUNS_AREAS.forEach(function (a) {
+    var L1 = [], R1 = [];
+    if (a.zermatt) {
+      (d.zermatt || []).forEach(function (r) { L1.push([r[1], _skiCode(r[2]), 1, '', (d.zermatt_hours || {})[r[1]]]); });
+      (d.zermatt_pistes || []).forEach(function (r) { R1.push([r[1], _skiCode(r[2]), 0, r[3]]); });
+    }
+    else {
+      d.lifts.forEach(function (r) { if (r[0] === a.lifts) L1.push([_runsName(r[1], r[3]), _skiCode(r[2]), 1, '', (d.hours || {})[r[1]]]); });
+      (d.pistes || []).forEach(function (r) { if (r[0] === a.runs && r[1] && !/^(snowpark|\d+ snowpark|percorso battuto)/i.test(r[1])) R1.push([r[1], _skiCode(r[2]), 0, r[3]]); });
+    }
+    if (!L1.length && !R1.length) return;
+    var open = function (a) { return a.filter(function (x) { return x[1] === 'open'; }).length; };
+    var ord = { open: 0, later: 1, closed: 2, unknown: 3 };
+    var srt = function (x, y) { return ord[x[1]] - ord[y[1]] || String(x[0]).localeCompare(String(y[0]), undefined, { numeric: true }); };
+    var sum = (R1.length ? L('מסלולים ', 'Runs ') + open(R1) + '/' + R1.length + ' · ' : '') + L('מעליות ', 'Lifts ') + open(L1) + '/' + L1.length;
+    html += '<details class="kids-grp"' + (a.k === 'cervinia' ? ' open' : '') + ' style="border:1.5px solid #dfe7f1;border-radius:12px;margin:0 0 8px;background:#fbfdff;">'
+      + '<summary style="cursor:pointer;padding:10px 12px;font-weight:700;color:#16314f;font-size:0.9rem;">' + L(a.he, a.en)
+      + ' <span style="font-weight:600;color:#5f6b7a;font-size:0.76rem;">' + sum + '</span></summary><div style="padding:0 12px 8px;">'
+      + (R1.length ? '<div style="font-size:0.74rem;color:#5f6b7a;margin:2px 0;">' + L('מסלולים', 'Runs') + '</div>' + R1.sort(srt).map(function (x) { return row(x[0], x[1], 0, x[3]); }).join('') : '')
+      + '<div style="font-size:0.74rem;color:#5f6b7a;margin:8px 0 2px;">' + L('מעליות', 'Lifts') + '</div>' + L1.sort(srt).map(function (x) { return row(x[0], x[1], 1, '', x[4]); }).join('')
+      + '</div></details>';
+  });
+  box.innerHTML = html;
+}
+// Zermatt beyond the glacier: the runs from Zermatt's own page
+// (lifts_detail.zermatt_pistes: [area, "51 Weisse Perle", O|P|F, grade],
+// since 15.12 - Yossi: "Zermatt is part of the area and on our map").
+// A run is matched by its number; one the page does not name is unknown.
+var SKI_ZER_BOX = [45.94, 7.69, 46.04, 7.84];
+function _skiZerIdx(d) {
+  if (d._zr !== undefined) return d._zr;
+  d._zr = null;
+  if (!Array.isArray(d.zermatt_pistes) || !d.zermatt_pistes.length) return null;
+  var by = {};
+  d.zermatt_pistes.forEach(function (r) {
+    var m = /^([0-9]+(?:\.[0-9]+)?[a-z]?)\b/i.exec(String(r[1] || '').trim());
+    if (m) (by[m[1].toLowerCase()] = by[m[1].toLowerCase()] || []).push(_skiCode(r[2]));
+  });
+  return (d._zr = by);
+}
+function _skiZerRun(d, g, w, wi) {
+  if (!d || !_skiZerIdx(d) || !_skiWayIn(g, wi, SKI_ZER_BOX)) return 'unknown';
+  var best = 'unknown', idx = d._zr;
+  String(w.ref || '').toLowerCase().split('/').forEach(function (r) {
+    (idx[r.replace(/\s+/g, '')] || []).forEach(function (st) { if (SKI_RUN_RANK[st] > SKI_RUN_RANK[best]) best = st; });
+  });
+  return best;
+}
 function skiRunState(w, wi) {
   if (!w || w.k !== 'p') return 'unknown';
   // Mount Hermon: its own list. Its runs are numbered 1, 2, 3 too, and a
@@ -12712,7 +12929,7 @@ function skiRunState(w, wi) {
   // Swiss glacier runs (63-88). Pila's 18, Courmayeur's 18, Monterosa's 5,
   // Zermatt's Sunnegga 5 took the state of Cervinia's run with that number
   // (found 13.12, after the Hermon) - out there, nothing is known.
-  if (wi !== undefined && !_skiWayIn(g, wi) && !_skiWayIn(g, wi, SKI_FEED_GLACIER)) return 'unknown';
+  if (wi !== undefined && !_skiWayIn(g, wi) && !_skiWayIn(g, wi, SKI_FEED_GLACIER)) return _skiZerRun(d, g, w, wi);
   var inside = wi !== undefined && _skiWayIn(g, wi);
   var refs = String(w.ref || '').toLowerCase().split('/').map(function (r) { return r.replace(/\s+/g, ''); }).filter(Boolean);
   if (!refs.length) return 'unknown';          // a stretch with no number: nothing to match it by
@@ -28081,6 +28298,23 @@ function _gLabel(approx) {
 // picks the window today falls in rather than printing a single number.
 // Cervino S.p.A.'s own regulation says a skier who misses it gets no refund
 // and no help, which is why this sits at the top of the Zermatt tab.
+// the last ride up on each lift that leads to the border, for whoever is
+// already up the mountain (Yossi, 15.12: "which lift is the last lift?").
+// Each line may carry from/to dates, so the right season's times show.
+function _aFrom(from) {
+  var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(from || ''));
+  return !m || new Date() >= new Date(+m[3], +m[2] - 1, +m[1]);
+}
+function _swissLiftSteps(ll, fs) {
+  var st = (ll && ll.steps || []).filter(function (x) { return _aLive(x.to) && _aFrom(x.from); });
+  if (!st.length) return '';
+  return '<div style="margin-top:8px;font-size:' + (fs || '0.74rem') + ';color:#444;line-height:1.7;text-align:start;">'
+    + (ll.steps_title ? '<b style="color:#1a3a6c;">' + _aEsc(ll.steps_title) + '</b>' : '')
+    + '<ul style="margin:3px 0 0;padding-inline-start:18px;">'
+    + st.map(function (x) { return '<li>' + _fixNums(_aEsc(x.text)) + '</li>'; }).join('') + '</ul>'
+    + (ll.steps_src ? '<div style="font-size:0.66rem;color:#999;">' + _aEsc(ll.steps_src) + '</div>' : '')
+    + '</div>';
+}
 function _swissLastLift(ll) {
   if (!ll || !ll.windows || !ll.windows.length) return null;
   for (var i = 0; i < ll.windows.length; i++) {
@@ -29602,6 +29836,7 @@ function renderSwissBox() {
        + 'letter-spacing:1px;margin:2px 0;">' + w.time + '</div>'
        + (ll.note ? '<div style="font-size:0.72rem;color:#777;line-height:1.6;">'
             + _fixNums(ll.note) + '</div>' : '')
+       + _swissLiftSteps(ll)
        + (ll.live_url ? '<a href="' + ll.live_url + '" target="_blank" rel="noopener" '
             + 'style="display:inline-block;margin-top:6px;font-size:0.76rem;font-weight:bold;'
             + 'color:#1a73e8;">' + _aEsc(ll.live_label || '') + '</a>' : '')
@@ -32403,7 +32638,7 @@ function renderLiveBar(d) {
     if (!out.length) return '';
     return L(word + ' פתוחים כעת, מתוך אלו שמופעלים בתקופה זו: ',
              word + ' open now, out of those running this period: ')
-         + out.join(' · ') + L('. לחץ להסבר.', '. Tap for an explanation.');
+         + out.join(' · ') + L('. לחץ למפה של מה שפתוח.', '. Tap for a map of what is open.');
   }
   function _tip(id, text) {
     const el = document.getElementById(id);

@@ -1227,7 +1227,8 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     const el = document.getElementById(id);
     return el ? (el.getAttribute('onclick') || '') + '|' + el.style.cursor : null;
   }));
-  if (!tap.every(t => t && /helpModal|helpOpen/.test(t) && /pointer/.test(t)))
+  // since 15.12 the cells open the map of what is open, which links to the same answer
+  if (!tap.every(t => t && /helpModal|helpOpen|openRuns/.test(t) && /pointer/.test(t)))
     fail('the counts say what the denominator is',
       `the cells are not tappable: ${JSON.stringify(tap)}`); else ok();
 
