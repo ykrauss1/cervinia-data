@@ -481,7 +481,17 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .ask-row { display:flex; gap:8px; align-items:stretch; }
 #ask-q { flex:1; min-width:0; box-sizing:border-box; padding:9px 11px; border:1.5px solid #c9d6e3; border-radius:10px; font:inherit; font-size:0.92rem; resize:vertical; }
 .ask-go { flex:none; padding:0 16px; border:none; border-radius:10px; background:#0a192f; color:#fff; font:inherit; font-weight:700; cursor:pointer; }
-#ask-out { margin-top:12px; }
+#ask-out { margin-top:12px; max-height:52vh; overflow-y:auto; scroll-behavior:smooth; }
+#ask-out:empty { display:none; }
+.ask-qb { margin:10px 0 6px auto; max-width:85%; width:fit-content; padding:8px 12px; border-radius:12px 12px 4px 12px; background:#0a192f; color:#fff; font-size:0.86rem; line-height:1.55; }
+[dir="rtl"] .ask-qb, .ask-qb[dir="rtl"] { margin:10px auto 6px 0; border-radius:12px 12px 12px 4px; }
+.ask-turn + .ask-turn { border-top:1px dashed #e2e8ef; margin-top:10px; }
+.ask-go:disabled { background:#b7c1cc; cursor:default; }
+.ask-qwrap { flex:1; min-width:0; position:relative; display:flex; }
+.ask-x { position:absolute; top:6px; inset-inline-end:6px; width:24px; height:24px; border:none; border-radius:50%; background:#e8edf3; color:#4a5a6b; font-size:15px; line-height:24px; padding:0; cursor:pointer; display:none; }
+.ask-qwrap.has .ask-x { display:block; }
+.ask-qwrap.has #ask-q { padding-inline-end:34px; }
+.ask-new { border:none; background:none; color:#1a73e8; font:inherit; font-size:0.78rem; cursor:pointer; padding:4px 0; }
 .ask-a { padding:12px 14px; border-radius:12px; background:#f5f8fb; border:1px solid #dfe8f1; font-size:0.9rem; line-height:1.65; color:#22313f; white-space:normal; }
 .ask-wait, .ask-err { font-size:0.85rem; color:#5f6b7a; padding:8px 2px; }
 .ask-srcs { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:8px; font-size:0.78rem; color:#6b7c8f; }
@@ -2146,7 +2156,7 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.220';
+  var v='v19.221';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2821,7 +2831,7 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
     <!-- The install banner appears once and is gone for good after a tap.
          This is where it can always be found again. It sits OUTSIDE the FAQ
          block above, which _applyTexts rewrites from the content file. -->
-    <button type="button" class="hr-nav" style="margin-top:14px;" onclick="closeM('helpModal');askOpen()" data-en="💬 Did not find it? Ask the assistant">💬 לא מצאת? לשאול את העוזר</button>
+    <button type="button" class="hr-nav" style="margin-top:14px;" onclick="closeM('helpModal');askOpen()" data-en="✨ Did not find it? Ask the assistant">✨ לא מצאת? לשאול את העוזר</button>
     <div id="help-install" style="margin-top:16px;padding-top:14px;border-top:1px solid #eee;"></div>
   </div>
 </div>
@@ -12567,11 +12577,34 @@ function _askLooksLikeQuestion(q) {
   q = String(q || '').trim();
   return /[?？]$/.test(q) || q.split(/\s+/).length >= 3;
 }
+// A conversation, as in WhatsApp (Yossi, 15.12): each question stays on
+// screen above its answer, and a follow-up goes with the last two turns, so
+// "and for children?" is read as part of what came before. The box empties
+// once a question is sent; the button is dimmed whenever the box is empty
+// or an answer is on its way, and the box has a × to clear it.
+var ASK = { hist: [] };
+function _askBtn() {
+  var i = document.getElementById('ask-q'), b = document.getElementById('ask-go');
+  var has = !!(i && String(i.value || '').trim().length >= 3);
+  if (b) b.disabled = !has || _askBusy;
+  var w = i && i.parentElement; if (w) w.classList.toggle('has', !!(i && i.value));
+}
+function askClear() {
+  var i = document.getElementById('ask-q'); if (!i) return;
+  i.value = ''; _askBtn(); try { i.focus(); } catch (e) {}
+}
+function askNew() {
+  ASK.hist = [];
+  var out = document.getElementById('ask-out'); if (out) out.innerHTML = '';
+  var n = document.getElementById('ask-new'); if (n) n.style.display = 'none';
+  askClear();
+}
 function askOpen(q) {
   openM('askModal');
   var i = document.getElementById('ask-q');
   if (q && i) { i.value = q; askSend(); }
   else if (i) setTimeout(function () { try { i.focus(); } catch (e) {} }, 60);
+  _askBtn();
 }
 var _askBusy = false;
 async function askSend() {
@@ -12581,35 +12614,53 @@ async function askSend() {
   if (q.length < 3) { i.focus(); return; }
   if (q.length > 300) q = q.slice(0, 300);
   _askBusy = true;
-  out.innerHTML = '<div class="ask-wait">' + L('מחפש באתר…', 'Looking through the site…') + '</div>';
-  try { _gcEvent('ask/send', 'Assistant: question'); } catch (e) {}
+  i.value = ''; _askBtn();
+  var turn = document.createElement('div');
+  turn.className = 'ask-turn';
+  turn.innerHTML = '<div class="ask-qb" dir="auto">' + esc(q) + '</div><div class="ask-body"><div class="ask-wait">' + L('מחפש באתר…', 'Looking through the site…') + '</div></div>';
+  out.appendChild(turn);
+  var body = turn.querySelector('.ask-body');
+  try { turn.scrollIntoView({ block: 'end' }); out.scrollTop = out.scrollHeight; } catch (e) {}
+  var nw = document.getElementById('ask-new'); if (nw) nw.style.display = '';
+  try { _gcEvent(ASK.hist.length ? 'ask/follow' : 'ask/send', 'Assistant: question'); } catch (e) {}
   var ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 45000);
   try {
     var r = await fetch(CV_TRANSLATE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind: 'ask', text: q }), signal: ctrl.signal });
+      body: JSON.stringify({ kind: 'ask', text: q, prev: ASK.hist.slice(-2) }), signal: ctrl.signal });
     var d = await r.json().catch(function () { return null; });
     if (!d || !d.ok || !d.intent) {
       var busy = d && /limit|too many/.test(String(d.error || ''));
-      out.innerHTML = '<div class="ask-err">' + (busy
+      body.innerHTML = '<div class="ask-err">' + (busy
         ? L('העוזר עמוס כרגע. אפשר לנסות שוב מאוחר יותר, או לחפש בתיבת החיפוש.', 'The assistant is busy right now. Try again later, or use the search box.')
         : L('לא הצלחתי לקבל תשובה. אפשר לנסות שוב.', 'Could not get an answer. Please try again.')) + '</div>';
       return;
     }
     var it = d.intent, rtl = it.lang === 'he' || it.lang === 'iw';
+    // the "may be wrong" line once, under the latest answer, not under each
+    out.querySelectorAll('.ask-warn').forEach(function (w) { w.remove(); });
     var links = (it.panels || []).filter(function (x) { return x && PANEL_LINKS[x.p]; }).map(function (x) {
-      var q = it.q && it.qp === x.p ? it.q : '';
-      return '<button type="button" class="ask-src" onclick="askGo(\'' + escJs(x.p) + '\',\'' + escJs(q) + '\')">' + esc(x.t || x.p) + ' ›</button>';
+      var qq = it.q && it.qp === x.p ? it.q : '';
+      return '<button type="button" class="ask-src" onclick="askGo(\'' + escJs(x.p) + '\',\'' + escJs(qq) + '\')">' + esc(x.t || x.p) + ' ›</button>';
     }).join('');
-    out.innerHTML = '<div class="ask-a" dir="' + (rtl ? 'rtl' : 'ltr') + '">' + esc(it.a || '').replace(/\n/g, '<br>') + '</div>'
+    body.innerHTML = '<div class="ask-a" dir="' + (rtl ? 'rtl' : 'ltr') + '">' + esc(it.a || '').replace(/\n/g, '<br>') + '</div>'
       + (links ? '<div class="ask-srcs"><span>' + L('מתוך:', 'From:') + '</span>' + links + '</div>' : '')
       // under every answer (14.12, the tester's condition for publishing)
       + '<div class="ask-warn">' + (links
         ? L('🧪 העוזר חדש ועלול לטעות. את הפרטים החשובים כדאי לבדוק בחלון שממנו התשובה לקוחה: לחיצה על הכפתור שלמעלה.', '🧪 The assistant is new and can be wrong. Check the important details in the part of the site the answer comes from: tap the button above.')
         : L('🧪 העוזר חדש ועלול לטעות. את הפרטים החשובים כדאי לבדוק באתר.', '🧪 The assistant is new and can be wrong. Check the important details on the site.')) + '</div>';
+    ASK.hist.push({ q: q, a: String(it.a || '').slice(0, 600) });
+    if (ASK.hist.length > 4) ASK.hist.shift();
     try { _gcEvent(it.known ? 'ask/known' : 'ask/unknown', it.known ? 'Assistant: answered' : 'Assistant: not on the site'); } catch (e) {}
   } catch (e) {
-    out.innerHTML = '<div class="ask-err">' + L('לא הצלחתי לקבל תשובה. אפשר לנסות שוב.', 'Could not get an answer. Please try again.') + '</div>';
-  } finally { clearTimeout(timer); _askBusy = false; }
+    body.innerHTML = '<div class="ask-err">' + L('לא הצלחתי לקבל תשובה. אפשר לנסות שוב.', 'Could not get an answer. Please try again.') + '</div>';
+  } finally {
+    clearTimeout(timer); _askBusy = false; _askBtn();
+    try { turn.scrollIntoView({ block: 'start' }); } catch (e) {}
+    // the box is ready for a follow-up
+    if (i && window.innerWidth > 700) { try { i.focus(); } catch (e) {} }
+    var ph = document.getElementById('ask-q');
+    if (ph && ASK.hist.length) ph.placeholder = L('שאלת המשך, או שאלה חדשה…', 'A follow-up, or a new question…');
+  }
 }
 // From an answer to the very place in the panel (Yossi, 14.12): the panel
 // opens, the fold that holds the quoted words opens, and the words are shown
@@ -33103,7 +33154,7 @@ const SEARCH_INDEX = [
   { text: 'לה טואיל la thuile ניווט', action: "navArea('lathuile')", icon: '🧭', label: 'ניווט בלה טואיל', en: ['la thuile navigation', 'Navigation in La Thuile'] },
   { text: 'טורגנון torgnon ניווט', action: "navArea('torgnon')", icon: '🧭', label: 'ניווט בטורגנון', en: ['torgnon navigation', 'Navigation in Torgnon'] },
   { text: 'שמואה chamois ניווט', action: "navArea('chamois')", icon: '🧭', label: 'ניווט בשמואה', en: ['chamois navigation', 'Navigation in Chamois'] },
-  { text: 'עוזר שאלה לשאול ai בינה מלאכותית צאט צ׳אט assistant ask question chat', action: "askOpen()", icon: '💬', label: 'לשאול את העוזר', en: ['assistant ask question chat ai', 'Ask the assistant'] },
+  { text: 'עוזר שאלה לשאול ai בינה מלאכותית צאט צ׳אט assistant ask question chat', action: "askOpen()", icon: '✨', label: 'לשאול את העוזר', en: ['assistant ask question chat ai', 'Ask the assistant'] },
   { text: 'חרמון החרמון hermon ניווט סקי בארץ ישראל מצלמות מה פתוח מעליות', action: "openHermon()", icon: '🏔️', label: 'החרמון: ניווט, מה פתוח ומצלמות', en: ['mount hermon israel navigation cameras open lifts', 'Mount Hermon: navigation, what is open, cameras'] },
   { text: 'ילדים משפחה תינוק פעוט מיני קלאב פארק שלג טיובינג מזחלת kids children family', action: "openM('kidsModal')", icon: '⛄', label: 'צ\'רוויניה עם ילדים', en: ['kids children family baby toddler snow park tubing sledge', 'Cervinia with children'] },
   { text: 'חברים קבוצה משפחה שיתוף מיקום איפה החברים מפה ניווט', action: "openFriendsPanel()", icon: '👥', label: 'חברים על המפה', en: ['friends group family share location where are my friends map', 'Friends on the map'] },
@@ -33460,7 +33511,7 @@ function globalSearch(q) {
   });
   const results = [...indexResults, ...panelResults, ...postResults];
   // a question, not a word: offer the assistant first (13.12)
-  if (_askLooksLikeQuestion(q)) results.unshift({ icon: '💬', action: "askOpen('" + escJs(q) + "')",
+  if (_askLooksLikeQuestion(q)) results.unshift({ icon: '✨', action: "askOpen('" + escJs(q) + "')",
     label: '<b>' + L('לשאול את העוזר', 'Ask the assistant') + '</b><div style="color:#8a949f;font-size:0.78rem;white-space:normal;">' + esc(q.slice(0, 90)) + '</div>' });
   if (!results.length) {
     box.innerHTML = '<div style="padding:12px 16px;color:#aaa;font-size:0.85rem;">' + L('אין תוצאות', 'No results') + '</div>';
@@ -35744,13 +35795,17 @@ async function _admRenderUsers() {
 <div id="askModal" class="modal" onclick="if(event.target===this)closeM('askModal')">
   <div class="modal-content" style="max-width:520px;">
     <span class="close-btn" onclick="closeM('askModal')">×</span>
-    <h3 style="margin:0 0 4px;font-size:1.1rem;" data-en="💬 Ask the assistant">💬 לשאול את העוזר</h3>
+    <h3 style="margin:0 0 4px;font-size:1.1rem;" data-en="✨ Ask the assistant">✨ לשאול את העוזר</h3>
     <p style="margin:0 0 10px;color:#5f6b7a;font-size:0.8rem;line-height:1.55;" data-en="It answers only from what is written on this site, in the language you ask in. The answer is written automatically and may be wrong: check it in the part of the site it points to.">הוא עונה רק ממה שכתוב באתר, בשפה שבה שואלים. התשובה נכתבת אוטומטית ועלולה לטעות, כדאי לבדוק בחלק של האתר שהוא מפנה אליו.</p>
-    <div class="ask-row">
-      <textarea id="ask-q" rows="2" maxlength="300" dir="auto" placeholder="למשל: איפה אפשר לקנות אוכל כשר בכפר?" data-en-placeholder="For example: where can I buy kosher food in the village?" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();askSend();}"></textarea>
-      <button type="button" class="ask-go" onclick="askSend()" data-en="Ask">לשאול</button>
-    </div>
     <div id="ask-out" aria-live="polite"></div>
+    <div class="ask-row">
+      <div class="ask-qwrap">
+        <textarea id="ask-q" rows="2" maxlength="300" dir="auto" placeholder="למשל: איפה אפשר לקנות אוכל כשר בכפר?" data-en-placeholder="For example: where can I buy kosher food in the village?" oninput="_askBtn()" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();askSend();}"></textarea>
+        <button type="button" class="ask-x" onclick="askClear()" aria-label="מחיקת השאלה" data-en-aria-label="Clear the question">×</button>
+      </div>
+      <button type="button" class="ask-go" id="ask-go" onclick="askSend()" disabled data-en="Ask">לשאול</button>
+    </div>
+    <button type="button" class="ask-new" id="ask-new" style="display:none;" onclick="askNew()" data-en="↺ A new conversation">↺ שיחה חדשה</button>
   </div>
 </div>
 
