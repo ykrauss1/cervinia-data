@@ -2146,7 +2146,7 @@ html[data-panel] #lessonsModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.219';
+  var v='v19.220';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -12846,7 +12846,7 @@ function _runsDraw(lf) {
     if (lift) { if (seen[e[2]]) return; seen[e[2]] = 1; }
     if (!_runsIn(g.nodes[e[0]])) return;
     var st = lift ? skiLiftState(w) : skiRunState(w, e[2]), pts = _skiGeom(e);
-    var nm = (w.ref ? w.ref + ' ' : '') + (w.name || '');
+    var nm = (w.ref ? w.ref + ' ' : '') + (w.name || (w.lt === 'rack' ? 'Gornergratbahn' : ''));
     var tip = '<b>' + escHtml(nm || (lift ? L('מעלית', 'Lift') : L('מסלול', 'Run'))) + '</b><br>' + _runsStTxt(st, lift);
     var o;
     if (run) {
@@ -12856,6 +12856,12 @@ function _runsDraw(lf) {
         : st === 'closed' ? { color: RUNS_COL.closed, weight: 4, opacity: 0.8, dashArray: '5 6' }
         : { color: col, weight: 2, opacity: 0.35 };
       if (st === 'open') lf.polyline(pts, { color: '#fff', weight: 7, opacity: 0.8, interactive: false }).addTo(back);
+    } else if (w.lt === 'rack' || w.lt === 'funicular' || w.lt === 'railway') {
+      // a train (the Gornergratbahn): rails, not a lift line, so it is not
+      // read as a run (Yossi, 15.12)
+      var tc = st === 'open' ? '#14843f' : st === 'closed' ? '#d33' : st === 'later' ? '#e8a33a' : '#6b7785';
+      lf.polyline(pts, { color: tc, weight: 5, opacity: 0.95, interactive: false }).addTo(front);
+      o = { color: '#fff', weight: 2, opacity: 1, dashArray: '2 5' };
     } else {
       o = st === 'open' ? { color: '#14843f', weight: 3.5, opacity: 1 }
         : st === 'later' ? { color: '#e8a33a', weight: 3, dashArray: '4 5' }
@@ -12874,6 +12880,7 @@ function _runsKey() {
     + '<span>' + ln('#8a939e', '5 6') + L('מסלול סגור', 'Run closed') + '</span>'
     + '<span>' + ln('#14843f', '', 3.5) + L('מעלית פתוחה', 'Lift open') + '</span>'
     + '<span>' + ln('#d33', '3 6', 2.5) + L('מעלית סגורה', 'Lift closed') + '</span>'
+    + '<span><svg width="26" height="8" style="vertical-align:middle;margin-inline-end:4px;"><line x1="0" y1="4" x2="26" y2="4" stroke="#14843f" stroke-width="5"/><line x1="0" y1="4" x2="26" y2="4" stroke="#fff" stroke-width="2" stroke-dasharray="2 5"/></svg>' + L('רכבת (בירוק: פועלת)', 'Train (green: running)') + '</span>'
     + '<span>' + ln('#e8a33a', '4 5', 3) + L('ייפתח בהמשך היום', 'Opens later today') + '</span>'
     + '<span>' + ln('#9aa4af', '', 1.5) + L('אין מידע', 'No information') + '</span>';
 }
@@ -12976,6 +12983,14 @@ function _skiZerRun(d, g, w, wi, glacier) {
     if (rows.length) seen = true;
     rows.forEach(function (st) { if (SKI_RUN_RANK[st] > SKI_RUN_RANK[best]) best = st; });
   });
+  if (best === 'open' || best === 'later') {
+    // Zermatt's page leaves its runs "open" into the evening; the day is
+    // the span of its lifts' hours (Yossi, 15.12: red runs open at 17:20)
+    var hs = d.zermatt_hours || {}, a = 1e9, b = -1;
+    Object.keys(hs).forEach(function (k) { var p = String(hs[k]).split('-'), x = _skiHm(p[0]), y = _skiHm(p[1]); if (x != null) a = Math.min(a, x); if (y != null) b = Math.max(b, y); });
+    var now = _skiRomeMin();
+    if (b > 0 && !(typeof SIM !== 'undefined' && SIM.on)) { if (now >= b) return 'closed'; if (now < a) return 'later'; }
+  }
   if (best !== 'unknown') return best;
   // A numbered run that Zermatt's page does not list at all is not running
   // this season yet: closed, so the router never sends a skier onto it
@@ -12986,6 +13001,22 @@ function _skiZerRun(d, g, w, wi, glacier) {
   // an open run or lift on both sides.
   if (refs.length && !seen && d.zermatt_pistes.length >= 20) return 'closed';
   return 'unknown';
+}
+// A run the operator reports in two parts that our map draws as one: the
+// part above a height takes the other row (15.12, found by the run watch:
+// "6A Plateau Rosa-Teodulo" is the top of the map's "6 Plateau Rosa -
+// Bontadini", above the Teodulo pass at about 3,320 m. Read as one, an open
+// 6 opened the top too while the 6A was closed in wind.)
+var SKI_RUN_SPLIT = [{ ref: '6', name: /plateau/i, above: 3330, use: '6a' }];
+function _skiRunSplitRef(g, w, wi, ref) {
+  for (var i = 0; i < SKI_RUN_SPLIT.length; i++) {
+    var sp = SKI_RUN_SPLIT[i];
+    if (ref !== sp.ref || !sp.name.test(w.name || '') || wi === undefined) continue;
+    var top = -1e9;
+    ((g._wayEdges && g._wayEdges[wi]) || []).forEach(function (k) { var e = g.edges[k]; top = Math.max(top, g.nodes[e[0]][2] || 0, g.nodes[e[1]][2] || 0); });
+    if (top >= sp.above) return sp.use;
+  }
+  return ref;
 }
 function skiRunState(w, wi) {
   if (!w || w.k !== 'p') return 'unknown';
@@ -13003,6 +13034,7 @@ function skiRunState(w, wi) {
   var refs = String(w.ref || '').toLowerCase().split('/').map(function (r) { return r.replace(/\s+/g, ''); }).filter(Boolean);
   if (!refs.length) return 'unknown';          // a stretch with no number: nothing to match it by
   var mine = _skiRunWords(w.name), best = 'unknown', seen = false;
+  refs = refs.map(function (r) { return _skiRunSplitRef(g, w, wi, r); });
   refs.forEach(function (ref) {
     var rows = idx[ref];
     if (!rows) return;

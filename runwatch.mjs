@@ -90,6 +90,8 @@ else {
       count[b][st] = (count[b][st] || 0) + 1;
       if (st === 'unknown' && w.ref) unknownNum.push(b + ':' + w.ref + ' ' + (w.name || ''));
     });
+    // a run our map draws as one and the operator reports in two parts
+    (typeof SKI_RUN_SPLIT !== 'undefined' ? SKI_RUN_SPLIT : []).forEach(sp => refs.it.add(sp.use));
     // the operators' runs with no run of that number on our map
     const orphan = [];
     (d.pistes || []).forEach(r => {
