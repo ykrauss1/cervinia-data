@@ -2146,7 +2146,7 @@ html[data-panel] #skiItalyModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.216';
+  var v='v19.217';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -12767,11 +12767,50 @@ function openRuns() {
       RUNS.map.attributionControl.setPrefix(false);
     }
     setTimeout(function () { try { RUNS.map.invalidateSize(); } catch (e) {} }, 80);
-    return _skiLoad().then(function () { _runsDraw(lf); });
+    return _skiLoad().then(function () { _runsDraw(lf); _runsFocusDraw(lf); });
   }).catch(function () {
     var m = document.getElementById('runs-map');
     if (m && !RUNS.map) m.innerHTML = '<div style="padding:30px 14px;text-align:center;color:#5f6b7a;font-size:0.84rem;">' + L('המפה צריכה קליטה. הרשימה שלמטה מתעדכנת גם בלעדיה.', 'The map needs a signal. The list below works without it.') + '</div>';
   });
+}
+// a lift on the map, from where to where (Yossi, 15.12: "on the map, from
+// where and to where"): the window opens on it, picked out, with its
+// bottom and top marked. pat matches the lift's name in the map data.
+function runsFocus(pat) {
+  RUNS.focus = pat;
+  try { if (_openModalId && _openModalId !== 'runsModal') closeM(_openModalId); } catch (e) {}
+  openRuns();
+}
+function _runsFocusDraw(lf) {
+  var g = SKI.graph, pat = RUNS.focus; if (!g || !pat || !RUNS.map) return;
+  RUNS.focus = null;
+  if (RUNS.hi) { RUNS.map.removeLayer(RUNS.hi); RUNS.hi = null; }
+  var re = new RegExp(pat, 'i'), segs = [], name = '';
+  g.edges.forEach(function (e) {
+    var w = e[2] >= 0 ? g.ways[e[2]] : null;
+    if (!w || w.k !== 'l' || e[4] !== 'u' || !re.test(w.name || '') || !_runsIn(g.nodes[e[0]])) return;
+    var pts = _skiGeom(e); pts._alt = g.nodes[e[0]][2] || 0; pts._end = g.nodes[e[1]][2] || 0;
+    segs.push(pts); name = name || w.name;
+  });
+  if (!segs.length) return;
+  // the chain of sections, bottom to top: lowest start first
+  segs.sort(function (a, b) { return a._alt - b._alt; });
+  var grp = lf.layerGroup(), all = [];
+  segs.forEach(function (pts) {
+    all = all.concat(pts);
+    lf.polyline(pts, { color: '#fff', weight: 11, opacity: 0.9, interactive: false }).addTo(grp);
+    lf.polyline(pts, { color: '#5b3cc4', weight: 6, opacity: 1, interactive: false }).addTo(grp);
+  });
+  var hiSeg = segs.reduce(function (a, b) { return b._end > a._end ? b : a; }), lo = segs[0][0], hi = hiSeg[hiSeg.length - 1];
+  var pin = function (ll, txt, col) {
+    return lf.marker(ll, { icon: lf.divIcon({ className: 'road-lbl', html: '<span style="border-color:' + col + ';color:' + col + ';font-weight:800;">' + txt + '</span>', iconSize: [0, 0] }) }).addTo(grp);
+  };
+  pin(lo, L('⬤ יוצאת מכאן', '⬤ Starts here'), '#14843f');
+  pin(hi, L('▲ מגיעה לכאן', '▲ Arrives here'), '#b3261e');
+  RUNS.hi = grp.addTo(RUNS.map);
+  RUNS.map.fitBounds(lf.latLngBounds(all), { padding: [70, 70] });
+  var ag = document.getElementById('runs-age');
+  if (ag) ag.innerHTML = '<b style="color:#5b3cc4;">⬆ ' + escHtml(name) + '</b><br>' + ag.innerHTML;
 }
 function _runsIn(n) { return n && n[0] >= RUNS_BOX[0] && n[0] <= RUNS_BOX[2] && n[1] >= RUNS_BOX[1] && n[1] <= RUNS_BOX[3]; }
 function _runsDraw(lf) {
