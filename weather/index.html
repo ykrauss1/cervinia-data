@@ -553,6 +553,8 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .cs-prog { font-size:0.76rem; color:#5f6b7a; margin-top:8px; }
 .cs-foot { display:flex; gap:8px; margin-top:12px; }
 .cs-go { flex:1; padding:11px; border:none; border-radius:11px; background:#34a853; color:#fff; font-weight:800; font-family:inherit; font-size:0.88rem; cursor:pointer; }
+.cs-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.cs-done { padding:8px 22px; border:none; border-radius:10px; background:#0a192f; color:#fff; font:inherit; font-weight:700; cursor:pointer; }
 .cs-clear { padding:11px 12px; border:1px solid #ecc; border-radius:11px; background:#fff; color:#b3261e; font-family:inherit; font-size:0.8rem; cursor:pointer; }
 .cs-small { font-size:0.7rem; color:#8a97a5; margin-top:6px; line-height:1.5; }
 .cs-cmp-h { display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:0.74rem; color:#5f6b7a; text-align:center; }
@@ -857,6 +859,8 @@ mark.cl-hit {
   pointer-events: none;
 }
 #global-search-input[data-ph]:empty:before { color: rgba(255,255,255,0.6); }
+#gs-suggest .gs-ask { display:block; width:100%; text-align:start; margin:0 0 10px; padding:9px 11px; border:1.5px solid #d7c8f5; border-radius:10px; background:#f7f3ff; color:#3b2a78; font:inherit; font-size:0.84rem; cursor:pointer; line-height:1.45; }
+#gs-suggest .gs-ask span { display:block; color:#6b5d94; font-size:0.74rem; margin-top:2px; }
 
 #global-search-input:-webkit-autofill,
 #global-search-input:-webkit-autofill:hover,
@@ -2155,7 +2159,7 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.221';
+  var v='v19.222';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2202,11 +2206,11 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
                manager is entitled to ignore them. It does not offer anything
                on an element that is not a form control at all. -->
           <div id="global-search-input" contenteditable="true" role="searchbox"
-            spellcheck="false" aria-label="חיפוש באתר" data-ph="חיפוש..."
+            spellcheck="false" aria-label="חיפוש באתר, או שאלה לעוזר" data-ph="חיפוש או שאלה..."
             oninput="globalSearch(this.textContent)"
             onfocus="this.style.width='230px';gsSuggest()"
             onblur="if(!this.textContent)this.style.width='150px'"
-            style="background:none;border:none;outline:none;color:white;font-size:0.85rem;width:150px;direction:rtl;transition:width 0.15s;white-space:nowrap;overflow:hidden;min-height:1.25em;line-height:1.25;" data-en-aria-label="Search the site" data-en-ph="Search..."></div>
+            style="background:none;border:none;outline:none;color:white;font-size:0.85rem;width:150px;direction:rtl;transition:width 0.15s;white-space:nowrap;overflow:hidden;min-height:1.25em;line-height:1.25;" data-en-aria-label="Search the site, or ask the assistant" data-en-ph="Search or ask..."></div>
         </div>
         <!-- color is set here on purpose: this box hangs inside the dark
              header, which colours its text white, and white on white is the
@@ -7254,7 +7258,11 @@ async function openZermattForecast() {
     + rows
     + (advice ? '<details class="zl-plan"><summary>' + L('🧭 מה זה אומר לתכנון', '🧭 What it means for planning') + '</summary>' + advice
       + '<div class="zl-adv zl-why">' + L('עם סקי פס רב-יומי של צ\'רוויניה לא צריך להחליט מראש: את התוספת לצרמט קונים בבוקר עצמו. מי שנתקע בצרמט חוזר בכביש, 3.5–5 שעות.', 'With a multi-day Cervinia ski pass there is nothing to decide ahead: the Zermatt add-on is bought that morning. If you are stuck in Zermatt, the way back is by road, 3.5–5 hours.') + '</div></details>' : '')
-    + '<div class="zl-foot">' + L('דיוק התחזית: 85% (נבדק מול 107 ימי חורף מאז פברואר 2026) · ההחלטה נופלת כל בוקר אצל מפעילת הרכבלים', 'Forecast accuracy: 85% (checked against 107 winter days since February 2026) · the lift operator decides each morning') + '</div>';
+    // what matters most to someone going down to Zermatt, first and bold
+    // (Yossi, 16.12): when the forecast says "almost certain", it opened on
+    // 98% of those days; the overall 85% after it, quieter
+    + '<div class="zl-foot"><b style="color:#1d7a3e;font-size:0.8rem;">' + L('כשהתחזית אומרת "כמעט בטוח", הלינק נפתח ב-98% מהימים.', 'When the forecast says "almost certain", the link opened on 98% of the days.') + '</b><br>'
+    + L('דיוק כללי: 85% (נבדק מול 107 ימי חורף מאז פברואר 2026) · ההחלטה נופלת כל בוקר אצל מפעילת הרכבלים', 'Overall accuracy: 85% (checked against 107 winter days since February 2026) · the lift operator decides each morning') + '</div>';
 }
 
 // Every modal has its own X in its header, but the header scrolls away, and
@@ -20356,7 +20364,12 @@ var GS_SUGGEST = [['ילדים', 'children'], ['לילה בצרמט', 'Zermatt n
 function gsSuggest() {
   var inp = document.getElementById('global-search-input'), box = document.getElementById('global-search-results');
   if (!inp || !box || String(inp.textContent || '').trim()) return;
-  box.innerHTML = '<div id="gs-suggest">' + L('אפשר לחפש למשל:', 'Try for example:') + '<br>'
+  // the assistant, shown where people already look (Yossi, 16.12: "people
+  // hardly know it is there")
+  box.innerHTML = '<div id="gs-suggest">'
+    + '<button type="button" class="gs-ask" onmousedown="event.preventDefault();closeGlobalSearch();askOpen()">✨ <b>' + L('אפשר גם לשאול שאלה', 'You can also ask a question') + '</b>'
+    + '<span>' + L('למשל: איפה קונים אוכל כשר בכפר? העוזר עונה ממה שכתוב באתר.', 'For example: where can I buy kosher food in the village? The assistant answers from the site.') + '</span></button>'
+    + L('אפשר לחפש למשל:', 'Or search, for example:') + '<br>'
     + GS_SUGGEST.map(function (x) { var w = L(x[0], x[1]); return '<button type="button" onmousedown="event.preventDefault();gsPick(\'' + escJs(w) + '\')">' + esc(w) + '</button>'; }).join('')
     + '<br><button type="button" onmousedown="event.preventDefault();closeGlobalSearch();openGuides()" style="margin-top:8px;">📚 ' + L('כל המדריכים', 'All the guides') + '</button></div>';
   box.style.display = 'block';
@@ -22484,7 +22497,12 @@ function _csPaint() {
       + '<button type="button" onclick="_csShare()" class="cs-go cs-bk">📤 ' + L('לדרייב, למייל או לווטסאפ', 'To Drive, email or WhatsApp') + '<small>' + L('נפתח חלון השיתוף של הטלפון: Google Drive, Gmail, ווטסאפ לעצמך, או "שמירה בקבצים"', "The phone's share sheet opens: Google Drive, Gmail, WhatsApp to yourself, or Save to Files") + '</small></button>'
       + '<button type="button" onclick="_csZip()" class="cs-go cs-bk cs-bk2">🗜️ ' + L('הורדה כקובץ אחד (ZIP)', 'Download as one file (ZIP)') + '<small>' + L('כל התמונות, הסרטונים והמסמכים בקובץ אחד, לצרף למייל או להעלות לדרייב', 'Every photo, video and paper in one file, to attach to an email or upload to Drive') + '</small></button>'
       + (bk ? '<div class="cs-small">' + L('גיבוי אחרון: ', 'Last backup: ') + '<bdi>' + new Date(bk).toLocaleString(L('he-IL', 'en-GB'), { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</bdi></div>' : ''))
-      + '<div class="cs-foot"><button type="button" onclick="_csClear()" class="cs-clear">🗑️ ' + L('התחלה מחדש', 'Start over') + '</button></div></div>';
+      // the foot: a plain way out, and the delete only when there is something
+      // to delete, named for what it does (Yossi, 16.12: leaving with nothing
+      // photographed, "start over" was read as the way out, and asked whether
+      // to delete photos that were never taken)
+      + '<div class="cs-foot"><button type="button" onclick="closeCarShots()" class="cs-done">' + L('סגירה', 'Close') + '</button>'
+      + (nAll ? '<button type="button" onclick="_csClear()" class="cs-clear">🗑️ ' + L('מחיקת כל הצילומים', 'Delete all the photos') + '</button>' : '') + '</div></div>';
     w.innerHTML = h;
   });
 }
@@ -33510,8 +33528,11 @@ function globalSearch(q) {
   });
   const results = [...indexResults, ...panelResults, ...postResults];
   // a question, not a word: offer the assistant first (13.12)
-  if (_askLooksLikeQuestion(q)) results.unshift({ icon: '✨', action: "askOpen('" + escJs(q) + "')",
-    label: '<b>' + L('לשאול את העוזר', 'Ask the assistant') + '</b><div style="color:#8a949f;font-size:0.78rem;white-space:normal;">' + esc(q.slice(0, 90)) + '</div>' });
+  var askRow = { icon: '✨', action: "askOpen('" + escJs(q) + "')",
+    label: '<b>' + L('לשאול את העוזר', 'Ask the assistant') + '</b><div style="color:#8a949f;font-size:0.78rem;white-space:normal;">' + esc(q.slice(0, 90)) + '</div>' };
+  // a question: the assistant first; a word or two: last, so it is always there
+  if (_askLooksLikeQuestion(q)) results.unshift(askRow);
+  else if (q.length >= 2) results.push(askRow);
   if (!results.length) {
     box.innerHTML = '<div style="padding:12px 16px;color:#aaa;font-size:0.85rem;">' + L('אין תוצאות', 'No results') + '</div>';
   } else {
