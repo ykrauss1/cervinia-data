@@ -2159,7 +2159,7 @@ html[data-panel] #skiAreasModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.222';
+  var v='v19.224';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -9760,6 +9760,7 @@ function _geoFix(pos) {
     return;
   }
   _dayLog(ll, c, acc);
+  try { _backWatch(ll); } catch (e) {}
   try { _warmWatch(ll, c); } catch (e) {}
   var alt =(c.altitude !== null && c.altitude !== undefined && !isNaN(c.altitude))
     ? ' · ' + L('גובה כ-', 'altitude about ') + (Math.round(c.altitude / 10) * 10).toLocaleString('en-US') + L(' מ\'', ' m') : '';
@@ -11353,9 +11354,12 @@ function _warmFor(d) {
       : _nextIdea(s);
     lines.push(fri
       ? L('עכשיו מקלחת חמה, מנוחה, ושבת שלום ומבורכת.', 'Now a hot shower, a rest, and a blessed Shabbat.')
-      : L(_pick(['עכשיו ארוחה חמה ומנוחה, ואחר כך בירה טובה 🍺', 'עכשיו מקלחת חמה, ארוחה טובה, ואחר כך בירה טובה 🍺', 'זמן למנוחה: ארוחה חמה, ואחר כך בירה טובה 🍺 או כוסית גראפה 🥃', 'הרגליים הרוויחו מנוחה. מקלחת חמה, ארוחה טובה, ובירה קרה 🍺', 'עכשיו להוריד את המגפיים, לאכול משהו חם, ולהרים כוסית לחיים 🥃']),
-          _pick(['Now a hot meal and a rest, and then a good beer 🍺', 'Now a hot shower, a good meal, and then a good beer 🍺', 'Time to rest: a hot meal, then a good beer 🍺 or a little grappa 🥃', 'Your legs have earned a rest. A hot shower, a good meal and a cold beer 🍺', 'Now off with the boots, something hot to eat, and a toast: l\'chaim 🥃'])));
+      : L(_pick(['עכשיו ארוחה חמה ומנוחה, ואחר כך בירה טובה 🍺', 'עכשיו מקלחת חמה, ארוחה טובה, ואחר כך בירה טובה 🍺', 'זמן למנוחה: ארוחה חמה, ואחר כך כוסית משקה לחיים 🥃', 'הרגליים הרוויחו מנוחה. מקלחת חמה, ארוחה טובה, ובירה קרה 🍺', 'עכשיו להוריד את המגפיים, לאכול משהו חם, ולהרים כוסית לחיים 🥃']),
+          _pick(['Now a hot meal and a rest, and then a good beer 🍺', 'Now a hot shower, a good meal, and then a good beer 🍺', 'Time to rest: a hot meal, then a little drink, l\'chaim 🥃', 'Your legs have earned a rest. A hot shower, a good meal and a cold beer 🍺', 'Now off with the boots, something hot to eat, and a toast: l\'chaim 🥃'])));
     if (!fri) say.push(L('עַכְשָׁיו אֲרוּחָה חַמָּה וּמְנוּחָה.', 'Now a hot meal and a rest.'));
+    // and after that: the evening (Yossi, 16.12 - "want to plan something
+    // for later? perhaps the supermarket on the way, with navigation")
+    if (!fri && ck.hour >= 13) { var eve = _eveningNote(); if (eve) lines.push('<span style="display:block;margin-top:6px;padding-top:6px;border-top:1px solid #e6edf4;font-size:0.84rem;">' + eve + '</span>'); }
     if (idea) lines.push('<span style="display:block;margin-top:6px;padding-top:6px;border-top:1px solid #e6edf4;font-size:0.84rem;">' + idea + '</span>');
     var sp0 = _tripSpan(), stg = fri ? '' : [_recordNote(s, sp0), _shabbatNote(ck), _stageNote(sp0, ck, s), sp0.left === 0 ? _tripTotal(sp0) : ''].filter(Boolean).join('<br>');
     if (stg) lines.push('<span style="display:block;margin-top:6px;font-size:0.84rem;">' + stg + '</span>');
@@ -11366,6 +11370,38 @@ function _warmFor(d) {
     say.push(L('הַפְסָקָה טוֹבָה! שְׁתֵה גַּם מַיִם.', 'Enjoy the break, and drink some water.'));
   } else return null;
   return { html: lines.join('<br>'), say: say.join(' ') };
+}
+// The evening: the village supermarket open now (or when it opens), with a
+// walking route there, and a few ideas. From the shops' own hours (OM_SHOPS).
+function _shopOpenNow(sh, ck) {
+  var dn = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[ck.day], m = ck.hour * 60 + ck.min;
+  var rs = (sh.open && sh.open[dn]) || [];
+  for (var i = 0; i < rs.length; i++) {
+    if (m >= rs[i][0] && m < rs[i][1]) return { now: true, until: rs[i][1] };
+    if (m < rs[i][0]) return { now: false, from: rs[i][0] };
+  }
+  return null;
+}
+function _hm2(m) { return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2); }
+function _eveningNote() {
+  if (typeof OM_SHOPS === 'undefined') return '';
+  var ck = _romeClock(), me = GEO.meLL || (GEO.me && GEO.me.getLatLng && [GEO.me.getLatLng().lat, GEO.me.getLatLng().lng]);
+  var shops = OM_SHOPS.map(function (sh) { return { sh: sh, st: _shopOpenNow(sh, ck), m: me ? _skiDist(me, sh.ll) : 0 }; })
+    .filter(function (x) { return x.st; })
+    .sort(function (a, b) { return (b.st.now - a.st.now) || a.m - b.m; });
+  var out = '🌙 <b>' + L('רוצה לתכנן משהו לערב?', 'Planning something for the evening?') + '</b>';
+  var x = shops[0];
+  if (x) {
+    var go = 'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=' + x.sh.ll[0] + ',' + x.sh.ll[1];
+    out += '<br>🛒 ' + L('צריך לקנות מצרכים? ', 'Need groceries? ') + '<b><bdi>' + esc(x.sh.name) + '</bdi></b> '
+      + (x.st.now ? L('פתוח עד ', 'is open until ') + '<bdi dir="ltr">' + _hm2(x.st.until) + '</bdi>' : L('נפתח ב-', 'opens at ') + '<bdi dir="ltr">' + _hm2(x.st.from) + '</bdi>')
+      + (me && x.m > 30 ? L(', ', ', ') + (x.m < 1000 ? L('כ-' + Math.round(x.m / 10) * 10 + ' מ\' ממך', 'about ' + Math.round(x.m / 10) * 10 + ' m from you') : L('כ-' + (x.m / 1000).toFixed(1) + ' ק"מ ממך', 'about ' + (x.m / 1000).toFixed(1) + ' km from you')) : '')
+      + '. <a href="' + go + '" target="_blank" rel="noopener" style="color:#1a73e8;font-weight:600;white-space:nowrap;">' + L('🧭 ניווט ברגל', '🧭 Walk there') + '</a>';
+  }
+  out += '<br>' + L('ועוד: ', 'Or: ')
+    + '<a href="#" onclick="_warmClose();openM(\'kosherModal\');return false;" style="color:#1a73e8;">' + L('🍽️ אוכל וכשרות בכפר', '🍽️ Food and kashrut in the village') + '</a>'
+    + L(' · ', ' · ') + L('🛍️ סיבוב ב-Via Carrel', '🛍️ A stroll down Via Carrel');
+  return out;
 }
 function _warmShow(w) {
   var box = document.getElementById('nav-warm');
@@ -11398,6 +11434,51 @@ function _warmSaid() {
   return s;
 }
 function _warmMark(k) { var s = _warmSaid(); s.k[k] = Date.now(); try { localStorage.setItem('warmSaid', JSON.stringify(s)); } catch (e) {} }
+// Safety, so not only while he stands still and not under the switch of the
+// personal messages (Yossi, 16.12):
+//  * on the Swiss side, in the afternoon: when the last ride up to the border
+//    is near, from Zermatt's hours today (the Furggsattel chair and the
+//    Glacier Ride), an hour and a quarter before and again 40 minutes before;
+//  * on a Friday, away from home: two hours and one hour before candle
+//    lighting.
+// Each once a day; said aloud too, if the voice is on.
+function _backWatch(ll) {
+  if (SIM.on || !ll) return;
+  var ck = _romeClock(), m = ck.hour * 60 + ck.min, said = _warmSaid().k, g = SKI.graph;
+  var show = function (k, html, say) {
+    if (said[k]) return false;
+    _warmMark(k); _warmShow({ html: html, keep: true });
+    if (say) voiceSay(say, true);
+    return true;
+  };
+  var home = _geoHome(), homeLink = home ? ' <a href="#" onclick="_warmClose();var d=_geoHomeDest();if(d)geoDest(d.id);return false;" style="color:#1a73e8;font-weight:600;white-space:nowrap;">' + L('🧭 נווט הביתה', '🧭 Take me home') + '</a>' : '';
+  // the Swiss side: inside Zermatt's area, and not on the Italian slopes
+  var inSwiss = ll[0] >= SKI_ZER_BOX[0] && ll[0] <= SKI_ZER_BOX[2] && ll[1] >= SKI_ZER_BOX[1] && ll[1] <= SKI_ZER_BOX[3] && ll[1] > 7.70;
+  if (inSwiss && m >= 12 * 60) {
+    var d = _skiLive(), zh = (d && d.zermatt_hours) || {};
+    var end = function (nm, dflt) { var k = Object.keys(zh).filter(function (x) { return x.toLowerCase() === nm.toLowerCase(); })[0]; var v = k && String(zh[k]).split('-')[1]; return _skiHm(v) != null ? _skiHm(v) : dflt; };
+    var fu = end('Furggsattel', 15 * 60 + 20), gr = end('Matterhorn Glacier Ride I', 15 * 60 + 30), last = Math.max(fu, gr);
+    var txt = '⏰ <b>' + L('חוזר היום לצ\'רוויניה?', 'Going back to Cervinia today?') + '</b> '
+      + L('העלייה האחרונה לגבול: רכבל הכיסאות Furggsattel עד ', 'The last ride up to the border: the Furggsattel chair until ') + '<bdi dir="ltr">' + _hm2(fu) + '</bdi>'
+      + L(', ו-Matterhorn Glacier Ride עד ', ', and the Matterhorn Glacier Ride until ') + '<bdi dir="ltr">' + _hm2(gr) + '</bdi>. ';
+    if (m >= last - 40 && m < last) { if (show('back40', txt + '<b>' + L('כדאי לנוע עכשיו לכיוון Trockener Steg.', 'Better head for Trockener Steg now.') + '</b>' + homeLink,
+        L('העלייה האחרונה לגבול מתקרבת. כדאי לנוע עכשיו לכיוון טרוקנר שטג.', 'The last ride up to the border is near. Head for Trockener Steg now.'))) return; }
+    else if (m >= last - 75 && m < last - 40) { if (show('back75', txt + L('כדאי לתכנן את הדרך חזרה מעכשיו.', 'Worth planning the way back from now.') + homeLink,
+        L('בעוד כשעה העלייה האחרונה לגבול. כדאי לתכנן את הדרך חזרה.', 'The last ride up to the border is in about an hour. Plan the way back.'))) return; }
+  }
+  // Friday: Shabbat comes in
+  if (ck.day === 'Fri' && window.candleToday) {
+    var ct = window.candleToday(), cm = _skiHm(ct);
+    var away = !home || _skiDist(ll, home.ll) > 400;
+    if (cm != null && away) {
+      var left = cm - m, msg = _candles() + ' <b>' + L('שבת נכנסת ב-', 'Shabbat comes in at ') + '<bdi dir="ltr">' + ct + '</bdi></b>. ';
+      if (left > 0 && left <= 60) show('shab60', msg + L('בעוד פחות משעה. כדאי לחזור עכשיו.', 'In less than an hour. Better head back now.') + homeLink,
+        L('שבת נכנסת בעוד פחות משעה. כדאי לחזור עכשיו.', 'Shabbat comes in within the hour. Head back now.'));
+      else if (left > 60 && left <= 120) show('shab120', msg + L('בעוד כשעתיים. זה הזמן לסיים ולחזור בנחת.', 'In about two hours. Time to finish and head back at ease.') + homeLink,
+        L('שבת נכנסת בעוד כשעתיים.', 'Shabbat comes in in about two hours.'));
+    }
+  }
+}
 function _warmWatch(ll, c) {
   if (SIM.on || !_geoWarmOn() || !SKI.graph || GEO.far) return;
   var now = Date.now(), p = GEO.warmPrev;
@@ -11433,6 +11514,10 @@ function _warmNext(ll) {
     if (cerv && wx && wx.temperature_2m != null) bits.push(L('למעלה, ב-Plateau Rosa: ', 'Up at Plateau Rosa: ') + '<bdi dir="ltr">' + Math.round(wx.temperature_2m) + '°</bdi>');
     if (cerv && +lv.lifts_total_local) bits.push(L('פתוחות ' + (+lv.lifts_open_local || 0) + ' מתוך ' + lv.lifts_total_local + ' מעליות', (+lv.lifts_open_local || 0) + ' of ' + lv.lifts_total_local + ' lifts open'));
     var sh = _shabbatNote(ck);
+    // the crossing to Zermatt, as it stands this morning (16.12)
+    var zl = window._liveRow && window._liveRow.zermatt_link;
+    if (cerv && zl === 'OPEN') bits.push(L('המעבר לצרמט פתוח', 'The crossing to Zermatt is open'));
+    else if (cerv && zl === 'CLOSED') bits.push(L('המעבר לצרמט סגור כרגע', 'The crossing to Zermatt is closed for now'));
     return { k: 'morning', html: '☀️ <b>' + L('בוקר טוב!', 'Good morning!') + '</b> '
       + L(_pick(['השלג המוכן הכי טוב בשעות הבוקר. גלישה טובה ובטוחה!', 'יום חדש על ההר. ליהנות, ולשמור על עצמך!', 'הבוקר השלג הכי יפה והתורים הכי קצרים. יאללה!']),
           _pick(['The groomed snow is at its best in the morning. Ski well and safe!', 'A new day on the mountain. Enjoy it, and take care!', 'Mornings have the best snow and the shortest queues. Off you go!']))
@@ -14571,9 +14656,12 @@ var OM_SHOPS = [
   { name: 'Crai', addr: 'Via Carrel 2', ll: [45.93594, 7.63016], q: 'CRAI Via Carrel 2 Breuil-Cervinia',
     hours: ['ב׳–ש׳ 08:30–19:30, א׳ 08:30–12:30', 'Mon–Sat 08:30–19:30, Sun 08:30–12:30'], src: ['לפי האתר של Crai', 'per Crai\'s site'],
     site: 'https://crai.it/negozi-e-volantini/6239-cervinia',
+    // the same hours as minutes, per weekday (0 Sunday), for "open until" (16.12)
+    open: { 0: [[510, 750]], 1: [[510, 1170]], 2: [[510, 1170]], 3: [[510, 1170]], 4: [[510, 1170]], 5: [[510, 1170]], 6: [[510, 1170]] },
     what: ['סופרמרקט.', 'A supermarket.'] },
   { name: 'Cidac Supermercato', addr: 'Breuil-Cervinia', ll: [45.93384, 7.63094], q: 'Cidac Supermercato Cervinia',
     hours: ['כל יום 08:00–13:00, 15:00–20:00', 'Daily 08:00–13:00, 15:00–20:00'],
+    open: { 0: [[480, 780], [900, 1200]], 1: [[480, 780], [900, 1200]], 2: [[480, 780], [900, 1200]], 3: [[480, 780], [900, 1200]], 4: [[480, 780], [900, 1200]], 5: [[480, 780], [900, 1200]], 6: [[480, 780], [900, 1200]] },
     // Yossi, 1.12: besides food, a few household goods, toys, small tools
     what: ['סופרמרקט. חוץ ממזון יש בו גם קצת כלי בית, צעצועים וכלי עבודה קטנים.', 'A supermarket: besides food, some household goods, toys and small tools.'] }
 ];
@@ -15692,9 +15780,34 @@ TP.parse = function (q) {
 
 // ── panel heads: a title, "? Help" and a close ✕ (Yossi, 25.11: the time
 // panel had no way to close it, and the navigation needs help in places) ──
+function _navSpecial() {
+  var it = L([
+    ['🎚️', 'לפי הרמה שלך', 'הדרך נבחרת לפי המסלולים שמתאימים לך, לא רק הקצרה.'],
+    ['🟢', 'מצב חי של כל מסלול ומעלית', 'מסלול או מעלית סגורים לא נכנסים לדרך, גם בצד השוויצרי. מסלול שהמפעילה לא מציגה נחשב סגור.'],
+    ['🏔️', 'המעבר לצרמט', 'תחזית האם הוא ייפתח, ותזכורת כשהעלייה האחרונה לגבול מתקרבת.'],
+    ['🗣️', 'בעברית, בקול', 'הוראות קוליות והודעות אישיות לאורך היום: בוקר, הפסקה, סוף יום וערב.'],
+    ['👥', 'חברים ו-SOS', 'רואים את הקבוצה על המפה, נפגשים, וקוראים לעזרה.'],
+    ['🕯️', 'שבת וכשרות', 'הדלקת נרות, תזכורת לפני כניסת שבת, ואוכל כשר בכפר.'],
+    ['✨', 'עוזר', 'שואלים בעברית, והוא עונה ממה שכתוב באתר.']
+  ], [
+    ['🎚️', 'By your level', 'The way is chosen among the runs that suit you, not only the shortest.'],
+    ['🟢', 'Every run and lift, live', 'A closed run or lift never enters the way, on the Swiss side too. A run the operator does not list counts as closed.'],
+    ['🏔️', 'The crossing to Zermatt', 'A forecast of whether it will open, and a reminder as the last ride up to the border nears.'],
+    ['🗣️', 'Spoken, in Hebrew', 'Voice directions, and a few personal words through the day: morning, a break, the end of the day, the evening.'],
+    ['👥', 'Friends and SOS', 'See your group on the map, meet up, and call for help.'],
+    ['🕯️', 'Shabbat and kashrut', 'Candle lighting, a reminder before Shabbat, kosher food in the village.'],
+    ['✨', 'An assistant', 'Ask in Hebrew, and it answers from what the site says.']
+  ]);
+  return '<details style="margin-top:8px;border-top:1px solid #e6edf4;padding-top:6px;"><summary style="cursor:pointer;font-weight:700;color:#16314f;">'
+    + L('✨ מה מיוחד בניווט שלנו', '✨ What makes our navigation different') + '</summary><div style="margin-top:4px;">'
+    + it.map(function (x) { return '<div style="margin:3px 0;"><span>' + (x[0] === '🕯️' ? _candles() : x[0]) + '</span> <b>' + x[1] + ':</b> ' + x[2] + '</div>'; }).join('')
+    + '<div style="color:#7b8798;font-size:0.72rem;margin-top:4px;">' + L('ייתכנו טעויות: בדוק את השילוט במקום.', 'Mistakes can happen: check the signs on the spot.') + '</div></div></details>';
+}
 var PHELP = { open: {} };
 PHELP.text = {
-  nav: function () { return RT('nav.1'); },
+  // what sets this navigation apart (Yossi, 16.12: "there are other ski
+  // navigation apps - say what makes ours ours"), folded under the help
+  nav: function () { return RT('nav.1') + _navSpecial(); },
   time: function () { return RT('time.1'); },
   friends: function () { return L(
     '<b>איך זה עובד</b><br>'
