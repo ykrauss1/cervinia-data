@@ -2118,7 +2118,7 @@ html[dir="ltr"] #side-menu:not(.on) { transform: translateX(-100%); }  /* it com
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.224';
+  var v='v19.225';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -11263,6 +11263,192 @@ function _coachOpen() {
 // no alcohol while there is still skiing ahead. On a Friday: Shabbat shalom,
 // with the two candles and the lighting time. One short message an arrival,
 // several wordings in turn, and it can be turned off.
+// The personal words through the ski day, many of each kind, so they do not
+// repeat like a sat-nav (Yossi, 16.12: "otherwise we are more or less Waze
+// again"). Each kind is a pool; _wl(kind) picks one he has not seen lately.
+// Some kinds follow the day: the cold, the wind, fresh snow, sun, fog or
+// snowfall, the first day of the trip, the last, the day after Shabbat.
+//
+// Written by hand and read through: one reader, singular masculine; no named
+// drink that may not be kosher; nothing about driving on Shabbat; nothing
+// the site does not know. [Hebrew, English] each.
+var WARM_LINES = {
+  morning: [
+    ['השלג המוכן הכי טוב בשעות הבוקר. גלישה טובה ובטוחה!', 'The groomed snow is at its best in the morning. Ski well and safe!'],
+    ['יום חדש על ההר. ליהנות, ולשמור על עצמך!', 'A new day on the mountain. Enjoy it, and take care!'],
+    ['הבוקר השלג הכי יפה והתורים הכי קצרים. יאללה!', 'Mornings have the best snow and the shortest queues. Off you go!'],
+    ['מסלולים מסורקים, אוויר צלול, ויום שלם לפניך. גלישה נעימה!', 'Groomed runs, clear air, and a whole day ahead. Enjoy it!'],
+    ['הסיבוב הראשון של היום הוא תמיד הכי טעים. בהצלחה!', 'The first run of the day always tastes best. Have a good one!'],
+    ['כמה סיבובי חימום קלים, ואז לאן שהלב לוקח. יום טוב!', 'A couple of easy warm-up runs, then wherever you fancy. Have a good day!'],
+    ['ההר מחכה לך. לא לשכוח מים וקרם הגנה.', 'The mountain is waiting. Don\'t forget water and sunscreen.'],
+    ['מתחילים בנחת, מתחממים, ואז נותנים גז. גלישה טובה!', 'Start easy, warm up, then go for it. Ski well!'],
+    ['בוקר על ההר זה הזמן הכי טוב ביום. תהנה מכל רגע.', 'A morning on the mountain is the best time of the day. Enjoy every minute.'],
+    ['יום גלישה חדש, הזדמנות חדשה למסלול שעוד לא ניסית.', 'A new ski day, a new chance for a run you have not tried yet.'],
+    ['שיהיה יום של שלג טוב, ראות טובה וחברה טובה ⛷️', 'Here\'s to good snow, good visibility and good company today ⛷️'],
+    ['רגע לפני: משקפת נקייה, כפפות, טלפון טעון. יאללה!', 'One moment first: clean goggles, gloves, a charged phone. Off you go!'],
+    ['ברוך הבא לעוד יום על השלג. גלישה בטוחה!', 'Welcome to another day on the snow. Ski safe!'],
+    ['המעליות מחכות, והמסלולים טריים. בוקר מצוין!', 'The lifts are waiting and the runs are fresh. A fine morning!']
+  ],
+  m_cold: [
+    ['קר היום במיוחד. שכבה נוספת, כפפות טובות, ולכסות את הפנים במעליות.', 'Especially cold today. An extra layer, good gloves, and cover your face on the lifts.'],
+    ['בקור כזה כדאי לעצור מדי פעם להתחמם בבקתה. אצבעות קרות זה לא חוכמה.', 'In cold like this, stop now and then to warm up in a hut. Cold fingers are no fun.'],
+    ['יום קפוא: הסוללה של הטלפון נגמרת מהר בקור. כדאי לשמור אותו בכיס פנימי.', 'A freezing day: phone batteries drain fast in the cold. Keep it in an inside pocket.']
+  ],
+  m_mild: [
+    ['יום נעים על ההר. אחרי הצהריים השלג מתרכך, אז הבוקר הוא הזמן למסלולים המהירים.', 'A mild day on the mountain. The snow softens after midday, so the morning is the time for the fast runs.'],
+    ['חמים היום יחסית. קרם הגנה ומשקפי שמש, והרבה מים.', 'Fairly warm today. Sunscreen, sunglasses, and plenty of water.']
+  ],
+  m_wind: [
+    ['רוח חזקה למעלה היום. מעליות גבוהות עלולות להיסגר, כדאי לבדוק לפני שעולים.', 'A strong wind up high today. The high lifts may close, so check before you go up.'],
+    ['יום של רוח: במעליות הפתוחות קר יותר. שכבה נוספת ומשקפת טובה.', 'A windy day: it feels colder on the open lifts. An extra layer and good goggles.']
+  ],
+  m_fresh: [
+    ['ירד שלג טרי! הבוקר יש מסלולים שאף אחד עוד לא גלש בהם ❄️', 'Fresh snow! This morning there are runs nobody has skied yet ❄️'],
+    ['שלג חדש על ההר. שווה לקום ולהיות בין הראשונים במעלית ❄️', 'New snow on the mountain. Worth being among the first on the lift ❄️'],
+    ['אחרי שלג טרי המסלולים רכים ונעימים. רק זהירות בקצוות שעוד לא סורקו.', 'After fresh snow the runs are soft and lovely. Just take care at the edges not yet groomed.']
+  ],
+  m_sun: [
+    ['שמש על ההר! ראות מעולה, יום מושלם לצאת למסלולים הארוכים ☀️', 'Sun on the mountain! Great visibility, a perfect day for the long runs ☀️'],
+    ['יום צלול: הנוף מ-Plateau Rosa היום שווה עצירה וצילום 📸', 'A clear day: the view from Plateau Rosa is worth a stop and a photo today 📸']
+  ],
+  m_fog: [
+    ['ערפל היום. בראות כזו עדיף להישאר במסלולים מוכרים ולגלוש לאט יותר.', 'Fog today. In visibility like this, keep to runs you know and ski slower.'],
+    ['ראות חלשה: הסמנים בצד המסלול הם החברים שלך היום. לא לצאת מהמסלול.', 'Poor visibility: the poles at the side of the run are your friends today. Stay on the piste.']
+  ],
+  m_snowing: [
+    ['יורד שלג עכשיו. ראות משתנה, אז לגלוש בזהירות ולהישאר קרוב לחברים.', 'It is snowing now. Visibility changes, so ski with care and stay close to your friends.'],
+    ['שלג יורד, ההר נראה כמו גלויה. רק משקפת צבעונית לראות טובה יותר.', 'Snow is falling and the mountain looks like a postcard. A tinted lens helps you see better.']
+  ],
+  m_sunday: [
+    ['שבוע טוב! חוזרים לשלג אחרי שבת עם כוח מחודש.', 'A good week! Back on the snow after Shabbat with fresh energy.'],
+    ['שבוע טוב ומבורך! יום ראשון על ההר, אחרי מנוחה טובה.', 'A good and blessed week! Sunday on the mountain, after a good rest.']
+  ],
+  end: [
+    ['היה יום גלישה נהדר!', 'What a great day on the snow!'],
+    ['איזה יום! כל הכבוד.', 'What a day! Well done.'],
+    ['יום יפה על ההר, וחזרת בשלום.', 'A fine day on the mountain, and home safe.'],
+    ['חזרת בשלום, וזה העיקר. יום טוב היה!', 'Home safe, and that is what counts. A good day!'],
+    ['עוד יום מוצלח על השלג ⛷️', 'Another good day on the snow ⛷️'],
+    ['יום מלא בשלג, נוף וחוויות. כל הכבוד!', 'A day full of snow, views and moments. Well done!'],
+    ['הרגליים עבדו קשה היום. מגיע להן מנוחה.', 'Your legs worked hard today. They have earned a rest.'],
+    ['גלשת יפה היום. בשביל ימים כאלה באים לכאן.', 'You skied well today. Days like this are why you come here.'],
+    ['עוד יום נכנס לאוסף הזיכרונות של החופשה 📸', 'Another day for the holiday\'s album of memories 📸'],
+    ['יום טוב על ההר נגמר בבית חם. תהנה מהערב!', 'A good day on the mountain ends in a warm home. Enjoy the evening!'],
+    ['ככה נראה יום גלישה טוב. כל הכבוד!', 'That is what a good ski day looks like. Well done!'],
+    ['הגעת הביתה בשלום אחרי יום מלא. מצוין.', 'Home safe after a full day. Excellent.'],
+    ['עוד יום של חופש, שלג ואוויר הרים. נהדר.', 'Another day of freedom, snow and mountain air. Wonderful.'],
+    ['יום שלם על השלג וחיוך בסופו. זה הכי חשוב.', 'A whole day on the snow and a smile at the end. That is what matters.']
+  ],
+  e_long: [
+    ['יום ארוך ומרשים! הגוף יודה לך על מתיחות קלות לפני השינה.', 'A long and impressive day! Your body will thank you for a few gentle stretches before bed.'],
+    ['גלשת המון היום. כדאי לשתות הרבה מים הערב ולישון טוב.', 'You skied a lot today. Drink plenty of water tonight and sleep well.']
+  ],
+  e_cold: [
+    ['יום קר נגמר. עכשיו מקלחת חמה ומשהו חם לשתות, ולהתחמם כמו שצריך.', 'A cold day is over. Now a hot shower and something hot to drink, and warm up properly.'],
+    ['אחרי יום בקור הזה, שוקו חם או תה הם בדיוק מה שצריך ☕', 'After a day in this cold, a hot chocolate or tea is just the thing ☕']
+  ],
+  e_fresh: [
+    ['יום של שלג טרי! כזה לא שוכחים מהר ❄️', 'A fresh-snow day! Not one you forget soon ❄️'],
+    ['גלשת היום בשלג טרי. מזל טוב, זה לא קורה כל יום ❄️', 'You skied fresh snow today. Lucky you, that does not happen every day ❄️']
+  ],
+  rest: [
+    ['עכשיו ארוחה חמה ומנוחה, ואחר כך בירה טובה 🍺', 'Now a hot meal and a rest, and then a good beer 🍺'],
+    ['עכשיו מקלחת חמה, ארוחה טובה, ואחר כך בירה טובה 🍺', 'Now a hot shower, a good meal, and then a good beer 🍺'],
+    ['זמן למנוחה: ארוחה חמה, ואחר כך כוסית משקה לחיים 🥃', 'Time to rest: a hot meal, then a little drink, l\'chaim 🥃'],
+    ['הרגליים הרוויחו מנוחה. מקלחת חמה, ארוחה טובה, ובירה קרה 🍺', 'Your legs have earned a rest. A hot shower, a good meal and a cold beer 🍺'],
+    ['עכשיו להוריד את המגפיים, לאכול משהו חם, ולהרים כוסית לחיים 🥃', 'Now off with the boots, something hot to eat, and a toast: l\'chaim 🥃'],
+    ['מגפיים לייבוש, מקלחת חמה, ואחר כך ארוחה טובה עם החבר\'ה 🍲', 'Boots to dry, a hot shower, then a good meal with everyone 🍲'],
+    ['זה הזמן לשבת, להרים רגליים, ולספר את חוויות היום ☕', 'Time to sit, put your feet up, and tell the day\'s stories ☕'],
+    ['תה חם, משהו מתוק, ומנוחה. מחר עוד יום 😊', 'A hot tea, something sweet, and a rest. Tomorrow is another day 😊'],
+    ['מקלחת חמה, בגדים יבשים וארוחה טובה. אין כמו הרגע הזה.', 'A hot shower, dry clothes and a good meal. Nothing beats this moment.'],
+    ['ערב שקט אחרי יום על השלג: אוכל טוב, כוסית לחיים ושינה טובה 🥃', 'A quiet evening after a day on the snow: good food, a toast and a good sleep 🥃'],
+    ['כדאי לייבש כפפות ומגפיים עכשיו, ומחר הן מחכות חמות ויבשות 🧤', 'Dry the gloves and boots now, and tomorrow they wait warm and dry 🧤']
+  ],
+  hut: [
+    ['אולי לעצור למנוחה קצרה? שתייה חמה, וגם מים: בגובה מתייבשים מהר.', 'Perhaps a short rest? Something hot, and water too: you dry out fast up high.'],
+    ['מקום טוב לנוח, להתחמם ולשתות משהו.', 'A good place to rest, warm up and drink something.'],
+    ['הפסקה קצרה עכשיו שווה עוד שעה טובה של גלישה.', 'A short break now is worth another good hour of skiing.'],
+    ['זה הזמן לשתות משהו חם ולהטעין כוח.', 'Time for something hot and to recharge.'],
+    ['עצירה קטנה: להוריד כפפות, להתחמם, ולבדוק את הסוללה בטלפון.', 'A short stop: gloves off, warm up, and check the phone battery.'],
+    ['מנוחה בבקתה עם נוף כזה היא חלק מהחוויה ☕', 'A rest in a hut with a view like this is part of the experience ☕']
+  ],
+  brk: [
+    ['הפסקה טובה! ☕ שתייה חמה, וגם מים: בגובה מתייבשים מהר.', 'Enjoy the break! ☕ Something hot, and water too: you dry out fast up high.'],
+    ['זמן להתחמם ולנוח ☕. ואל תשכח לשתות מים.', 'Time to warm up and rest ☕. And drink some water.'],
+    ['הגעת. להוריד את הכפפות, להתחמם, וכוס מים לפני שממשיכים ☕', 'You are here. Gloves off, warm up, and a glass of water before you go on ☕'],
+    ['הפסקה טובה! זה הזמן לבדוק את הבטריה בטלפון ולשתות משהו חם ☕', 'Enjoy the break! A good moment to check the phone battery and drink something hot ☕'],
+    ['מנוחה קצרה, משהו מתוק לאנרגיה, וחוזרים לשלג רעננים 🍫', 'A short rest, something sweet for energy, and back to the snow refreshed 🍫'],
+    ['נהנה מההפסקה? זה גם זמן טוב לתכנן את הסיבוב הבא על המפה 🗺️', 'Enjoying the break? A good time to plan the next run on the map too 🗺️'],
+    ['הפסקה עם נוף: שווה לצלם תמונה ולשלוח הביתה 📸', 'A break with a view: worth a photo to send home 📸']
+  ],
+  lunch: [
+    ['זמן טוב להפסקה: משהו חם, מים, ואז ממשיכים עם כוח.', 'A good time for a break: something hot, water, and then on with fresh legs.'],
+    ['צהריים על ההר: ארוחה חמה עכשיו, ואחר הצהריים נגלש טוב יותר.', 'Midday on the mountain: a hot meal now, and the afternoon skis better.'],
+    ['הגוף צריך דלק. עצירה לאוכל, ואחר כך חוזרים למסלולים.', 'Your body needs fuel. Stop to eat, then back to the runs.'],
+    ['חצי יום מאחוריך. זה הזמן לאכול, לנוח ולשתות.', 'Half the day is behind you. Time to eat, rest and drink.']
+  ],
+  newrun: [
+    ['איך היה? 😊', 'How was it? 😊'],
+    ['עוד מסלול לאוסף! 👏', 'Another run for the collection! 👏'],
+    ['מסלול חדש, חוויה חדשה. כל הכבוד!', 'A new run, a new experience. Well done!'],
+    ['ככה מכירים את ההר, מסלול אחרי מסלול 🗺️', 'That is how you get to know the mountain, run by run 🗺️']
+  ],
+  speed: [
+    ['כל הכבוד, ובזהירות 😉', 'Well done, and carefully 😉'],
+    ['מהר! רק לשמור מרחק מאחרים במסלול 😉', 'Fast! Just keep your distance from others on the run 😉'],
+    ['מרשים. במסלולים צפופים כדאי להאט קצת 😉', 'Impressive. On busy runs, ease off a little 😉']
+  ],
+  tired: [
+    ['רוב הנפילות קורות בירידה האחרונה, כשהרגליים עייפות. אולי עוד אחת בנחת והביתה?', 'Most falls happen on the last run, on tired legs. Perhaps one more easy one and home?'],
+    ['הרגליים עבדו היום. ירידה אחרונה רגועה במסלול מוכר, וזהו להיום.', 'Your legs have worked today. One last calm run on a run you know, and that is it for today.'],
+    ['אחר הצהריים השלג כבד יותר והרגליים עייפות. כדאי לסיים בנחת.', 'In the afternoon the snow is heavier and the legs are tired. Finish at ease.']
+  ]
+};
+
+// one line of a kind, not one he has seen of late: the last few of each kind
+// are kept on the phone and skipped while others remain
+function _wl(kind) {
+  var pool = WARM_LINES[kind];
+  if (!pool || !pool.length) return '';
+  var seen = {};
+  try { seen = JSON.parse(localStorage.getItem('warmSeen') || '{}') || {}; } catch (e) {}
+  var mine = Array.isArray(seen[kind]) ? seen[kind] : [];
+  var keep = Math.min(Math.floor(pool.length * 0.6), 8);
+  var free = pool.map(function (_, i) { return i; }).filter(function (i) { return mine.indexOf(i) < 0; });
+  if (!free.length) free = pool.map(function (_, i) { return i; });
+  var pick = free[Math.floor(Math.random() * free.length)];
+  mine = mine.filter(function (i) { return i !== pick; }).concat([pick]).slice(-keep);
+  seen[kind] = mine;
+  try { localStorage.setItem('warmSeen', JSON.stringify(seen)); } catch (e) {}
+  return L(pool[pick][0], pool[pick][1]);
+}
+
+// the day as it is: weather at the top of the mountain and the live report
+function _warmCtx() {
+  var wx = window._crossWx && window._crossWx.current, lv = window._liveData || {}, ck = _romeClock(), c = {};
+  if (wx) {
+    var t = wx.temperature_2m, g = wx.windgusts_10m != null ? wx.windgusts_10m : wx.windspeed_10m, w = +wx.weathercode;
+    if (t != null && t <= -12) c.cold = 1;
+    if (t != null && t >= 2) c.mild = 1;
+    if (g != null && g >= 50) c.wind = 1;
+    if (w === 0 || w === 1) c.sun = 1;
+    if (w === 45 || w === 48) c.fog = 1;
+    if ((w >= 71 && w <= 77) || w === 85 || w === 86) c.snowing = 1;
+  }
+  if (+lv.fresh_snow_cm >= 10) c.fresh = 1;
+  if (ck.day === 'Sun') c.sunday = 1;
+  return c;
+}
+// the morning's words for the day as it is: one line, the most telling first
+function _wlMorningCtx() {
+  var c = _warmCtx();
+  var k = c.fresh ? 'm_fresh' : c.snowing ? 'm_snowing' : c.fog ? 'm_fog' : c.wind ? 'm_wind' : c.cold ? 'm_cold' : c.sun ? 'm_sun' : c.mild ? 'm_mild' : '';
+  var out = [];
+  if (c.sunday) out.push(_wl('m_sunday'));
+  if (k) out.push(_wl(k));
+  return out.join(' ');
+}
+
 function _geoWarmOn() { try { return localStorage.getItem('geoWarm') !== '0'; } catch (e) { return true; } }
 function geoWarm(on) { try { localStorage.setItem('geoWarm', on ? '1' : '0'); } catch (e) {} _geoOptsSum(); }
 function _pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -11280,8 +11466,8 @@ function _warmFor(d) {
       say.push(L('שַׁבָּת שָׁלוֹם!', 'Shabbat shalom!'));
     }
     if (s.km >= 1 || ck.hour >= 13) {
-      lines.push(L(_pick(['היה יום גלישה נהדר!', 'איזה יום! כל הכבוד.', 'יום יפה על ההר, וחזרת בשלום.', 'חזרת בשלום, וזה העיקר. יום טוב היה!', 'עוד יום מוצלח על השלג ⛷️']),
-                   _pick(['What a great day on the snow!', 'What a day! Well done.', 'A fine day on the mountain, and home safe.', 'Home safe, and that is what counts. A good day!', 'Another good day on the snow ⛷️'])));
+      var cx = _warmCtx();
+      lines.push(_wl('end') + (s.km >= 20 ? ' ' + _wl('e_long') : cx.fresh ? ' ' + _wl('e_fresh') : cx.cold ? ' ' + _wl('e_cold') : ''));
       say.push(L('הָיָה יוֹם גְּלִישָׁה נֶהְדָּר!', 'What a great day on the snow!'));
     }
     if (s.km >= 1) {
@@ -11313,8 +11499,7 @@ function _warmFor(d) {
       : _nextIdea(s);
     lines.push(fri
       ? L('עכשיו מקלחת חמה, מנוחה, ושבת שלום ומבורכת.', 'Now a hot shower, a rest, and a blessed Shabbat.')
-      : L(_pick(['עכשיו ארוחה חמה ומנוחה, ואחר כך בירה טובה 🍺', 'עכשיו מקלחת חמה, ארוחה טובה, ואחר כך בירה טובה 🍺', 'זמן למנוחה: ארוחה חמה, ואחר כך כוסית משקה לחיים 🥃', 'הרגליים הרוויחו מנוחה. מקלחת חמה, ארוחה טובה, ובירה קרה 🍺', 'עכשיו להוריד את המגפיים, לאכול משהו חם, ולהרים כוסית לחיים 🥃']),
-          _pick(['Now a hot meal and a rest, and then a good beer 🍺', 'Now a hot shower, a good meal, and then a good beer 🍺', 'Time to rest: a hot meal, then a little drink, l\'chaim 🥃', 'Your legs have earned a rest. A hot shower, a good meal and a cold beer 🍺', 'Now off with the boots, something hot to eat, and a toast: l\'chaim 🥃'])));
+      : _wl('rest'));
     if (!fri) say.push(L('עַכְשָׁיו אֲרוּחָה חַמָּה וּמְנוּחָה.', 'Now a hot meal and a rest.'));
     // and after that: the evening (Yossi, 16.12 - "want to plan something
     // for later? perhaps the supermarket on the way, with navigation")
@@ -11324,8 +11509,7 @@ function _warmFor(d) {
     if (stg) lines.push('<span style="display:block;margin-top:6px;font-size:0.84rem;">' + stg + '</span>');
     if (s.km >= 1) lines.push('<a href="#" onclick="skiDaysOpen();return false;" style="font-size:0.8rem;color:#1a73e8;">' + L('📊 ימי הגלישה שלי', '📊 My ski days') + '</a>');
   } else if (/^h:/.test(d.id) && ck.hour < 16) {
-    lines.push(L(_pick(['הפסקה טובה! ☕ שתייה חמה, וגם מים: בגובה מתייבשים מהר.', 'זמן להתחמם ולנוח ☕. ואל תשכח לשתות מים.', 'הגעת. להוריד את הכפפות, להתחמם, וכוס מים לפני שממשיכים ☕', 'הפסקה טובה! זה הזמן לבדוק את הבטריה בטלפון ולשתות משהו חם ☕']),
-                 _pick(['Enjoy the break! ☕ Something hot, and water too: you dry out fast up high.', 'Time to warm up and rest ☕. And drink some water.', 'You are here. Gloves off, warm up, and a glass of water before you go on ☕', 'Enjoy the break! A good moment to check the phone battery and drink something hot ☕'])));
+    lines.push(_wl('brk'));
     say.push(L('הַפְסָקָה טוֹבָה! שְׁתֵה גַּם מַיִם.', 'Enjoy the break, and drink some water.'));
   } else return null;
   return { html: lines.join('<br>'), say: say.join(' ') };
@@ -11357,6 +11541,12 @@ function _eveningNote() {
       + (me && x.m > 30 ? L(', ', ', ') + (x.m < 1000 ? L('כ-' + Math.round(x.m / 10) * 10 + ' מ\' ממך', 'about ' + Math.round(x.m / 10) * 10 + ' m from you') : L('כ-' + (x.m / 1000).toFixed(1) + ' ק"מ ממך', 'about ' + (x.m / 1000).toFixed(1) + ' km from you')) : '')
       + '. <a href="' + go + '" target="_blank" rel="noopener" style="color:#1a73e8;font-weight:600;white-space:nowrap;">' + L('🧭 ניווט ברגל', '🧭 Walk there') + '</a>';
   }
+  // a beer in the village pub (Yossi, 16.12: fine for kashrut; better at
+  // the quieter hours, when the crowd and the music are not yet at their height)
+  var yeti = ((window._texts && window._texts.pistes && window._texts.pistes.apres_ski) || []).filter(function (r) { return /^Yeti Bar/.test(r.name || ''); })[0];
+  if (yeti) out += '<br>🍺 ' + L('בירה טובה בפאב? ', 'A good beer in a pub? ') + '<b><bdi>Yeti Bar</bdi></b>'
+    + L(' בכפר, עם מבחר בירות גדול. עדיף בשעות השקטות, כשלא עמוס.', ' in the village, with a big choice of beers. Better at the quieter hours, when it is not crowded.')
+    + ' <a href="#" onclick="_warmClose();navToPiste(' + esc(JSON.stringify({ name: yeti.name })) + ');return false;" style="color:#1a73e8;font-weight:600;white-space:nowrap;">' + L('🧭 נווט לשם', '🧭 Take me there') + '</a>';
   out += '<br>' + L('ועוד: ', 'Or: ')
     + '<a href="#" onclick="_warmClose();openM(\'kosherModal\');return false;" style="color:#1a73e8;">' + L('🍽️ אוכל וכשרות בכפר', '🍽️ Food and kashrut in the village') + '</a>'
     + L(' · ', ' · ') + L('🛍️ סיבוב ב-Via Carrel', '🛍️ A stroll down Via Carrel');
@@ -11478,8 +11668,7 @@ function _warmNext(ll) {
     if (cerv && zl === 'OPEN') bits.push(L('המעבר לצרמט פתוח', 'The crossing to Zermatt is open'));
     else if (cerv && zl === 'CLOSED') bits.push(L('המעבר לצרמט סגור כרגע', 'The crossing to Zermatt is closed for now'));
     return { k: 'morning', html: '☀️ <b>' + L('בוקר טוב!', 'Good morning!') + '</b> '
-      + L(_pick(['השלג המוכן הכי טוב בשעות הבוקר. גלישה טובה ובטוחה!', 'יום חדש על ההר. ליהנות, ולשמור על עצמך!', 'הבוקר השלג הכי יפה והתורים הכי קצרים. יאללה!']),
-          _pick(['The groomed snow is at its best in the morning. Ski well and safe!', 'A new day on the mountain. Enjoy it, and take care!', 'Mornings have the best snow and the shortest queues. Off you go!']))
+      + _wl('morning') + (function () { var m = _wlMorningCtx(); return m ? '<br>' + m : ''; })()
       + (bits.length ? '<br>' + bits.join(' · ') : '') + (sh ? '<br>' + sh : '') };
   }
   // a hut right here, after a good while on the snow
@@ -11488,8 +11677,7 @@ function _warmNext(ll) {
       .sort(function (a, b) { return a.m - b.m; })[0];
     if (hut && !(GEO.dest && GEO.dest.id === hut.d.id)) return { k: 'hut',
       html: '☕ ' + L('אתה ליד ', 'You are by ') + '<b><bdi>' + esc(_warmName(hut.d.name)) + '</bdi></b>. '
-        + L(_pick(['אולי לעצור למנוחה קצרה? שתייה חמה, וגם מים: בגובה מתייבשים מהר.', 'כבר ' + hrs + ' על השלג. זה מקום טוב לנוח, להתחמם ולשתות משהו.']),
-            _pick(['Perhaps a short rest? Something hot, and water too: you dry out fast up high.', hrs.charAt(0).toUpperCase() + hrs.slice(1) + ' on the snow already. A good place to rest, warm up and drink something.'])) };
+        + (on >= 120 && Math.random() < 0.4 ? L('כבר ' + hrs + ' על השלג. ', hrs.charAt(0).toUpperCase() + hrs.slice(1) + ' on the snow already. ') : '') + _wl('hut') };
   }
   // a run new on this trip, just skied
   if (GEO.newRun != null && now - (GEO.newRunAt || 0) < 15 * 60000) {
@@ -11497,19 +11685,19 @@ function _warmNext(ll) {
     GEO.newRun = null;
     if (w && w.name && w.d && !said['run:' + wi]) return { k: 'run:' + wi,
       html: '🆕 ' + L('מסלול חדש בחופשה: ', 'A new run on this trip: ') + '<b><bdi>' + esc(w.name) + '</bdi></b> ' + ({ 1: '🔵', 2: '🔴', 3: '⚫' }[w.d] || '')
-        + (n >= 2 ? '. ' + L('זה המסלול ה-' + n + ' השונה שלך בחופשה.', 'That makes ' + n + ' different runs on this trip.') : '.') + ' ' + L('איך היה? 😊', 'How was it? 😊') };
+        + (n >= 2 ? '. ' + L('זה המסלול ה-' + n + ' השונה שלך בחופשה.', 'That makes ' + n + ' different runs on this trip.') : '.') + ' ' + _wl('newrun') };
   }
   // a top speed: today against the other days kept
   if (!said.speed && s.kmh >= 30) {
     var d = _days(), today = _romeDate(), top = 0;
     Object.keys(d).forEach(function (k) { if (k !== today) top = Math.max(top, d[k].kmh || 0); });
     if (top && s.kmh > top) return { k: 'speed', html: '🏆 ' + L('שיא מהירות חדש: ', 'A new top speed: ') + '<b>' + L(s.kmh + ' קמ"ש', s.kmh + ' km/h') + '</b> '
-      + L('(עד היום ' + top + '). כל הכבוד, ובזהירות 😉', '(until now ' + top + '). Well done, and carefully 😉') };
+      + L('(עד היום ' + top + '). ', '(until now ' + top + '). ') + _wl('speed') };
   }
   // lunch, with the nearest hut
   if (!said.lunch && mins >= 12 * 60 + 15 && mins < 14 * 60 && on >= 150 && s.km >= 3) {
     var near = _navNearItems('food').map(function (d) { return { d: d, m: _skiDist(ll, d.ll) }; }).sort(function (a, b) { return a.m - b.m; })[0];
-    return { k: 'lunch', html: '🍲 <b>' + L('צהריים.', 'Midday.') + '</b> ' + L('זמן טוב להפסקה: משהו חם, מים, ואז ממשיכים עם כוח.', 'A good time for a break: something hot, water, and then on with fresh legs.')
+    return { k: 'lunch', html: '🍲 <b>' + L('צהריים.', 'Midday.') + '</b> ' + _wl('lunch')
       + (near && near.m < 2500 ? '<br>' + L('הבקתה הקרובה: ', 'The nearest hut: ') + '<b><bdi>' + esc(_warmName(near.d.name)) + '</bdi></b>, ' + dist(near.m) + '.'
           + link('geoDest(\'' + String(near.d.id).replace(/'/g, "\\'") + '\')', L('🧭 נווט לשם', '🧭 Take me there'))
         : link('geoNear(\'food\')', L('הבקתות הקרובות', 'The nearest huts'))) };
@@ -11522,7 +11710,7 @@ function _warmNext(ll) {
   // tired legs, late in the day
   if (!said.tired && ck.hour >= 15 && mins < close && (on >= 4 * 60 || s.km >= 12)) return { k: 'tired',
     html: '🦵 <b>' + L('יום ארוך', 'A long day') + '</b>: ' + (on >= 60 ? L('כבר ' + hrs + ' על השלג. ', hrs.charAt(0).toUpperCase() + hrs.slice(1) + ' on the snow already. ') : '')
-      + L('רוב הנפילות קורות כשהרגליים עייפות: ירידה אחרונה בנחת, ואם הרגליים כבדות, אפשר לרדת גם במעלית.', 'Most falls happen on tired legs: one last easy run, and if the legs are heavy, you can ride a lift down too.')
+      + _wl('tired') + ' ' + L('אם הרגליים כבדות, אפשר לרדת גם במעלית.', 'If the legs are heavy, you can ride down too.')
       + (!GEO.rideDown ? link('geoRideDown(true)', L('🚡 לרדת במעלית', '🚡 Ride down')) : '')
       + (_geoHome() ? link('_nowHome()', L('🏠 ניווט הביתה', '🏠 Navigate home')) : '') };
   // the lifts are closing: an après-ski close by
