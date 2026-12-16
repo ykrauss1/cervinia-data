@@ -2159,7 +2159,7 @@ html[data-panel] #skiAreasModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.226';
+  var v='v19.227';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -10022,6 +10022,11 @@ function _geoPickPaint(keepInput) {
       items.slice(0, 25).forEach(function (d) { count++; list += _geoPickRow(d); });
     });
     if (!count) list = '<div style="padding:14px;text-align:center;color:#8a97a5;font-size:0.82rem;">' + L('לא נמצא מקום בשם הזה', 'No place by that name') + '</div>';
+  } else if (GEO.nearRes && GEO.nearRes.mood) {
+    var mr = GEO.nearRes, mm = NAV_MOOD.filter(function (x) { return x.k === mr.mood; })[0];
+    list += _navMoodChips() + _geoPickHead(mm.ico + ' ' + esc(L(mm.he, mm.en)) + ' · ' + esc(L(['', 'בכחולים', 'עד אדומים', 'כל הרמות'][GEO.level || 2] || '', ['', 'blues', 'up to reds', 'all levels'][GEO.level || 2] || '')) + ' · ' + L('פתוחים עכשיו', 'open now'));
+    mr.items.forEach(function (d) { list += _geoPickRow(d, esc(d.note)); });
+    if (!mr.items.length) list += '<div style="padding:14px;text-align:center;color:#8a97a5;font-size:0.82rem;">' + L('אין עכשיו מסלול פתוח כזה ברמה שבחרת', 'No such run open now at the level you chose') + '</div>';
   } else if (GEO.nearRes) {
     var nr = GEO.nearRes, nk = NAV_NEAR.filter(function (x) { return x.k === nr.k; })[0];
     list += _geoPickHead(esc(L(nk.he, nk.en)) + ' · ' + (nr.fromMe ? L('הקרובים אליך', 'nearest to you') : L('הקרובים למרכז המפה', 'nearest to the middle of the map')));
@@ -10046,6 +10051,7 @@ function _geoPickPaint(keepInput) {
       return '<button type="button" role="tab" aria-selected="' + on + '" onclick="geoCat(\'' + c[0] + '\')" style="flex:1;padding:9px 2px 7px;border:0;border-bottom:3px solid ' + (on ? '#1a73e8' : 'transparent')
         + ';background:none;cursor:pointer;font-family:inherit;font-size:0.76rem;white-space:nowrap;font-weight:' + (on ? '700' : '500') + ';color:' + (on ? '#174ea6' : '#5f6b7a') + ';">' + L(c[1], c[2]) + '</button>';
     }).join('') + '</div>';
+    if (!LOCAL.on && cur === 'p') list += _navMoodChips();
     // home first, as in a car's navigation (Yossi, 27.11)
     var hm = _geoHome();
     list += hm
@@ -10606,6 +10612,80 @@ function _navWcStations() {
     if (x) out.push({ id: 'wcs:' + i, name: '🚻 ' + L(x[2], x[3]) + L(' · בתחנה', ' · at the station'), en: x[3], ll: [x[4], x[5]] });
   });
   return out;
+}
+// A run by its character (Yossi, 16.12): especially long, a view, past
+// huts, gentle and wide, or a challenge. Length, drop, pitch and the huts
+// beside it come from the map; the views and "wide" only from what the
+// run's own card says (verified), never guessed.
+var NAV_MOOD = [
+  { k: 'long', ico: '📏', he: 'ארוך במיוחד', en: 'Extra long' },
+  { k: 'view', ico: '🏔️', he: 'נוף', en: 'A view' },
+  { k: 'huts', ico: '☕', he: 'עובר ליד בקתות', en: 'Past huts' },
+  { k: 'gentle', ico: '🌿', he: 'מתון ורחב', en: 'Gentle and wide' },
+  { k: 'hard', ico: '💪', he: 'אתגר', en: 'A challenge' }
+];
+// the cards' own words: a view, a wide slope
+var NAV_VIEW = { 'intermediate:7': 1, 'intermediate:29': 1, 'intermediate:9BIS': 1, 'beginner:8 · 8B': 1, 'zermatt:38': 1, 'zermatt:52': 1, 'zermatt:19': 1 };
+var NAV_WIDE = { 'beginner:26': 1, 'beginner:4': 1, 'zermatt:66': 1, 'zermatt:65': 1, 'zermatt:36': 1, 'valtournenche:15': 1 };
+function _navRunFacts() {
+  var g = SKI.graph, P = (window._texts && window._texts.pistes) || {};
+  if (!g) return [];
+  if (SKI.facts && SKI.factsG === g) return SKI.facts;
+  var byName = {};
+  g.ways.forEach(function (w, i) { if (w.k === 'p' && w.name) (byName[w.name] = byName[w.name] || []).push(i); });
+  var huts = (P.restaurants || []).map(function (h) { return { n: h.name, ll: _geoLL(h.latlon) }; }).filter(function (h) { return h.ll; });
+  var out = [];
+  ['beginner', 'intermediate', 'advanced', 'valtournenche', 'zermatt'].forEach(function (sec) {
+    (P[sec] || []).forEach(function (r, i) {
+      var names = r.runs || (r.trail ? [r.trail] : []), ws = {};
+      names.forEach(function (n) { (byName[n] || []).forEach(function (wi) { ws[wi] = 1; }); });
+      if (!Object.keys(ws).length) return;
+      var len = 0, hi = -1e9, lo = 1e9, pitch = 0, pts = [];
+      g.edges.forEach(function (e) {
+        if (e[4] !== 's' || !ws[e[2]]) return;
+        len += e[3]; pitch = Math.max(pitch, _skiPitch(g, e));
+        [e[0], e[1]].forEach(function (n) { var a = g.nodes[n][2]; if (a != null) { hi = Math.max(hi, a); lo = Math.min(lo, a); } pts.push(g.nodes[n]); });
+      });
+      if (len < 200) return;
+      var near = huts.filter(function (h) { return pts.some(function (q) { return _skiDist(h.ll, q) < 150; }); }).map(function (h) { return h.n; });
+      var d = r.diff === '🔵' ? 1 : r.diff === '🔴' ? 2 : r.diff && r.diff.indexOf('⚫') >= 0 ? 3 : 0;
+      if (!d) return;
+      out.push({ id: 'p:' + sec + ':' + i, key: sec + ':' + r.num, r: r, d: d, ways: Object.keys(ws).map(Number), len: len, drop: hi > lo ? hi - lo : 0, pitch: pitch, huts: near });
+    });
+  });
+  SKI.factsG = g;
+  return (SKI.facts = out);
+}
+function geoMood(k) {
+  if (!SKI.graph) { _skiLoad().then(function () { geoMood(k); }, function () {}); return; }
+  var lvl = GEO.level || 2, all = _navRunFacts(), here = _navHere();
+  var open = function (f) { return !f.ways.some(function (wi) { var st = skiRunState(SKI.graph.ways[wi], wi); return st === 'closed' || st === 'later'; }); };
+  var km = function (m) { return m < 1000 ? Math.round(m / 10) * 10 + L(' מ\'', ' m') : (m / 1000).toFixed(1) + L(' ק"מ', ' km'); };
+  var rows = all.filter(function (f) { return f.d <= lvl && open(f); }), note;
+  if (k === 'long') { rows.sort(function (a, b) { return b.len - a.len; }); note = function (f) { return km(f.len) + (f.drop >= 100 ? L(' · ירידה של ', ' · a drop of ') + Math.round(f.drop / 10) * 10 + L(' מ\'', ' m') : ''); }; }
+  else if (k === 'view') { rows = rows.filter(function (f) { return NAV_VIEW[f.key]; }); note = function (f) { return km(f.len); }; }
+  else if (k === 'huts') { rows = rows.filter(function (f) { return f.huts.length; }); rows.sort(function (a, b) { return b.huts.length - a.huts.length || b.len - a.len; });
+    note = function (f) { return '☕ ' + f.huts.slice(0, 3).join(' · '); }; }
+  else if (k === 'gentle') { rows = rows.filter(function (f) { return NAV_WIDE[f.key] || _skiShade(f.d, f.pitch) === 'easy'; }); rows.sort(function (a, b) { return a.pitch - b.pitch; });
+    note = function (f) { return (NAV_WIDE[f.key] ? L('רחב · ', 'wide · ') : '') + L('שיפוע עד ', 'at most ') + Math.round(f.pitch) + '%'; }; }
+  else { rows = rows.filter(function (f) { return f.d === Math.min(lvl, 3); }); rows.sort(function (a, b) { return b.pitch - a.pitch; });
+    note = function (f) { return L('הקטע התלול: כ-', 'the steep stretch: about ') + Math.round(f.pitch) + L('% בממוצע', '% on average'); }; }
+  var items = rows.slice(0, 8).map(function (f) {
+    var d = GEO.dests && GEO.dests[f.id];
+    return d ? { id: f.id, name: d.name, en: d.en, ll: d.ll, note: note(f), m: here ? _skiDist(here, d.ll) : null } : null;
+  }).filter(Boolean);
+  GEO.nearRes = { mood: k, k: 'mood', items: items, fromMe: !!here };
+  _geoDestFill();
+  GEO.pickOpen = false;
+  geoPickOpen(true);
+}
+function _navMoodChips() {
+  var c = 'flex:none;white-space:nowrap;padding:5px 10px;border-radius:16px;cursor:pointer;font-family:inherit;font-size:0.76rem;border:1px solid #d6dde6;background:#fff;color:#33475b;';
+  return '<div style="display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid #f0f3f7;align-items:center;">'
+    + '<span style="flex:none;color:#16314f;font-size:0.76rem;font-weight:700;">⛷️ ' + L('מסלול לפי אופי:', 'A run by character:') + '</span>'
+    + NAV_MOOD.map(function (m) { var on = GEO.nearRes && GEO.nearRes.mood === m.k;
+      return '<button type="button" onclick="geoMood(\'' + m.k + '\')" style="' + c + (on ? 'border-color:#0b8043;background:#e6f4ea;color:#0b5d2e;font-weight:700;' : '') + '">' + m.ico + ' ' + L(m.he, m.en) + '</button>'; }).join('')
+    + '</div>';
 }
 function _navNearChips() {
   var c = 'flex:none;white-space:nowrap;padding:6px 11px;border-radius:18px;cursor:pointer;font-family:inherit;font-size:0.78rem;border:1px solid #d6dde6;background:#fff;color:#33475b;';
@@ -11682,6 +11762,32 @@ function _backWatch(ll) {
   var home = _geoHome(), homeLink = home ? ' <a href="#" onclick="_warmClose();var d=_geoHomeDest();if(d)geoDest(d.id);return false;" style="color:#1a73e8;font-weight:600;white-space:nowrap;">' + L('🧭 נווט הביתה', '🧭 Take me home') + '</a>' : '';
   // the Swiss side: inside Zermatt's area, and not on the Italian slopes
   var inSwiss = ll[0] >= SKI_ZER_BOX[0] && ll[0] <= SKI_ZER_BOX[2] && ll[1] >= SKI_ZER_BOX[1] && ll[1] <= SKI_ZER_BOX[3] && ll[1] > 7.70;
+  // Wind insurance (Yossi, 16.12): wind, not the clock, is what shuts the
+  // way back. On the Swiss side, the gusts forecast at the pass for the next
+  // three hours: from 60 km/h the high lifts slow and may shut (the bands of
+  // the link tile), from 80 they are probably shut. Said early, with the
+  // night in Zermatt as the fallback.
+  if (inSwiss && m >= 9 * 60 && m < 16 * 60) {
+    if (!_crossWx || Date.now() - _crossWxAt > 20 * 60000) _fetchCrossingWx();
+    var h = _crossWx && _crossWx.hourly, peak = null, at = null;
+    if (h && h.time && h.windgusts_10m) h.time.forEach(function (t, i) {
+      if (t.slice(0, 10) !== _romeDate()) return;
+      var hr = +t.slice(11, 13), gg = h.windgusts_10m[i];
+      if (gg == null || hr < ck.hour || hr > ck.hour + 3) return;
+      if (peak == null || gg > peak) { peak = gg; at = hr; }
+    });
+    var nowG = _crossWx && _crossWx.current ? _crossWx.current.windgusts_10m : null;
+    if (nowG != null && (peak == null || nowG > peak)) { peak = nowG; at = ck.hour; }
+    if (peak != null && peak >= 60) {
+      var night = ' <a href="#" onclick="_warmClose();openM(\'zermattStayModal\');return false;" style="color:#1a73e8;white-space:nowrap;">' + L('🌙 ואם בכל זאת נתקעים: לילה בצרמט', '🌙 And if you are stuck: a night in Zermatt') + '</a>';
+      var when = at <= ck.hour ? L('כבר עכשיו', 'already now') : L('בסביבות ', 'around ') + '<bdi dir="ltr">' + at + ':00</bdi>';
+      var head = '💨 <b>' + L('הרוח בגבול מתחזקת', 'The wind at the border is rising') + '</b>: ' + L('משבים של ', 'gusts of ') + '<bdi>' + Math.round(peak) + L(' קמ"ש', ' km/h') + '</bdi> ' + when + '. ';
+      if (peak >= 80) { if (show('wind80', head + '<b>' + L('ברוח כזו המעליות חזרה לאיטליה כנראה ייסגרו. כדאי לחזור עכשיו.', 'In such wind the lifts back to Italy will probably shut. Better head back now.') + '</b>' + homeLink + night,
+          L('רוח חזקה מאוד בגבול. כדאי לחזור לאיטליה עכשיו.', 'Very strong wind at the border. Head back to Italy now.'))) return; }
+      else if (show('wind60', head + L('ברוח כזו המעליות הגבוהות מאטות ולפעמים נסגרות. כדאי לא להתרחק, ולהתחיל לחזור מוקדם.', 'In such wind the high lifts slow and sometimes shut. Better not go far, and head back early.') + homeLink + night,
+          L('הרוח בגבול מתחזקת. כדאי להתחיל לחזור מוקדם.', 'The wind at the border is rising. Better head back early.'))) return;
+    }
+  }
   if (inSwiss && m >= 12 * 60) {
     var d = _skiLive(), zh = (d && d.zermatt_hours) || {};
     var end = function (nm, dflt) { var k = Object.keys(zh).filter(function (x) { return x.toLowerCase() === nm.toLowerCase(); })[0]; var v = k && String(zh[k]).split('-')[1]; return _skiHm(v) != null ? _skiHm(v) : dflt; };
@@ -13459,6 +13565,32 @@ function _skiRunOther(g, ref, rows, w) {
 // takes the hardest runs the chosen level allows. A factor on a run's time,
 // by its difficulty - the level stays the hard limit in all three.
 var SKI_PROF = { fast: [1, 1, 1, 1], easy: [1, 1, 3, 6], hard: [1, 2.2, 1, 0.6], ski: [1, 1, 1, 1], nolift: [1, 1, 1, 1] };
+// Shades inside a colour (Yossi, 16.12): a blue is not a blue. The pitch of
+// a stretch (150 m or more; shorter ones are noisy) is its drop over its length, from the heights on
+// the map. Measured over the whole of Cervinia-Zermatt (16.12): blues are
+// mostly 10-24% at their steepest, reds 15-40%; a blue with a stretch of 25%
+// or more skis like a red there, a red under 18% is a good first red, and a
+// red of 33% or more is close to a black.
+var SKI_PITCH = { 1: [12, 25], 2: [18, 33], 3: [0, 45] };
+function _skiPitch(g, e) {
+  if (e[3] < 150 || e[4] !== 's') return 0;
+  var a = g.nodes[e[0]][2], b = g.nodes[e[1]][2];
+  return a == null || b == null ? 0 : Math.max(0, (a - b) / e[3] * 100);
+}
+// 'easy' | 'steep' | '' for a stretch of run of colour d at its steepest
+function _skiShade(d, pitch) {
+  var t = SKI_PITCH[d]; if (!t || !pitch) return '';
+  return pitch >= t[1] ? 'steep' : t[0] && pitch < t[0] ? 'easy' : '';
+}
+// the router: a beginner (blues only), or "the easy way", keeps off a steep
+// stretch when there is another blue or red; "the challenging way" seeks it
+function _skiPitchF(g, e, d, level) {
+  var sh = _skiShade(d, _skiPitch(g, e));
+  if (sh !== 'steep') return 1;
+  if (SKI.prof === 'easy') return 2.5;
+  if (SKI.prof === 'hard') return 0.8;
+  return level === 1 && d === 1 ? 1.6 : 1;
+}
 // and a fourth, on skis rather than on foot: a walk weighs six times as much
 function _skiWalkF() { return SKI.prof === 'ski' || SKI.prof === 'nolift' ? 6 : 1; }
 // Climbing on foot in ski boots, skis on the shoulder: some 300 m up an
@@ -13496,7 +13628,7 @@ function _skiCost(g, e, prevLine, level) {
       if (rs === 'closed' || rs === 'later') return -1;
     }
     return e[3] / (k === 's' ? sp.ski : sp.flat) * (SKI_PROF[SKI.prof] || SKI_PROF.fast)[d]
-      * (GEO.board && !SKI.liftsOnly ? _skiBoardF(g, e) : 1);
+      * (GEO.board && !SKI.liftsOnly ? _skiBoardF(g, e) : 1) * (SKI.liftsOnly ? 1 : _skiPitchF(g, e, d, level));
   }
   if (k === 'u' || k === 'r') {
     if (!SKI.ignoreLive) {
@@ -14049,15 +14181,16 @@ function skiSteps(route) {
     var last = steps[steps.length - 1];
     var fl = kind === 'run' ? _skiFlatM(g, e) : 0, rise = kind === 'run' ? _skiRiseM(g, e) : 0;
     if (kind === 'run') {
+      var pt = _skiPitch(g, e), stepNow = function (o) { if (pt > (o.pitch || 0)) o.pitch = pt; };
       var d = (w && w.d) || 2, ref = w && w.ref ? _skiRef(w.ref) : '', name = w && w.name ? w.name : '';
       // a stretch with no name of its own, or an open slope, belongs to the
       // run before it when that run is no harder
-      if (last && last.kind === 'run' && ((!ref && !name) || w.k === 'a') && d <= last.d) { last.m += e[3]; last.flat += fl; last.rise += rise; return; }
-      if (last && last.kind === 'run' && ref && last.ref === ref) { last.m += e[3]; last.flat += fl; last.rise += rise; last.d = Math.max(last.d, d); return; }
+      if (last && last.kind === 'run' && ((!ref && !name) || w.k === 'a') && d <= last.d) { last.m += e[3]; last.flat += fl; last.rise += rise; stepNow(last); return; }
+      if (last && last.kind === 'run' && ref && last.ref === ref) { last.m += e[3]; last.flat += fl; last.rise += rise; last.d = Math.max(last.d, d); stepNow(last); return; }
       if (last && last.kind === 'run' && !last.ref && !last.name && (ref || name)) {
-        last.ref = ref; last.name = name; last.d = Math.max(last.d, d); last.m += e[3]; last.flat += fl; last.rise += rise; return;
+        last.ref = ref; last.name = name; last.d = Math.max(last.d, d); last.m += e[3]; last.flat += fl; last.rise += rise; stepNow(last); return;
       }
-      steps.push({ kind: 'run', i: idx, way: e[2], ref: ref, name: w && w.k !== 'a' ? name : '', d: d, m: e[3], flat: fl, rise: rise });
+      steps.push({ kind: 'run', i: idx, way: e[2], ref: ref, name: w && w.k !== 'a' ? name : '', d: d, m: e[3], flat: fl, rise: rise, pitch: pt });
     } else if (kind === 'lift') {
       if (last && last.kind === 'lift' && (last.way === e[2] || (w.ln !== undefined && last.ln === w.ln))) { last.m += e[3]; return; }
       steps.push({ kind: 'lift', i: idx, way: e[2], ln: w.ln, name: w.lt === 'rack' ? 'Gornergratbahn' : (w.name || ''), ref: w.ref || '', lt: w.lt, down: k === 'r', m: e[3] });
@@ -14110,7 +14243,11 @@ function _skiStepHtml(s) {
     ? ' <span style="color:#b06000;">· ⚠️ ' + L('יש עלייה בהמשך, צבור מהירות לפניה', 'a rise ahead, build speed before it') + '</span>'
     : s.flat >= 150
     ? ' <span style="color:#b06000;">· ⚠️ ' + L('כ־' + Math.round(s.flat / 50) * 50 + ' מ\' כמעט שטוחים, שמור על מהירות', 'about ' + Math.round(s.flat / 50) * 50 + ' m nearly flat, keep your speed') + '</span>' : '';
-  return (GEO.board ? '🏂 ' : '⛷️ ') + label + (s.name ? ' <b>' + escHtml(s.name) + '</b>' : '') + ' ' + SKI_DOT[s.d] + ' · ' + dist + rtag + ftag;
+  var sh = s.m >= 250 ? _skiShade(s.d, s.pitch) : '', ptag = '';
+  if (sh === 'easy') ptag = ' <span style="color:#2e7d32;">· ' + (s.d === 2 ? L('אדום נוח, מתאים לאדום ראשון', 'an easy red, good for a first red') : L('נוח ומתון', 'gentle')) + '</span>';
+  else if (sh === 'steep') ptag = ' <span style="color:#b06000;">· ' + L('יש בו קטע תלול', 'has a steep stretch') + ' (' + L('כ-', 'about ') + '<bdi dir="ltr">' + Math.round(s.pitch) + '%</bdi>' + L(' בממוצע', ' on average') + ')'
+    + (s.d === 1 ? L(', כמו אדום', ', like a red') : s.d === 2 ? L(', קרוב לשחור', ', close to a black') : '') + '</span>';
+  return (GEO.board ? '🏂 ' : '⛷️ ') + label + (s.name ? ' <b>' + escHtml(s.name) + '</b>' : '') + ' ' + SKI_DOT[s.d] + ' · ' + dist + rtag + ptag + ftag;
 }
 
 function _skiDraw(route) {
