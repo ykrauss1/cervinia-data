@@ -204,6 +204,7 @@ var SAY_HE_NAMES = {
 var LS_AGENCIES = {
   'ls-send-cervino': 'info@ilcervino.com',
   'ls-send-monte':   'info@immobiliaremontecervino.it',
+  'ls-send-sangrato': 'immobiliare@sangratocervinia.it,valtournenche@sangratocervinia.it',
   'ls-send-blue':    'bluemoonmaisons@gmail.com',
   'ls-send-cons':    'info@breuil-cervinia.it'
 };
