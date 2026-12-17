@@ -1,0 +1,45 @@
+name: נתוני המעבר לצרמט
+
+# Once a day: how often the crossing to Zermatt was shut, winter days only,
+# from our own readings (Yossi, 16.12: every update should be automatic).
+# Writes data/link-stats.json; the site builds its sentences from it.
+on:
+  schedule:
+    # 02:23 UTC, after the day is over in Cervinia
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: link-stats
+  cancel-in-progress: false
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: חישוב
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node tools/link_stats.mjs
+
+      - name: שמירה
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain data/link-stats.json)" ]; then exit 0; fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/link-stats.json
+          git commit -m "link stats: $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done
+          exit 1
