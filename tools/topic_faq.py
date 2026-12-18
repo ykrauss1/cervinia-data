@@ -50,10 +50,10 @@ FAQ = {
     'skipass': {
         'he': [
             ("כמה עולה סקי פס בצ'רוויניה?",
-             "לפי המחירון הרשמי לעונת 2026/27: יום למבוגר €64, חצי יום €51, 6 ימים €338. לנוער (נולד אחרי 31.10.2010) יום עולה €45. "
-             "על הפס נוסף כרטיס (€2) וביטוח (€3.50 ליום)."),
+             "לפי המחירון הרשמי לעונת 2026/27: יום למבוגר €{CV:1:Adult}, חצי יום €{CV:0:Adult}, 6 ימים €{CV:6:Adult}. לנוער (נולד אחרי {BORN:Junior}) יום עולה €{CV:1:Junior}. "
+             "על הפס נוסף כרטיס (€{KEYCARD}) וביטוח (€{INS} ליום)."),
             ("ילדים גולשים בחינם?",
-             "ילד שנולד אחרי 31.10.2018 מקבל פס חינם, כשמבוגר קונה באותו זמן פס זהה לאותם ימים. בלי מבוגר — 75% הנחה. ההנחות לפי גיל ניתנות רק בקופה המאוישת, עם תעודה מזהה."),
+             "ילד שנולד אחרי {BORN:Baby} מקבל פס חינם, כשמבוגר קונה באותו זמן פס זהה לאותם ימים. בלי מבוגר — 75% הנחה. ההנחות לפי גיל ניתנות רק בקופה המאוישת, עם תעודה מזהה."),
             ("סקי פס בינלאומי לצרמט — כמה עולה ומתי כדאי?",
              "בעמוד יש את המחירון הבינלאומי המלא (Cervinia + Zermatt). המעבר לצרמט נסגר לפעמים ברוח — בסוף העונה שעברה, כמעט יום אחד מכל חמישה — "
              "ולכן לרוב כדאי לקנות פס בינלאומי ליום אחד ביום עם תחזית טובה, ולא לכל השבוע."),
@@ -63,20 +63,20 @@ FAQ = {
              "אונליין, במכונות האוטומטיות או בקופה. מי שיש לו כבר כרטיס (keycard) יכול לקנות אונליין ולהקליד את מספר הכרטיס — הפס נטען עליו והולכים ישר לשער. "
              "אונליין ובמכונות נמכר רק מחיר מבוגר."),
             ("כמה עולה סקי פס שכולל את צרמט?",
-             "€88 ליום, בפס בינלאומי שקונים בצד האיטלקי. מי שיש לו פס רב-יומי של צ'רוויניה יכול להוסיף בקופה "
-             "יום בצרמט: €52 למבוגר ו-€26 לילד (Junior)."),
+             "€{ZM:0:Adult} ליום, בפס בינלאומי שקונים בצד האיטלקי. מי שיש לו פס רב-יומי של צ'רוויניה יכול להוסיף בקופה "
+             "יום בצרמט: €{ZADD:Adult} למבוגר ו-€{ZADD:Junior} לילד (Junior)."),
             ("מה המחיר לילדים, לצעירים ולמבוגרים?",
-             "מחיר ליום: Junior (נולדו אחרי 31.10.2010) €45, Young (נולדו אחרי 31.10.2002) €51, "
-             "Senior (נולדו לפני 31.5.1962) €56.50. מגיל 80 גולשים בחינם."),
+             "מחיר ליום: Junior (נולדו אחרי {BORN:Junior}) €{CV:1:Junior}, Young (נולדו אחרי {BORN:Young}) €{CV:1:Young}, "
+             "Senior (נולדו לפני {BORN:Senior}) €{CV:1:Senior}. מגיל 80 גולשים בחינם."),
             ("האם צריך דרכון כדי לגלוש לצרמט?",
              "כן. כל מי שעולה לפלאטו רוזה וחוצה לשוויץ צריך מסמך נסיעה בתוקף."),
         ],
         'en': [
             ("How much is a ski pass in Cervinia?",
-             "From the official 2026/27 price list: an adult day €64, a half day €51, 6 days €338. A junior (born after 31/10/2010) pays €45 a day. "
-             "Add the keycard (€2) and insurance (€3.50 a day)."),
+             "From the official 2026/27 price list: an adult day €{CV:1:Adult}, a half day €{CV:0:Adult}, 6 days €{CV:6:Adult}. A junior (born after {BORN:Junior}) pays €{CV:1:Junior} a day. "
+             "Add the keycard (€{KEYCARD}) and insurance (€{INS} a day)."),
             ("Do children ski free?",
-             "A child born after 31/10/2018 gets a free pass when an adult buys an identical pass for the same days at the same time. Without an adult — 75% off. "
+             "A child born after {BORN:Baby} gets a free pass when an adult buys an identical pass for the same days at the same time. Without an adult — 75% off. "
              "Age discounts are given only at the staffed ticket office, on ID."),
             ("The international pass to Zermatt — how much, and when is it worth it?",
              "This page has the full international price list (Cervinia + Zermatt). The crossing to Zermatt closes in wind — at the end of last season, nearly one day in five — "
@@ -87,11 +87,11 @@ FAQ = {
              "Online, at the automatic machines or at the ticket office. If you already have a keycard, buy online and type in its number — the pass is loaded onto it and you go straight to the gate. "
              "Online and at the machines only the adult rate is sold."),
             ("How much is a ski pass that includes Zermatt?",
-             "€88 a day for the international pass bought on the Italian side. With a multi-day Cervinia pass you can "
-             "add a Zermatt day at the ticket office: €52 for an adult and €26 for a child (Junior)."),
+             "€{ZM:0:Adult} a day for the international pass bought on the Italian side. With a multi-day Cervinia pass you can "
+             "add a Zermatt day at the ticket office: €{ZADD:Adult} for an adult and €{ZADD:Junior} for a child (Junior)."),
             ("What do children, young people and seniors pay?",
-             "A day costs: Junior (born after 31.10.2010) €45, Young (born after 31.10.2002) €51, "
-             "Senior (born before 31.5.1962) €56.50. From 80 you ski free."),
+             "A day costs: Junior (born after {BORN:Junior}) €{CV:1:Junior}, Young (born after {BORN:Young}) €{CV:1:Young}, "
+             "Senior (born before {BORN:Senior}) €{CV:1:Senior}. From 80 you ski free."),
             ("Do I need a passport to ski over to Zermatt?",
              "Yes. Anyone going up to Plateau Rosa and over into Switzerland needs a valid travel document."),
         ],
@@ -152,7 +152,7 @@ FAQ = {
              "כן — חוצים בגלישה דרך Plateau Rosa. אבל מצ'רוויניה יש רק כמה שעות ביום בצד השוויצרי, כי צריך לחזור לפני העלייה האחרונה. "
              "לילה אחד או שניים בצרמט נותנים יום וחצי או יותר שם."),
             ("איזה סקי פס צריך ליומיים בצרמט?",
-             "פס בינלאומי ליומיים מהקופה בצ'רוויניה — €169 למבוגר (מחירון 2026/27). תוספת יום לצרמט (€52) תקפה רק ביום הקנייה."),
+             "פס בינלאומי ליומיים מהקופה בצ'רוויניה — €{ZM:1:Adult} למבוגר (מחירון 2026/27). תוספת יום לצרמט (€{ZADD:Adult}) תקפה רק ביום הקנייה."),
             ("איפה משאירים את הסקי בלילה בצרמט?",
              "בלוקר בתחנה התחתונה של Matterhorn Express (וגם ב-Sunnegga, Furi ו-Trockener Steg). מזמינים ומשלמים מראש; לוקר ל-24 שעות עולה CHF 12 לשני זוגות."),
             ("מה קורה אם המעבר סגור ביום החזרה?",
@@ -167,7 +167,7 @@ FAQ = {
              "Yes — you cross on skis by the Plateau Rosa. But from Cervinia you get only a few hours a day on the Swiss side, because you must be back before the last lift. "
              "A night or two in Zermatt gives you a day and a half or more there."),
             ("Which ski pass do I need for two days in Zermatt?",
-             "A 2-day international pass from the Cervinia ticket office — €169 for an adult (2026/27 price list). A Zermatt day supplement (€52) is valid only on the day it is bought."),
+             "A 2-day international pass from the Cervinia ticket office — €{ZM:1:Adult} for an adult (2026/27 price list). A Zermatt day supplement (€{ZADD:Adult}) is valid only on the day it is bought."),
             ("Where do I leave my skis overnight in Zermatt?",
              "In a locker at the Matterhorn Express valley station (also at Sunnegga, Furi and Trockener Steg). Book and pay in advance; a 24-hour locker is CHF 12 for two pairs."),
             ("What if the crossing is closed on the day back?",

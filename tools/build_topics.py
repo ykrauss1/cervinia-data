@@ -443,12 +443,60 @@ def js_str(s):
     return json.dumps(s, ensure_ascii=False)
 
 
+def _price_facts():
+    """The figures the questions quote, read from the price list in texts.json
+    (18.12.2026): change the list there and the answers follow on the next
+    build. A figure the list no longer has stops the build rather than print
+    a wrong price."""
+    import json as _json
+    sp = _json.loads((ROOT / 'texts.json').read_text(encoding='utf-8'))['skipass']
+    pr = sp['prices']
+    cols = pr['columns']
+    num = lambda v: re.sub(r'\.00$', '', str(v).strip())
+    f = {}
+    for key, tab in (('CV', pr['cervinia']), ('ZM', pr['zermatt'])):
+        for i, row in enumerate(tab['rows']):
+            for j, c in enumerate(cols):
+                f['%s:%d:%s' % (key, i, c)] = num(row[j + 1])
+    zn = re.sub(r'<[^>]+>', '', pr['zermatt']['note'])
+    m = re.search(r'€\s*([\d.,]+)\s*למבוגר.*?€\s*([\d.,]+)\s*ל-?Junior', zn)
+    if m:
+        f['ZADD:Adult'], f['ZADD:Junior'] = num(m.group(1)), num(m.group(2))
+    cn = re.sub(r'<[^>]+>', '', pr['cervinia']['note'])
+    m = re.search(r'Keycard\s*€\s*([\d.,]+)', cn)
+    if m: f['KEYCARD'] = num(m.group(1))
+    m = re.search(r'ביטוח\s*€\s*([\d.,]+)\s*ליום', cn)
+    if m: f['INS'] = num(m.group(1))
+    y = int(re.search(r'(20\d\d)/\d\d', pr['season_label']).group(1))
+    for b in sp['age_bands']:
+        if b.get('age'):
+            d, mth = (b.get('month_day') or '31/10').split('/')
+            f['BORN:' + b['name']] = '%d.%d.%d' % (int(d), int(mth), y - int(b['age']))
+    return f
+
+
+_FACTS = None
+
+
+def fill_prices(text):
+    global _FACTS
+    if _FACTS is None:
+        _FACTS = _price_facts()
+    def one(m):
+        k = m.group(1)
+        if k not in _FACTS:
+            raise SystemExit('topic_faq: no figure for {%s} in texts.json - fix the question or the price list' % k)
+        return _FACTS[k]
+    return re.sub(r'\{([A-Z]+(?::[^{}]+)?)\}', one, text)
+
+
 def faq_html(slug, lang):
     """The page's questions and answers, open to read and to search engines,
     with a schema.org FAQPage block of the same words (8.12.2026)."""
     qa = FAQ.get(slug, {}).get(lang)
     if not qa:
         return ''
+    qa = [(fill_prices(q), fill_prices(a)) for q, a in qa]
     import json as _json
     plain = lambda h: re.sub(r'<[^>]+>', '', h)
     ld = {'@context': 'https://schema.org', '@type': 'FAQPage',
