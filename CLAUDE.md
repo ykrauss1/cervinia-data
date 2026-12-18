@@ -10,7 +10,11 @@ chats must know.
 - Bump `var v='v19.NN'` in index.html once per release; take the next number after the latest in `git log`.
 - Edit only index.html (and texts.json, tools/*). The topic pages (/skipass/, /en/kosher/ ...) are built from it:
   `python3 tools/build_topics.py && python3 tools/build_en.py && python3 validate.py` (0 errors).
-- Commit straight to main and push.
+- Also before every push: `python3 tools/build_topics.py --check`, `node selfcheck.mjs` (0 failed),
+  `node alerts-test.mjs`, and `node tools/build_ask_kb.mjs` (the assistant's index of the site).
+  selfcheck fails on two functions with the same name: everything in index.html shares one scope.
+- Commit straight to main and push, but only after Yossi approved that change in the chat
+  (show what changed, he says "להעלות" / "כן", then push). Every new batch needs its own approval.
 
 ## Wording (Yossi's rules)
 - Hebrew on the site: some formal language is fine. Change only the wordings Yossi picks; when in doubt, ask him first.
@@ -28,3 +32,33 @@ chats must know.
 - IndexNow (.github/workflows/indexnow.yml, key file 55ac2e09eab0e274a2ac416132896348.txt at the root)
   tells Bing which pages changed after each push. Do not delete the key file.
 - The site is in Bing Webmaster Tools (imported from Search Console).
+
+## Site rules that keep coming back (Yossi)
+- Write to Yossi in Hebrew. On the site: one reader, singular masculine (validate checks it).
+- Content must be real and verified; never call a place kosher - name the certifying body.
+- Never mention driving on Shabbat. Shabbat is always the drawn two candles (`_candles()`), never 🕯️.
+- No flag emoji. No native alert/confirm/prompt. Phones and times inside `<bdi>`.
+- Place names also in Latin letters; street addresses stay in Latin. Say "סקי פס", not "כרטיס".
+- Don't overload: long text goes into a fold. No new home-page cards for a new topic.
+- Do not remove a feature that exists without agreeing it with Yossi first.
+- Hebrew placeholders: empty boxes keep right-to-left (a global CSS rule handles dir="auto").
+- No Google Play app yet: the FAQ and the friends' location note say so. Change both when it is live.
+
+## Set up on 16-18.12.2026 (navigation and data)
+- Crossing-to-Zermatt figures are computed daily, winter days only (Nov-Apr and May 1-3), by
+  tools/link_stats.mjs in .github/workflows/link-stats.yml -> data/link-stats.json. The ski-pass
+  panel (#lks-skipass) and the night-in-Zermatt warning (.lks-rate) read it. Never type those figures.
+- The Zermatt link model (ZL in index.html) is fitted on winter days only; a refit reminder is set for 14.1.2027.
+- runwatch.mjs (.github/workflows/runwatch.yml) compares run names in the live data with the map
+  and opens an issue labelled run-watch.
+- Run state: inside the Italian area an unmatched run is closed; a numbered Zermatt run not listed is
+  closed; connectors without a number are "unknown" (the steps say "מצב לא ידוע", check the signs).
+- Navigation level has a preference within it (GEO.lean, localStorage geoLean): "red/black only when
+  needed" or "prefer red/black". _skiLeanRoute keeps it only if it changes the route at a fair cost.
+- Steepness shades inside a colour come from map heights (SKI_PITCH, _skiPitch); figures are an
+  average over 150 m stretches, so the site says "כ-X% בממוצע".
+- Personal navigation messages: the WARM_LINES bank (90 lines, Yossi edited them); _wl() avoids repeats.
+  Signed-in users get their first name, profile level/visits and friends-group lines (_wName, _wFriendsLine).
+- Wind warning on the Swiss side (in _backWatch): gusts >= 60 / 80 km/h at the pass, next 3 hours.
+- The assistant ("לשאול את העוזר") is the Supabase function tf-translate (kind "ask"); it answers only
+  from data/ask-kb.json, so a wrong answer usually means wrong text on the site.
