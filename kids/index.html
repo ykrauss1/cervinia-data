@@ -2163,7 +2163,7 @@ html[data-panel] #kidsModal .panel-share:not(.inline) { top: -40px !important; i
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.233';
+  var v='v19.234';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -6504,6 +6504,20 @@ In January Shabbat begins in the village after four in the afternoon, and it is 
                     <div id="admin-visits-detail" style="font-size:0.8rem;color:#555;margin-top:10px;"></div>
                 </div>
 
+                <!-- Partners: how many readers went on to each partner (GoatCounter
+                     events aff/..., read through the public counter). Bookings
+                     are only in the partners' own dashboards. 18.12 -->
+                <div style="background:white;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,0.06);margin-bottom:12px;">
+                    <div style="font-size:0.82rem;font-weight:bold;color:#333;margin-bottom:4px;">🤝 שיתופי פעולה</div>
+                    <div style="font-size:0.7rem;color:#9aa5b1;margin-bottom:8px;line-height:1.6;">כמה מבקרים לחצו על קישור לשותף (כל מבקר נספר פעם אחת בביקור). הספירה התחילה ב-18.12.2026.</div>
+                    <div id="admin-aff" style="font-size:0.78rem;color:#555;"></div>
+                    <div style="font-size:0.72rem;color:#556;margin-top:10px;padding-top:10px;border-top:1px solid #f0f0f0;line-height:1.8;">
+                        <b>הזמנות ועמלות</b> מופיעות רק אצל השותפים:
+                        <a href="https://app.travelpayouts.com/statistics/summary" target="_blank" rel="noopener">Travelpayouts</a> (טיסות, רכב, הסעות, eSIM) ·
+                        <a href="https://hub.stay22.com" target="_blank" rel="noopener">Stay22</a> (לינה)
+                    </div>
+                </div>
+
                 <!-- Google search: how people find the site in Google (Search Console,
                      through the search-stats function - an admin only). 19.11 -->
                 <div style="background:white;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,0.06);margin-bottom:12px;">
@@ -8232,6 +8246,41 @@ function _gcEvent(path, title) {
   };
   go(0);
 }
+// Partner clicks (18.12): which partner a reader went on to - flights,
+// lodging, car hire, transfers, eSIM - as GoatCounter events aff/<kind>/<who>,
+// once a visit each. No personal data: only that someone pressed. Bookings are
+// not seen here; they are in Travelpayouts and Stay22. The admin dashboard
+// reads these through GoatCounter's public counter.
+var AFF_PATHS = [
+  ['flight', 'aviasales', 'Aviasales'], ['flight', 'skyscanner', 'Skyscanner'], ['flight', 'google', 'Google Flights'], ['flight', 'kosherfly', 'Kosher Fly'],
+  ['lodging', 'stay22', 'Stay22 (Booking ועוד)'], ['lodging', 'booking', 'Booking'],
+  ['car', 'economybookings', 'EconomyBookings'], ['car', 'discovercars', 'DiscoverCars'], ['car', 'kayak', 'Kayak'],
+  ['transfer', 'kiwitaxi', 'Kiwitaxi'], ['esim', 'airalo', 'Airalo']
+];
+function _affKind(url) {
+  var u = String(url || '').toLowerCase();
+  if (!/^https?:/.test(u)) return null;
+  if (u.indexOf('tp.media/') > -1) return /campaign_id=100\b/.test(u) ? 'flight/aviasales' : /campaign_id=10\b/.test(u) ? 'car/economybookings' : null;
+  if (u.indexOf('aviasales.') > -1) return 'flight/aviasales';
+  if (u.indexOf('skyscanner.') > -1) return 'flight/skyscanner';
+  if (u.indexOf('google.com/travel/flights') > -1) return 'flight/google';
+  if (u.indexOf('stay22.com/allez') > -1) return 'lodging/stay22';
+  if (u.indexOf('booking.com') > -1) return 'lodging/booking';
+  if (u.indexOf('economybookings.') > -1) return 'car/economybookings';
+  if (u.indexOf('discovercars.') > -1) return 'car/discovercars';
+  if (u.indexOf('kayak.com/cars') > -1) return 'car/kayak';
+  if (u.indexOf('kiwitaxi.') > -1) return 'transfer/kiwitaxi';
+  if (u.indexOf('airalo.') > -1) return 'esim/airalo';
+  return null;
+}
+function _affTrack(url) {
+  var k = _affKind(url);
+  if (k) try { _gcEvent('aff/' + k, 'Partner: ' + k); } catch (e) {}
+}
+document.addEventListener('click', function (ev) {
+  var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+  if (a) _affTrack(a.href);
+}, true);
 function _dhPlace(el) {
   return el.closest('#grp-transfer') ? 'transport' : el.closest('#grp-search') ? 'lodging' : el.closest('#rec-cars') ? 'car' : 'planner';
 }
@@ -18009,6 +18058,7 @@ function removeDelConfirm(el) { const a = el.closest('.del-confirm'); if(a) a.re
 function doFlightSearch(airport) {
   const ci = document.getElementById('checkin-date')?.value || '';
   const co = document.getElementById('checkout-date')?.value || '';
+  _affTrack('https://www.google.com/travel/flights');
   window.open('https://www.google.com/travel/flights?q=flights+to+' + airport + (ci ? '+' + ci : ''));
 }
 
@@ -18761,6 +18811,7 @@ function waChat(e) {
   window.open('https://wa.me/' + WA_SITE + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
 }
 function openKosherFly(url) {
+  try { _gcEvent('aff/flight/kosherfly', 'Partner: flight/kosherfly'); } catch (e) {}
   var m = document.getElementById('kfModal');
   if (!m) {
     m = document.createElement('div');
@@ -18892,6 +18943,7 @@ function _resOpen(i) {
   RES.i = i;
   // our own engine opens inside the site, also from the results bar (14.12)
   if (RES.links[i].url.indexOf(KF_HOST) === 0) { openKosherFly(RES.links[i].url); _resLabel(); return; }
+  _affTrack(RES.links[i].url);
   var w = window.open(RES.links[i].url, 'cl_results');
   if (w) try { w.focus(); } catch (e) {}
   _resLabel();
@@ -35782,6 +35834,38 @@ async function _admRenderUsers() {
             : L('המספרים מתעדכנים באיחור של עד ארבע שעות.', 'The numbers can be up to four hours behind.');
     }
 
+    // Partner clicks for the dashboard: one public-counter question per
+    // partner and span (week, month, since the start). A 404 means none.
+    async function _admAff() {
+        var host = document.getElementById('admin-aff');
+        if (!host || typeof AFF_PATHS === 'undefined') return;
+        host.innerHTML = '<div style="color:#aaa;text-align:center;">טוען…</div>';
+        var base = 'https://cervinialive.goatcounter.com/counter/';
+        var spans = [['week', '?start=week'], ['month', '?start=month'], ['all', '']];
+        var one = function (path, q) {
+            return fetch(base + encodeURIComponent(path) + '.json' + q)
+                .then(function (r) { if (r.status === 404) return 0; if (!r.ok) throw new Error(r.status); return r.json().then(function (j) { return parseInt(String(j.count).replace(/\D/g, ''), 10) || 0; }); })
+                .catch(function () { return null; });
+        };
+        var rows = await Promise.all(AFF_PATHS.map(function (p) {
+            var path = 'aff/' + p[0] + '/' + p[1];
+            return Promise.all(spans.map(function (s) { return one(path, s[1]); })).then(function (n) { return { kind: p[0], name: p[2], n: n }; });
+        }));
+        var KIND = { flight: '✈️ טיסות', lodging: '🏨 לינה', car: '🚗 רכב', transfer: '🚐 הסעות', esim: '📶 eSIM' };
+        var f = function (v) { return v == null ? '—' : v; };
+        var html = '<div style="display:grid;grid-template-columns:1fr auto auto auto;gap:3px 12px;align-items:center;">' +
+            '<span></span><b style="color:#889;font-size:0.68rem;">שבוע</b><b style="color:#889;font-size:0.68rem;">חודש</b><b style="color:#889;font-size:0.68rem;">הכול</b>';
+        Object.keys(KIND).forEach(function (k) {
+            var rs = rows.filter(function (r) { return r.kind === k; });
+            var sum = [0, 1, 2].map(function (i) { return rs.some(function (r) { return r.n[i] == null; }) ? null : rs.reduce(function (a, r) { return a + r.n[i]; }, 0); });
+            html += '<span style="font-weight:bold;color:#16314f;margin-top:6px;">' + KIND[k] + '</span>' + sum.map(function (v) { return '<b style="color:#1a73e8;margin-top:6px;">' + f(v) + '</b>'; }).join('');
+            rs.forEach(function (r) {
+                html += '<span dir="auto" style="color:#667;padding-inline-start:14px;font-size:0.74rem;">' + esc(r.name) + '</span>' + r.n.map(function (v) { return '<span style="color:#667;font-size:0.74rem;">' + f(v) + '</span>'; }).join('');
+            });
+        });
+        host.innerHTML = html + '</div>';
+    }
+
     // The detail under the totals: where the readers came from, which pages,
     // which countries, what they hold. GoatCounter gives these only against a
     // token, and a token in this page would be everybody's - so the question
@@ -35959,6 +36043,7 @@ async function _admRenderUsers() {
         // on every call and the dashboard read an empty array, however many
         // posts the forum actually held.
         _admVisits();
+        _admAff();
         _admVisitDetail('week');
         _admSearch(28);
         const postsData = (typeof allPosts !== 'undefined' && allPosts) ? allPosts : [];
