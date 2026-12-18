@@ -2171,7 +2171,7 @@ html[data-panel] #skiAreasModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.241';
+  var v='v19.242';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -28724,6 +28724,10 @@ function _readRecoveryError(h) {
   try {
     h = String(h || '');
     if (!/error_code=|[#&?]error=/.test(h)) return '';
+    // back from Google, not from a reset link (18.12): an error there (a
+    // cancelled consent, an account already linked) is not a broken reset link
+    try { if (sessionStorage.getItem('cl_oauth')) { sessionStorage.removeItem('cl_oauth'); return ''; } } catch (e) {}
+    if (/identity_already_exists|identity_not_found|email_conflict|bad_oauth|provider_/.test(h)) return '';
     return /otp_expired|access_denied/.test(h) ? 'expired' : 'other';
   } catch (e) { return ''; }
 }
@@ -28853,6 +28857,7 @@ async function supabaseSendPasswordReset(username) {
 async function clGoogle() {
   var sb = getSB(); if (!sb) return;
   try { _gcEvent('auth/google', 'Sign in: Google'); } catch (e) {}
+  try { sessionStorage.setItem('cl_oauth', '1'); } catch (e) {}
   var r = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
   if (r && r.error) uiAlert(r.error.message);
 }
