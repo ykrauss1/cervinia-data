@@ -62,6 +62,14 @@ FAQ = {
             ("איפה קונים, ואיך מדלגים על התור?",
              "אונליין, במכונות האוטומטיות או בקופה. מי שיש לו כבר כרטיס (keycard) יכול לקנות אונליין ולהקליד את מספר הכרטיס — הפס נטען עליו והולכים ישר לשער. "
              "אונליין ובמכונות נמכר רק מחיר מבוגר."),
+            ("כמה עולה סקי פס שכולל את צרמט?",
+             "€88 ליום, בפס בינלאומי שקונים בצד האיטלקי. מי שיש לו פס רב-יומי של צ'רוויניה יכול להוסיף בקופה "
+             "יום בצרמט: €52 למבוגר ו-€26 לילד (Junior)."),
+            ("מה המחיר לילדים, לצעירים ולמבוגרים?",
+             "מחיר ליום: Junior (נולדו אחרי 31.10.2010) €45, Young (נולדו אחרי 31.10.2002) €51, "
+             "Senior (נולדו לפני 31.5.1962) €56.50. מגיל 80 גולשים בחינם."),
+            ("האם צריך דרכון כדי לגלוש לצרמט?",
+             "כן. כל מי שעולה לפלאטו רוזה וחוצה לשוויץ צריך מסמך נסיעה בתוקף."),
         ],
         'en': [
             ("How much is a ski pass in Cervinia?",
@@ -78,6 +86,14 @@ FAQ = {
             ("Where do I buy it, and how do I skip the queue?",
              "Online, at the automatic machines or at the ticket office. If you already have a keycard, buy online and type in its number — the pass is loaded onto it and you go straight to the gate. "
              "Online and at the machines only the adult rate is sold."),
+            ("How much is a ski pass that includes Zermatt?",
+             "€88 a day for the international pass bought on the Italian side. With a multi-day Cervinia pass you can "
+             "add a Zermatt day at the ticket office: €52 for an adult and €26 for a child (Junior)."),
+            ("What do children, young people and seniors pay?",
+             "A day costs: Junior (born after 31.10.2010) €45, Young (born after 31.10.2002) €51, "
+             "Senior (born before 31.5.1962) €56.50. From 80 you ski free."),
+            ("Do I need a passport to ski over to Zermatt?",
+             "Yes. Anyone going up to Plateau Rosa and over into Switzerland needs a valid travel document."),
         ],
     },
     'lodging': {
