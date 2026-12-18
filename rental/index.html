@@ -2170,7 +2170,7 @@ html[data-panel] #rentalModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.240';
+  var v='v19.241';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -4672,6 +4672,12 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
 <div id="authModal" class="modal" onclick="if(event.target===this)closeM('authModal')">
   <div class="modal-content" style="max-width:360px;">
     <span class="close-btn" onclick="closeM('authModal')">×</span>
+
+    <!-- Google (18.12): shown only once the Google provider is on in Supabase -->
+    <div id="auth-google-wrap" style="display:none;margin:4px 0 16px;">
+      <button type="button" onclick="clGoogle()" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px;border:1.5px solid #d5dce6;border-radius:10px;background:#fff;color:#1f2a3a;font-weight:bold;font-size:0.92rem;cursor:pointer;font-family:inherit;"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span data-en="Continue with Google">המשך עם Google</span></button>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:14px;color:#9aa6b6;font-size:0.78rem;"><span style="flex:1;height:1px;background:#e5e9ef;"></span><span data-en="or with a username">או עם שם משתמש</span><span style="flex:1;height:1px;background:#e5e9ef;"></span></div>
+    </div>
 
     <!-- Tabs -->
     <div id="auth-tabs" style="display:flex;border-bottom:2px solid #eee;margin-bottom:20px;">
@@ -28734,6 +28740,8 @@ try {
         // the friends panel waits for a sign-in (an invite link opened
         // signed out); once in, it loads the groups and offers to join
         if (typeof FR !== 'undefined' && FR.open) setTimeout(function () { FR.groups = null; _frLoadGroups(); }, 900);
+        // back from Google: draw the user (or ask for a username on a first visit)
+        if (event === 'SIGNED_IN' && /access_token|code=/.test(location.hash + location.search) && typeof checkSupabaseSession === 'function') setTimeout(checkSupabaseSession, 300);
         if (event === 'SIGNED_IN' && typeof _frInviteBanner === 'function') setTimeout(_frInviteBanner, 1500);
         if (event === 'SIGNED_IN' && typeof VOTE !== 'undefined') setTimeout(function () { VOTE.followPending(); }, 1200);
         if (event === 'SIGNED_IN' && typeof CHN !== 'undefined') setTimeout(function () { CHN.bar(); }, 2500);
@@ -28828,6 +28836,55 @@ async function supabaseSendPasswordReset(username) {
   } catch (e) {
     return { error: L('לא הצלחנו לשלוח. בדוק את החיבור ונסה שוב.', 'We could not send. Check your connection and try again.') };
   }
+}
+
+// ── Google sign-in (18.12, Yossi: for both sites) ──
+// The button appears only when Supabase says the Google provider is on. A
+// first Google sign-in has no profile yet: the person picks the username the
+// forum and the friends groups show, and cl_register_oauth (security
+// definer, supabase/sql/cl_google.sql) writes the profile for auth.uid().
+(function clGoogleCheck() {
+  fetch(SUPABASE_URL + '/auth/v1/settings', { headers: { apikey: SUPABASE_KEY } })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { var w = document.getElementById('auth-google-wrap'); if (w && j && j.external && j.external.google) w.style.display = ''; })
+    .catch(function () {});
+})();
+async function clGoogle() {
+  var sb = getSB(); if (!sb) return;
+  try { _gcEvent('auth/google', 'Sign in: Google'); } catch (e) {}
+  var r = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  if (r && r.error) uiAlert(r.error.message);
+}
+function _clIsOauth(u) {
+  var p = u && u.app_metadata && u.app_metadata.provider;
+  return !!p && p !== 'email';
+}
+function clPickUsername(sbUser) {
+  var m = document.getElementById('clNameModal');
+  if (!m) {
+    m = document.createElement('div'); m.id = 'clNameModal'; m.className = 'modal';
+    document.body.appendChild(m);
+  }
+  var meta = sbUser.user_metadata || {};
+  var guess = String(meta.full_name || meta.name || '').trim();
+  m.innerHTML = '<div class="modal-content" style="max-width:360px;">'
+    + '<h3 style="margin:0 0 6px;font-size:1.05rem;">' + L('ברוך הבא ל-CerviniaLive', 'Welcome to CerviniaLive') + '</h3>'
+    + '<div style="font-size:0.84rem;color:#555;line-height:1.7;margin-bottom:12px;">' + L('נשאר לבחור שם משתמש — זה השם שיופיע בפורום ובקבוצות החברים.', 'One last thing: choose a username — the name shown in the forum and in friends groups.') + '</div>'
+    + '<input id="cl-oauth-name" type="text" maxlength="24" dir="auto" value="' + esc(guess) + '" placeholder="' + L('שם משתמש', 'Username') + '" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid #ddd;border-radius:9px;font-size:0.93rem;font-family:inherit;margin-bottom:10px;" onkeydown="if(event.key===\'Enter\')clSaveUsername()">'
+    + '<button type="button" onclick="clSaveUsername()" style="width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:1rem;cursor:pointer;font-weight:bold;font-family:inherit;">' + L('שמירה', 'Save') + '</button>'
+    + '<div id="cl-oauth-msg" style="min-height:18px;margin-top:8px;font-size:0.8rem;color:#b42318;"></div></div>';
+  openM('clNameModal');
+}
+async function clSaveUsername() {
+  var sb = getSB(), el = document.getElementById('cl-oauth-name'), msg = document.getElementById('cl-oauth-msg');
+  var name = el ? el.value.trim() : '';
+  if (name.length < 2) { msg.textContent = L('לפחות שתי אותיות', 'At least two characters'); return; }
+  var t = await sb.rpc('cl_username_taken', { p_username: name });
+  if (t && t.data) { msg.textContent = L('השם הזה כבר תפוס — בחר שם אחר', 'This name is taken — choose another'); return; }
+  var r = await sb.rpc('cl_register_oauth', { p_username: name });
+  if (r && r.error) { msg.textContent = r.error.message; return; }
+  closeM('clNameModal');
+  await checkSupabaseSession();
 }
 
 async function supabaseGetProfile(userId) {
@@ -29125,6 +29182,7 @@ async function checkSupabaseSession() {
   }
   if (session?.user) {
     const prof = await supabaseGetProfile(session.user.id);
+    if ((!prof || !prof.username) && _clIsOauth(session.user)) { clPickUsername(session.user); return; }
     if (prof) {
       user = { name: prof.username, level: prof.level, discipline: prof.discipline || 'ski', sbId: session.user.id, isAdmin: prof.is_admin === true, bio: prof.bio || '', avatar_url: prof.avatar_url || null, visits: prof.visits || null };
       // The real address, for prefilling a form the person is about to fill
@@ -31131,12 +31189,12 @@ function sfPick(q, v) { SF[q] = SF[q] === v ? null : v; sfRender(); }
 function sfReset() { SF = {}; sfRender(); }
 // A rough whole-trip cost per person (18.12, Yossi): the ski pass from the
 // resort's day ticket, the flight from the daily snapshot (cheapest 7-night
-// round trip to the resort's airport in the month), and lodging, car and
-// food as the general ranges of our cost calculator (texts.json cost_ref,
+// round trip to the resort's airport in the month), and lodging and car
+// (food left out, Yossi: we do not recommend restaurants) as the general ranges of our cost calculator (texts.json cost_ref,
 // checked for Cervinia) - two people to a room and to a car.
 function sfCost(r) {
   var days = Math.max(1, Math.min(14, +SF.days || 6)), nights = days + 1;
-  var lod = _costRef('lodging_valley') || [150, 350], car = _costRef('car_day') || [40, 110], food = _costRef('food_person_day') || [20, 45];
+  var lod = _costRef('lodging_valley') || [150, 350], car = _costRef('car_day') || [40, 110];
   var usd = (typeof COST === 'object' && COST && COST.fx && COST.fx.USD) || 1.08;
   var fl = null, mon = SF.mon || ({ dec: '2026-12', mid: '2027-02', apr: '2027-04' })[SF.when] || '';
   var am = _FLIGHTS && _FLIGHTS.apmin && _FLIGHTS.apmin[r.ap];
@@ -31150,10 +31208,10 @@ function sfCost(r) {
   var flS = flE;
   if (flS == null) { var mx = 0; Object.keys((_FLIGHTS && _FLIGHTS.apmin) || {}).forEach(function (a) { var m = _FLIGHTS.apmin[a]; Object.keys(m).forEach(function (k) { if ((!mon || k === mon) && m[k].min > mx) mx = m[k].min; }); }); flS = Math.round((mx || 300) / usd); }
   var useCar = SF.car !== 'no';
-  var p = { pass: r.eur * days, fl: flE, lod: [lod[0] * nights / 2, lod[1] * nights / 2], car: useCar ? [car[0] * (nights + 1) / 2, car[1] * (nights + 1) / 2] : [0, 0], food: [food[0] * (nights + 1), food[1] * (nights + 1)], days: days, nights: nights, mon: mon };
+  var p = { pass: r.eur * days, fl: flE, lod: [lod[0] * nights / 2, lod[1] * nights / 2], car: useCar ? [car[0] * (nights + 1) / 2, car[1] * (nights + 1) / 2] : [0, 0], days: days, nights: nights, mon: mon };
   p.flS = flS;
-  p.lo = Math.round(p.pass + (flE || 0) + p.lod[0] + p.car[0] + p.food[0]);
-  p.hi = Math.round(p.pass + (flE || 0) + p.lod[1] + p.car[1] + p.food[1]);
+  p.lo = Math.round(p.pass + (flE || 0) + p.lod[0] + p.car[0]);
+  p.hi = Math.round(p.pass + (flE || 0) + p.lod[1] + p.car[1]);
   return p;
 }
 function sfScore(r) {
@@ -31254,8 +31312,8 @@ function sfCard(x, i, n, top) {
       + (c.fl == null ? L(' (בלי הטיסה)', ' (flight not included)') : '') + '</summary><div style="line-height:1.8;padding:4px 0 0;">'
       + L('סקי פס', 'Ski pass') + ': <bdi dir="ltr">' + eu(c.pass) + '</bdi> (' + L(c.days + ' ימים לפי היומי; פס רב-יומי זול יותר', c.days + ' days at the day price; a multi-day pass costs less') + ')<br>'
       + L('טיסה', 'Flight') + ': ' + (c.fl != null ? '<bdi dir="ltr">' + eu(c.fl) + '</bdi> ' + L('(הזולה ל-7 לילות ' + (c.mon ? 'בחודש' : 'בעונה') + ', לפי הבדיקה היומית שלנו)', '(cheapest 7-night round trip ' + (c.mon ? 'that month' : 'in the season') + ', from our daily check)') : L('לא מצאנו מחיר לשדה הזה בבדיקה היומית — לבדוק בטריפ פיינדר', 'no price for this airport in our daily check — look in Trip Finder')) + '<br>'
-      + L('לינה', 'Lodging') + ': <bdi dir="ltr">' + eu(c.lod[0]) + '–' + eu(c.lod[1]) + '</bdi> · ' + (c.car[1] ? L('רכב', 'Car') + ': <bdi dir="ltr">' + eu(c.car[0]) + '–' + eu(c.car[1]) + '</bdi> · ' : '') + L('אוכל', 'Food') + ': <bdi dir="ltr">' + eu(c.food[0]) + '–' + eu(c.food[1]) + '</bdi><br>'
-      + '<span style="color:#8a95a3;">' + L('לינה, רכב ואוכל: טווחים כלליים מהמחשבון שלנו (נבדקו לצ\'רוויניה), שניים בחדר וברכב. המחירים במקום משתנים בין האתרים.', 'Lodging, car and food: general ranges from our calculator (checked for Cervinia), two to a room and a car. Prices vary between resorts.') + '</span></div></details>';
+      + L('לינה', 'Lodging') + ': <bdi dir="ltr">' + eu(c.lod[0]) + '–' + eu(c.lod[1]) + '</bdi>' + (c.car[1] ? ' · ' + L('רכב', 'Car') + ': <bdi dir="ltr">' + eu(c.car[0]) + '–' + eu(c.car[1]) + '</bdi>' : '') + '<br>'
+      + '<span style="color:#8a95a3;">' + L('לינה ורכב: טווחים כלליים מהמחשבון שלנו (נבדקו לצ\'רוויניה), שניים בחדר וברכב. המחירים במקום משתנים בין האתרים.', 'Lodging and car: general ranges from our calculator (checked for Cervinia), two to a room and a car. Prices vary between resorts.') + '</span></div></details>';
   }
   var kos = (SF.kos && r.kos) ? '<div style="font-size:0.76rem;color:#44546b;line-height:1.7;margin-top:3px;">🍽️ ' + L(r.kos.he, r.kos.en)
     + (r.kos.u ? ' <a href="' + r.kos.u + '" target="_blank" rel="noopener">' + L('לאתר המלון', 'Hotel site') + ' ↗</a>' : '')

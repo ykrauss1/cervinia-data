@@ -68,3 +68,6 @@ chats must know.
   17 northern-Italy ski areas in SF_RESORTS (index.html), questions in SF_Q, scoring in sfScore.
   Slopes/heights/day tickets from skiresort.info (Dec 2026); kosher only with the certifying body or
   organiser named, seasonal programmes marked "check this year". Update the prices each season.
+- Google sign-in (18.12): button in authModal shows only when the Google provider is on. A first
+  Google sign-in picks a username (clPickUsername -> rpc cl_register_oauth, supabase/sql/cl_google.sql).
+  Trip Finder signs in to the same project (its saved searches: table tf_saved).
