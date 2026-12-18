@@ -2171,7 +2171,7 @@ html[data-panel] #parkingModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.238';
+  var v='v19.239';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -5584,6 +5584,8 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
     <!-- the wider overview was only at the very end, where nobody found it
          (Yossi, 16.11) - so a door to it here as well -->
     <a id="ska-italy-top" href="#" onclick="openFrom('skiAreasModal','skiItalyModal');return false;" style="display:block;margin:0 0 12px;padding:9px 12px;border-radius:10px;background:#eef4fb;border:1.5px solid #c5d8ee;color:#1a3a6c;font-weight:bold;font-size:0.8rem;text-decoration:none;line-height:1.5;"></a>
+    <!-- "which resort suits me" - a short questionnaire over all of northern Italy (18.12) -->
+    <button type="button" onclick="openFrom('skiAreasModal','skiFinderModal')" style="display:block;width:100%;margin:0 0 12px;padding:11px 12px;border-radius:11px;border:none;background:linear-gradient(135deg,#1e6b3a,#1a8a5a);color:#fff;font-weight:bold;font-size:0.86rem;cursor:pointer;font-family:inherit;line-height:1.5;" data-en="🧭 Which ski resort suits me? A few questions, 17 resorts →">🧭 איזה אתר סקי מתאים לי? כמה שאלות, 17 אתרים ←</button>
     <div id="ska-table" style="overflow-x:auto;"></div>
     <!-- the names in the table lead to their cards, and one button leads to
          all of them (Yossi, 16.11) -->
@@ -5597,6 +5599,21 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
     <!-- the general piece on the rest of northern Italy: for orientation only,
          so it sits behind a button at the end rather than in the way -->
     <button id="ska-italy-btn" type="button" onclick="openFrom('skiAreasModal','skiItalyModal')" style="display:block;width:100%;margin-top:14px;padding:12px;border-radius:11px;border:none;background:linear-gradient(135deg,#0a192f,#1a3a6c);color:#fff;font-weight:bold;font-size:0.85rem;cursor:pointer;font-family:inherit;line-height:1.5;"></button>
+  </div>
+</div>
+
+<!-- "Which ski resort suits me" (Yossi, 18.12): a few questions, and the
+     resorts of northern Italy ranked by the answers, each with why and what
+     to watch. The data is in SF_RESORTS (skiresort.info, the resorts' own
+     sites and our own pages); the scoring in sfScore. -->
+<div id="skiFinderModal" class="modal" onclick="if(event.target===this)closeM('skiFinderModal')">
+  <div class="modal-content" style="max-width:620px;max-height:92vh;overflow-y:auto;">
+    <span class="close-btn" onclick="closeM('skiFinderModal')">×</span>
+    <h3 style="margin:0 0 4px;font-size:1.1rem;" data-en="🧭 Which ski resort suits me?">🧭 איזה אתר סקי מתאים לי?</h3>
+    <div style="font-size:0.8rem;color:#777;margin-bottom:10px;line-height:1.7;" data-en="17 ski areas in northern Italy, from the Aosta Valley to the Dolomites. Answer what matters to you — any question can be skipped — and the list below changes as you go.">17 אזורי סקי בצפון איטליה, מעמק אאוסטה ועד הדולומיטים. ענה על מה שחשוב לך — אפשר לדלג על כל שאלה — והרשימה למטה מתעדכנת תוך כדי.</div>
+    <div id="sf-q"></div>
+    <div id="sf-res" style="margin-top:12px;"></div>
+    <div id="sf-foot" style="font-size:0.72rem;color:#8a95a3;line-height:1.7;margin-top:10px;"></div>
   </div>
 </div>
 
@@ -7449,6 +7466,7 @@ var PANEL_LINKS = {
   where:    'placeModal',
   'ski-areas': 'skiAreasModal',
   'ski-italy': 'skiItalyModal',
+  'ski-finder': 'skiFinderModal',
   why:      'placeModal',      about:   'aboutModal',
   sources:  'sourcesModal',  contact: 'contactModal',
   forecast: 'forecastModal', alerts:  'alertModal',
@@ -8481,6 +8499,7 @@ function openM(id) {
       history.pushState({ cl: 'layer' }, '', location.href);
   } catch (e) {}
   if (id === 'whyModal') { if (typeof PLACE === 'object' && PLACE) PLACE.tab = 'why'; id = 'placeModal'; }   // merged (24.11)
+  if (id === 'skiFinderModal' && typeof sfRender === 'function') sfRender();   // the ski finder draws itself on open (18.12)
   const m = document.getElementById(id);
   if (m) m.style.display = 'flex';
   if (m) try { seeAlsoFill(m); } catch (e) {}
@@ -20992,6 +21011,7 @@ var GUIDES = [
     ['📷', 'מצלמות', 'Webcams', function () { openM('webcamModal'); }],
     ['🏔️', 'תחזית לינק צרמט', 'Zermatt link forecast', function () { openZermattForecast(); }],
     ['🗻', 'אתרי סקי נוספים באזור', 'Other ski areas nearby', function () { openM('skiAreasModal'); }],
+    ['🧭', 'איזה אתר סקי מתאים לי? · 17 אתרים בצפון איטליה', 'Which ski resort suits me? · 17 in northern Italy', function () { sfOpen(); }],
     ['🧭', 'ניווט באתרים שסביב — פילה, קורמאיור, מונטרוזה…', 'Navigation in the areas around — Pila, Courmayeur, Monterosa…', function () { openM('skiAreasModal'); }]
   ]],
   [['כשרות ושבת', 'Kosher and Shabbat'], [
@@ -30998,6 +31018,205 @@ function skaGo(key) {
     setTimeout(function () { el.style.boxShadow = ''; }, 1600);
   }
 }
+
+// ===== Which ski resort suits me (Yossi, 18.12) =====
+// 17 ski areas of northern Italy. Slopes (km easy/intermediate/difficult),
+// heights and the adult day ticket in main season: skiresort.info (December
+// 2026); Cervinia, Pila and Courmayeur prices as on our own pages. Drive
+// times from the airport: our "ski areas of northern Italy" table and the
+// resorts' own sites. Kosher: only what we found with its certifying body
+// or organiser named; seasonal programmes say so.
+var SF_SRC = 'https://www.skiresort.info/';
+var SF_RESORTS = [
+  { k: 'cervinia', he: "צ'רוויניה", la: 'Breuil-Cervinia', rg: ['עמק אאוסטה', 'Aosta Valley'], ap: 'MXP', apn: ['מלפנסה', 'Malpensa'], dr: 130,
+    top: 3480, base: 2050, km: 160, e: 75, m: 220, d: 27, mix: 322, eur: 64, x: ['צרמט בשוויץ באותו אזור, 360 ק"מ יחד', 'Zermatt in Switzerland on the same slopes, 360 km together'],
+    snow: 1, wind: 1, home: 1,
+    kos: { l: 2, he: 'אין מסעדה כשרה בכפר. יש חופשות סקי כשרות בקבוצה (Fun Fit Family, משגיח צמוד), ומשלוחים ממילאנו', en: 'No kosher restaurant in the village. There are kosher group ski holidays (Fun Fit Family, with a mashgiach), and deliveries from Milan', go: "openFrom('skiFinderModal','kosherModal')" },
+    pro: ['העונה הארוכה באיטליה (24/10 עד 2/5), ומידע חי על כל מעלית ומסלול באתר הזה', 'The longest season in Italy (24/10 to 2/5), and live data on every lift and run on this site'],
+    con: ['גבוה וחשוף לרוח: ביום סוער המעליות העליונות נסגרות', 'High and exposed: on a stormy day the top lifts close'] },
+  { k: 'monterosa', he: 'מונטרוזה', la: 'Monterosa Ski', rg: ['עמק אאוסטה', 'Aosta Valley'], ap: 'MXP', apn: ['מלפנסה', 'Malpensa'], dr: 120,
+    top: 3275, base: 1212, km: 132, e: 29, m: 89, d: 14, eur: 71, fr: 1, snow: 1, wind: 1, aosta: 'monterosa',
+    pro: ['שלושה עמקים מחוברים, ואזור פרירייד שלם (Monterosa Freeride Paradise)', 'Three linked valleys and a whole freeride area (Monterosa Freeride Paradise)'],
+    con: ['מעט מסלולים כחולים, וגבוה וחשוף לרוח', 'Few blue runs, and high and exposed to wind'] },
+  { k: 'lathuile', he: 'לה טואיל', la: 'La Thuile', rg: ['עמק אאוסטה', 'Aosta Valley'], ap: 'MXP', apn: ['מלפנסה', 'Malpensa'], dr: 140,
+    top: 2800, base: 1190, km: 143, e: 56, m: 70.5, d: 16.6, eur: 59, aosta: 'lathuile', x: ['גולשים לצרפת, ל-La Rosière (המעבר פתוח בערך מ-12/12 עד 11/4)', 'Ski over to La Rosière in France (the link runs about 12/12 to 11/4)'],
+    pro: ['אזור גדול בשתי מדינות, הרבה כחולים ויומי זול יחסית', 'A big area in two countries, plenty of blue runs and a fairly cheap day ticket'],
+    con: ['שעתיים ו-20 מהשדה', 'Two hours 20 from the airport'] },
+  { k: 'pila', he: 'פילה', la: 'Pila', rg: ['עמק אאוסטה', 'Aosta Valley'], ap: 'MXP', apn: ['מלפנסה', 'Malpensa'], dr: 110,
+    top: 2740, base: 1540, km: 70, e: 11, m: 51, d: 8, eur: 60, aosta: 'pila', town: 1,
+    nocar: ['לנים בעיר אאוסטה (Aosta), יש בה תחנת רכבת, ועולים ברכבל של 18 דקות', 'Sleep in the town of Aosta, which has a train station, and ride an 18-minute cable car up'],
+    pro: ['נמוך יותר, עם מסלולים ביער: טוב גם ביום רוח', 'Lower, with runs in the forest: good on a windy day too'],
+    con: ['רוב המסלולים אדומים, ומעט כחולים', 'Mostly red runs, few blue ones'] },
+  { k: 'courmayeur', he: 'קורמאיור', la: 'Courmayeur', rg: ['עמק אאוסטה', 'Aosta Valley'], ap: 'MXP', apn: ['מלפנסה', 'Malpensa'], dr: 120,
+    top: 2755, base: 1205, km: 41.5, e: 16, m: 21.5, d: 4, eur: 75, aosta: 'courmayeur', town: 1, x: ['הכרטיס Mont Blanc Unlimited כולל גם את שאמוני בצרפת', 'The Mont Blanc Unlimited ticket also covers Chamonix in France'],
+    pro: ['עיירה מתחת למון בלאן, עם רכבל ה-Skyway', 'A town below Mont Blanc, with the Skyway cable car'],
+    con: ['רק כ-42 ק"מ מסלולים, והיומי יקר יחסית', 'Only about 42 km of runs, and a fairly dear day ticket'] },
+  { k: 'vialattea', he: 'ויה לאטאה (ססטריירה)', la: 'Via Lattea · Sestriere', rg: ['פיימונטה', 'Piedmont'], ap: 'TRN', apn: ['טורינו', 'Turin'], dr: 105,
+    top: 2789, base: 1538, km: 400, e: 96, m: 220, d: 84, eur: 66, fr: 1, x: ['מחובר ל-Montgenèvre בצרפת', 'Linked to Montgenèvre in France'],
+    kos: { l: 1, he: 'בשנים האחרונות: חופשה כשרה של Beit Reuven במלון Casa Cesana בפברואר, בהשגחת הרב מאיר פיחה (Italy Kosher Union). לבדוק אם יש השנה', en: 'In recent years: a Beit Reuven kosher holiday at Hotel Casa Cesana in February, supervised by Rabbi Meyer Piha (Italy Kosher Union). Check for this year' },
+    pro: ['האזור הגדול בצפון-מערב: 400 ק"מ, מכל הרמות', 'The biggest area in the north-west: 400 km, every level'],
+    con: ['טסים לטורינו, שיש אליה פחות טיסות', 'You fly to Turin, which has fewer flights'] },
+  { k: 'bardonecchia', he: 'ברדונקיה', la: 'Bardonecchia', rg: ['פיימונטה', 'Piedmont'], ap: 'TRN', apn: ['טורינו', 'Turin'], dr: 70,
+    top: 2800, base: 1312, km: 100, e: 54, m: 38, d: 8, eur: 52,
+    nocar: ['תחנת רכבת בעיירה, ורכבות ישירות מטורינו', 'A train station in town, with direct trains from Turin'],
+    kos: { l: 1, he: 'בשנים האחרונות: חופשה כשרה של Loisirel במלון Savoia, בהשגחת הדיין הרב אפרים קרמיסי. לבדוק אם יש השנה', en: 'In recent years: a Loisirel kosher holiday at the Savoia Resort, supervised by Dayan Rav Ephraim Cremisi. Check for this year' },
+    pro: ['היומי הזול ברשימה, וחצי מהמסלולים כחולים', 'The cheapest day ticket on the list, and half the runs are blue'],
+    con: ['מעט מסלולים קשים', 'Few difficult runs'] },
+  { k: 'madesimo', he: 'מדסימו', la: 'Madesimo', rg: ['לומברדיה', 'Lombardy'], ap: 'BGY', apn: ['ברגמו', 'Bergamo'], dr: 130,
+    top: 2948, base: 1550, km: 36, e: 12, m: 19, d: 5, eur: 59, snow: 1,
+    pro: ['קטן, שקט וגבוה, כשעתיים ו-10 מברגמו', 'Small, quiet and high, about 2 h 10 from Bergamo'],
+    con: ['רק 36 ק"מ מסלולים', 'Only 36 km of runs'] },
+  { k: 'livigno', he: 'ליביניו', la: 'Livigno', rg: ['לומברדיה', 'Lombardy'], ap: 'BGY', apn: ['ברגמו', 'Bergamo'], dr: 190,
+    top: 2798, base: 1816, km: 115, e: 32, m: 63, d: 20, eur: 74.5, park: 1, town: 1, snow: 1,
+    pro: ['כפר גבוה עם שלג בטוח, פארקי שלג (אירח את הפריסטייל באולימפיאדה של 2026), ואזור פטור ממכס לקניות', 'A high village with reliable snow, snow parks (it hosted freestyle at the 2026 Olympics), and a duty-free zone for shopping'],
+    con: ['יותר משלוש שעות נסיעה מהשדה', 'More than three hours from the airport'] },
+  { k: 'bormio', he: 'בורמיו', la: 'Bormio', rg: ['לומברדיה', 'Lombardy'], ap: 'BGY', apn: ['ברגמו', 'Bergamo'], dr: 190,
+    top: 3017, base: 1200, km: 50, e: 16, m: 22, d: 12, eur: 65,
+    pro: ['ירידה ארוכה מגובה 3,000 מ\'', 'A long descent from 3,000 m'],
+    con: ['50 ק"מ בלבד, ויותר משלוש שעות מהשדה', 'Only 50 km, and more than three hours from the airport'] },
+  { k: 'tonale', he: 'פונטה די לניו–טונאלה', la: 'Ponte di Legno · Tonale', rg: ['לומברדיה וטרנטינו', 'Lombardy and Trentino'], ap: 'BGY', apn: ['ברגמו', 'Bergamo'], dr: 165,
+    top: 3000, base: 1121, km: 100, e: 24, m: 60, d: 16, eur: 66, snow: 1,
+    pro: ['קרחון פרזנה (Presena) עד 3,000 מ\': שלג גם בתחילת העונה ובסופה', 'The Presena glacier up to 3,000 m: snow early and late in the season'],
+    con: ['מעט כחולים יחסית', 'Relatively few blue runs'] },
+  { k: 'campiglio', he: 'מדונה די קמפיליו', la: 'Madonna di Campiglio · Pinzolo · Folgàrida', rg: ['טרנטינו', 'Trentino'], ap: 'VRN', apn: ['ורונה', 'Verona'], dr: 165,
+    top: 2504, base: 852, km: 155, e: 50, m: 72, d: 33, eur: 89, dolo: 1, town: 1,
+    nocar: ['רכבת Dolomiti Express עד פולגרידה ומרילבה שבוואל די סולה', 'The Dolomiti Express train to Folgàrida and Marilleva in Val di Sole'],
+    kos: { l: 1, he: 'בשנים האחרונות היו חופשות כשרות בפינצולו (Pinzolo): Fun Fit Family, ו-Tourman במלון Royal Olympic. לבדוק מועדים', en: 'In recent years there were kosher holidays in Pinzolo: Fun Fit Family, and Tourman at the Royal Olympic Hotel. Check the dates' },
+    pro: ['155 ק"מ מחוברים מתחת לדולומיטי ברנטה, מכל הרמות', '155 linked km below the Brenta Dolomites, every level'],
+    con: ['היומי היקר ברשימה', 'The dearest day ticket on the list'] },
+  { k: 'cortina', he: "קורטינה ד'אמפצו", la: "Cortina d'Ampezzo", rg: ['הדולומיטים', 'Dolomites'], ap: 'VCE', apn: ['ונציה', 'Venice'], dr: 120,
+    top: 2828, base: 1217, km: 120, e: 45, m: 59, d: 16, eur: 80, dolo: 1, town: 1,
+    pro: ['עיירה אולימפית עם מסעדות וחנויות, כשעתיים מוונציה', 'An Olympic town with restaurants and shops, about two hours from Venice'],
+    con: ['האזורים בה לא כולם מחוברים במעליות', 'Not all its areas are linked by lift'] },
+  { k: 'altabadia', he: 'אלטה באדיה', la: 'Alta Badia', rg: ['הדולומיטים', 'Dolomites'], ap: 'VCE', apn: ['ונציה', 'Venice'], dr: 165,
+    top: 2778, base: 1324, km: 130, e: 74, m: 47, d: 9, eur: 83, dolo: 1, sella: 1,
+    pro: ['הכי הרבה כחולים ברשימה, ועל הסלה רונדה', 'The most blue runs on the list, and on the Sella Ronda'],
+    con: ['מעט מסלולים קשים', 'Few difficult runs'] },
+  { k: 'gardena', he: 'ואל גרדנה', la: 'Val Gardena', rg: ['הדולומיטים', 'Dolomites'], ap: 'VCE', apn: ['ונציה', 'Venice'], dr: 165,
+    top: 2518, base: 1236, km: 181, e: 52, m: 108, d: 21, eur: 83, dolo: 1, sella: 1,
+    pro: ['181 ק"מ, על הסלה רונדה, עם נופי דולומיטים', '181 km, on the Sella Ronda, with Dolomite views'],
+    con: ['כשעתיים וחצי עד שלוש מהשדה', 'About two and a half to three hours from the airport'] },
+  { k: 'fassa', he: 'ואל די פאסה (קנאצי)', la: 'Val di Fassa · Canazei', rg: ['הדולומיטים', 'Dolomites'], ap: 'VCE', apn: ['ונציה', 'Venice'], dr: 165,
+    top: 2485, base: 1320, km: 55, e: 7.3, m: 40.7, d: 7.2, eur: 79, dolo: 1, sella: 1,
+    kos: { l: 3, he: 'מלון כשר כל השנה: My Kosher Hotel באלבה די קנאצי, בהכשר בד"ץ לוגאנו (הרב בן-ציון רבינוביץ, האדמו"ר מביאלה), עם בית כנסת, ספר תורה ומניין, ומקווה', en: 'A kosher hotel all year: My Kosher Hotel in Alba di Canazei, under Badatz Lugano (Rav Benzion Rabinowitz, the Biala Rebbe), with a synagogue with a Torah scroll and a minyan, and a mikveh', u: 'https://www.mykosherhotel.it/' },
+    pro: ['על הסלה רונדה; עם פס דולומיטי סופרסקי נפתח כל האזור', 'On the Sella Ronda; with a Dolomiti Superski pass the whole region opens up'],
+    con: ['המסלולים של קנאצי עצמה רובם אדומים', "Canazei's own runs are mostly red"] },
+  { k: 'kronplatz', he: 'קרונפלאץ', la: 'Kronplatz · Plan de Corones', rg: ['הדולומיטים', 'Dolomites'], ap: 'VCE', apn: ['ונציה', 'Venice'], dr: 200,
+    top: 2275, base: 973, km: 125, e: 60, m: 36, d: 29, eur: 83, dolo: 1,
+    nocar: ['מגיעים ברכבת; לאינסברוק (Innsbruck) כשעה וחצי', 'Reached by train; about an hour and a half to Innsbruck airport'],
+    pro: ['הר אחד עם מעליות מכל צדדיו, ושילוב טוב של כחולים ושחורים', 'One mountain with lifts on every side, and a good mix of blue and black'],
+    con: ['כשלוש שעות ויותר מוונציה, והפסגה נמוכה יחסית', 'About three hours or more from Venice, and a fairly low top'] }
+];
+var SF_Q = [
+  ['lvl', ['רמת הגלישה', 'Skiing level'], [['beg', ['מתחילים', 'Beginners']], ['mid', ['בינוניים', 'Intermediate']], ['adv', ['מתקדמים', 'Advanced']], ['mix', ['קבוצה מעורבת', 'Mixed group']]]],
+  ['kids', ['ילדים', 'Children'], [['no', ['בלי', 'None']], ['small', ['קטנים (גן שלג)', 'Small (snow kindergarten)']], ['big', ['גדולים', 'Older']]]],
+  ['bud', ['תקציב לסקי פס', 'Ski pass budget'], [['low', ['זול (עד €65 ליום)', 'Cheap (up to €65 a day)']], ['mid', ['בינוני (עד €80)', 'Medium (up to €80)']], ['any', ['לא משנה', 'Any']]]],
+  ['drv', ['נסיעה מהשדה', 'Drive from the airport'], [['2', ['עד שעתיים', 'Up to 2 hours']], ['3', ['עד שלוש שעות', 'Up to 3 hours']], ['any', ['לא משנה', 'Any']]]],
+  ['kos', ['כשרות ושבת', 'Kosher and Shabbat'], [['hotel', ['רוצה מלון כשר', 'I want a kosher hotel']], ['group', ['גם קבוצה כשרה או משלוחים', 'A kosher group or deliveries will do']], ['own', ['מסתדר לבד', "I'll manage on my own"]]]],
+  ['when', ['מתי נוסעים', 'When'], [['dec', ['דצמבר', 'December']], ['mid', ['ינואר–מרץ', 'January–March']], ['apr', ['אפריל', 'April']]], 1],
+  ['size', ['גודל האזור', 'Size of the area'], [['big', ['ענק ומחובר', 'Huge and linked']], ['small', ['קטן ושקט', 'Small and quiet']]], 1],
+  ['car', ['רכב', 'Car'], [['yes', ['יהיה רכב', 'I will have a car']], ['no', ['בלי רכב', 'No car']]], 1],
+  ['non', ['מי שלא גולש', 'Non-skiers'], [['yes', ['יש בקבוצה מי שלא גולש', 'Someone in the group does not ski']]], 1],
+  ['fr', ['סנובורד ופרירייד', 'Snowboard and freeride'], [['yes', ['חשוב לי', 'It matters to me']]], 1],
+  ['x', ['מדינה נוספת', 'Another country'], [['yes', ['לגלוש גם בשוויץ או בצרפת', 'Ski into Switzerland or France too']]], 1],
+  ['dolo', ['נוף', 'Scenery'], [['yes', ['הדולומיטים', 'The Dolomites']]], 1]
+];
+var SF = {};
+function sfOpen() {
+  try { _gcEvent('ski-finder/open', 'Ski finder: open'); } catch (e) {}
+  sfRender(); openM('skiFinderModal');
+}
+function sfPick(q, v) { SF[q] = SF[q] === v ? null : v; sfRender(); }
+function sfReset() { SF = {}; sfRender(); }
+function sfScore(r) {
+  var why = [], warn = [], s = 50, tot = r.e + r.m + r.d, pe = r.e / tot, pm = r.m / tot, pd = r.d / tot;
+  function pct(x) { return Math.round(x * 100) + '%'; }
+  if (SF.lvl === 'beg') { s += (pe - 0.3) * 80; if (pe >= 0.4) why.push(L(pct(pe) + ' מהמסלולים כחולים', pct(pe) + ' of the runs are blue')); if (pe < 0.2) warn.push(L('רק ' + pct(pe) + ' כחולים', 'Only ' + pct(pe) + ' blue')); }
+  if (SF.lvl === 'mid') { s += (pm - 0.5) * 60; if (pm >= 0.6) why.push(L(pct(pm) + ' מהמסלולים אדומים', pct(pm) + ' of the runs are red')); }
+  if (SF.lvl === 'adv') { s += Math.min(r.d, 80) / 3 + (pd - 0.12) * 60 + (r.fr ? 12 : 0); if (r.d >= 20) why.push(L(Math.round(r.d) + ' ק"מ מסלולים שחורים', Math.round(r.d) + ' km of black runs')); if (r.d < 8) warn.push(L('מעט מסלולים קשים', 'Few difficult runs')); }
+  if (SF.lvl === 'mix') { var mn = Math.min(pe, pd * 2, pm); s += mn * 80; if (pe >= 0.25 && pd >= 0.1) why.push(L('יש גם כחולים וגם שחורים', 'Both blue and black runs')); }
+  if (SF.kids === 'small') { s += (pe - 0.3) * 40 - Math.max(0, r.dr - 120) / 6; if (r.dr <= 120) why.push(L('נסיעה קצרה מהשדה', 'A short drive from the airport')); }
+  if (SF.kids === 'big') s += (pe + pm - 0.7) * 20;
+  if (SF.bud === 'low') { s += r.eur <= 65 ? 14 : -(r.eur - 65); if (r.eur <= 60) why.push(L('יומי זול: כ-€' + r.eur, 'Cheap day ticket: about €' + r.eur)); }
+  if (SF.bud === 'mid') s += r.eur <= 80 ? 8 : -(r.eur - 80) * 1.5;
+  if (SF.drv === '2') { s += r.dr <= 120 ? 14 : -(r.dr - 120) / 3; }
+  if (SF.drv === '3') { s += r.dr <= 180 ? 8 : -(r.dr - 180) / 2; if (r.dr > 180) warn.push(L('יותר משלוש שעות מהשדה', 'More than three hours from the airport')); }
+  var kl = r.kos ? r.kos.l : 0;
+  if (SF.kos === 'hotel') { s += kl === 3 ? 90 : kl ? 8 : -14; if (kl === 3) why.push(L('מלון כשר במקום', 'A kosher hotel on site')); else if (!kl) warn.push(L('לא מצאנו אוכל כשר במקום', 'We found no kosher food there')); }
+  if (SF.kos === 'group') { s += kl ? 10 + kl * 4 : -6; if (kl === 1 || kl === 2) why.push(L('יש חופשות כשרות בקבוצה', 'Kosher group holidays run there')); }
+  var hi = r.top / 1000 + r.base / 1000;
+  if (SF.when === 'dec' || SF.when === 'apr') { s += (hi - 4) * 14 + (r.snow ? 10 : 0); if (r.snow) why.push(L('גבוה: שלג גם ב' + (SF.when === 'dec' ? 'דצמבר' : 'אפריל'), 'High: snow in ' + (SF.when === 'dec' ? 'December' : 'April') + ' too')); else if (hi < 3.8) warn.push(L('נמוך יחסית ל' + (SF.when === 'dec' ? 'תחילת' : 'סוף') + ' העונה', 'Fairly low for the ' + (SF.when === 'dec' ? 'start' : 'end') + ' of the season')); }
+  var km = r.mix || r.km;
+  if (SF.size === 'big') { s += Math.min(km, 400) / 10 - 10; if (km >= 140) why.push(L(km + ' ק"מ מסלולים', km + ' km of runs')); }
+  if (SF.size === 'small') { s += km <= 80 ? 16 : -Math.min(20, (km - 80) / 6); if (km <= 80) why.push(L('אזור קטן ושקט', 'A small, quiet area')); }
+  if (SF.car === 'no') { s += r.nocar ? 22 : -8; if (r.nocar) why.push(L(r.nocar[0], r.nocar[1])); else warn.push(L('נוח יותר עם רכב', 'Easier with a car')); }
+  if (SF.non === 'yes') { s += r.town ? 16 : r.dolo ? 4 : -4; if (r.town) why.push(L('עיירה עם מה לעשות גם בלי סקי', 'A town with things to do off the slopes')); }
+  if (SF.fr === 'yes') { s += (r.fr || r.park ? 18 : 0) + pd * 30; if (r.park) why.push(L('פארקי שלג', 'Snow parks')); if (r.fr) why.push(L('הרבה שטחי פרירייד', 'Lots of freeride terrain')); }
+  if (SF.x === 'yes') { s += r.x ? 26 : -6; if (r.x) why.push(L(r.x[0], r.x[1])); }
+  if (SF.dolo === 'yes') { s += r.dolo ? 24 : -4; if (r.dolo) why.push(L('נוף הדולומיטים, אתר מורשת עולמית', 'The Dolomites, a World Heritage site')); }
+  if (r.wind && (SF.kids === 'small' || SF.lvl === 'beg')) warn.push(L(r.con[0], r.con[1]));
+  return { s: s, why: why, warn: warn };
+}
+function sfRender() {
+  var q = document.getElementById('sf-q'), out = document.getElementById('sf-res');
+  if (!q || !out) return;
+  var chip = 'display:inline-block;margin:0 4px 6px 0;padding:6px 11px;border-radius:16px;font-size:0.78rem;cursor:pointer;font-family:inherit;line-height:1.3;';
+  function group(g) {
+    return '<div style="margin-bottom:8px;"><div style="font-size:0.78rem;font-weight:bold;color:#1a3a6c;margin-bottom:4px;">' + L(g[1][0], g[1][1]) + '</div>'
+      + g[2].map(function (o) {
+        var on = SF[g[0]] === o[0];
+        return '<button type="button" onclick="sfPick(\'' + g[0] + '\',\'' + o[0] + '\')" style="' + chip
+          + (on ? 'border:1.5px solid #1a4b8c;background:#1a4b8c;color:#fff;font-weight:bold;' : 'border:1.5px solid #c5d8ee;background:#fff;color:#1a3a6c;') + '">' + L(o[1][0], o[1][1]) + '</button>';
+      }).join('') + '</div>';
+  }
+  var main = SF_Q.filter(function (g) { return !g[3]; }), more = SF_Q.filter(function (g) { return g[3]; });
+  var nMore = more.filter(function (g) { return SF[g[0]]; }).length;
+  q.innerHTML = main.map(group).join('')
+    + '<details id="sf-more"' + (nMore || SF._more ? ' open' : '') + ' ontoggle="SF._more=this.open" style="margin-top:2px;"><summary style="cursor:pointer;font-size:0.8rem;font-weight:bold;color:#1a4b8c;margin-bottom:6px;">'
+    + L('עוד שאלות: מתי, גודל, רכב, מי שלא גולש, פרירייד, מדינה נוספת, נוף', 'More: when, size, car, non-skiers, freeride, another country, scenery')
+    + (nMore ? ' (' + nMore + ')' : '') + '</summary>' + more.map(group).join('') + '</details>'
+    + (Object.keys(SF).some(function (k) { return k !== '_more' && SF[k]; }) ? '<button type="button" onclick="sfReset()" style="margin-top:4px;padding:5px 10px;border:none;background:none;color:#8a95a3;font-size:0.76rem;cursor:pointer;font-family:inherit;text-decoration:underline;">' + L('לנקות את התשובות', 'Clear the answers') + '</button>' : '');
+  var res = SF_RESORTS.map(function (r) { var x = sfScore(r); x.r = r; return x; });
+  var n = Object.keys(SF).filter(function (k) { return k !== '_more' && SF[k]; }).length;
+  // before any answer: ours first, then by size
+  res.sort(n ? function (a, b) { return b.s - a.s || a.r.dr - b.r.dr; } : function (a, b) { return (b.r.home || 0) - (a.r.home || 0) || (b.r.mix || b.r.km) - (a.r.mix || a.r.km); });
+  var top = res[0].s;
+  out.innerHTML = '<div style="font-weight:bold;font-size:0.92rem;color:#1a3a6c;margin-bottom:8px;">'
+    + (n ? L('הכי מתאימים לך', 'The best fit for you') : L('כל האתרים — ענה על שאלה כדי לסדר אותם', 'All the resorts — answer a question to rank them')) + '</div>'
+    + res.map(function (x, i) { return sfCard(x, i, n, top); }).join('');
+  document.getElementById('sf-foot').innerHTML = L(
+    'המסלולים, הגובה והיומי למבוגר בעונה: <a href="' + SF_SRC + '" target="_blank" rel="noopener">skiresort.info</a> (דצמבר 2026), ובאתרי עמק אאוסטה לפי הדפים שלנו. זמני הנסיעה בכביש פנוי ובלי שלג. הכשרות: רק מה שמצאנו עם שם ההכשר או המארגן; חופשה כשרה בקבוצה מתקיימת במועדים מסוימים בלבד. המחירים משתנים, לבדוק באתר האתר לפני הזמנה.',
+    'Runs, heights and the adult day ticket in main season: <a href="' + SF_SRC + '" target="_blank" rel="noopener">skiresort.info</a> (December 2026), and for the Aosta Valley resorts our own pages. Drive times on a clear road without snow. Kosher: only what we found with its certifying body or organiser named; kosher group holidays run on set dates only. Prices change; check the resort\'s site before booking.');
+}
+function sfCard(x, i, n, top) {
+  var r = x.r, tot = r.e + r.m + r.d;
+  var bar = '<div style="display:flex;height:6px;border-radius:3px;overflow:hidden;margin:6px 0 4px;" title="' + L('כחול / אדום / שחור', 'blue / red / black') + '">'
+    + '<span style="flex:' + r.e + ';background:#2f7fd6;"></span><span style="flex:' + r.m + ';background:#d64545;"></span><span style="flex:' + r.d + ';background:#222;"></span></div>';
+  var hrs = r.dr >= 180 ? L('יותר משלוש שעות', 'over 3 hours') : (Math.floor(r.dr / 60) + ':' + ('0' + r.dr % 60).slice(-2) + L(' שעות', ' h'));
+  var stats = (r.mix ? L(r.km + ' ק"מ (' + r.mix + ' עם צרמט)', r.km + ' km (' + r.mix + ' with Zermatt)') : L(r.km + ' ק"מ', r.km + ' km'))
+    + ' · ' + L('עד', 'up to') + ' <bdi>' + r.top.toLocaleString('en') + '</bdi> ' + L("מ'", 'm')
+    + ' · ' + L('יומי', 'day') + ' <bdi>€' + r.eur + '</bdi>'
+    + ' · ✈️ ' + L(r.apn[0], r.apn[1]) + ' <bdi>' + r.ap + '</bdi>, <bdi>' + hrs + '</bdi>';
+  var why = x.why.length ? '<div style="font-size:0.78rem;color:#1e6b3a;line-height:1.7;">✓ ' + x.why.slice(0, 3).join(' · ') + '</div>' : '';
+  var pro = !x.why.length ? '<div style="font-size:0.78rem;color:#33455c;line-height:1.7;">' + L(r.pro[0], r.pro[1]) + '</div>' : '';
+  var warn = x.warn.length ? '<div style="font-size:0.76rem;color:#9a5b00;line-height:1.7;">⚠️ ' + x.warn.slice(0, 2).join(' · ') + '</div>' : '';
+  var kos = (SF.kos && r.kos) ? '<div style="font-size:0.76rem;color:#44546b;line-height:1.7;margin-top:3px;">🍽️ ' + L(r.kos.he, r.kos.en)
+    + (r.kos.u ? ' <a href="' + r.kos.u + '" target="_blank" rel="noopener">' + L('לאתר המלון', 'Hotel site') + ' ↗</a>' : '')
+    + (r.kos.go ? ' <a href="#" onclick="' + r.kos.go + ';return false;">' + L('לחלון הכשרות ←', 'Kosher window →') + '</a>' : '') + '</div>' : '';
+  var btn = 'display:inline-block;margin:6px 6px 0 0;padding:5px 10px;border-radius:8px;font-size:0.76rem;cursor:pointer;font-family:inherit;text-decoration:none;';
+  var flights = '<a href="' + KF_HOST + '?to=' + r.ap + '&lang=' + (window.LANG === 'en' ? 'en' : 'he') + '" style="' + btn + 'background:#1a4b8c;color:#fff;border:none;" onclick="try{_gcEvent(\'ski-finder/flights/' + r.k + '\',\'Ski finder: flights ' + r.k + '\')}catch(e){}">✈️ ' + L('טיסות ל' + r.apn[0], 'Flights to ' + r.apn[1]) + '</a>';
+  var more = r.home ? '<a href="#" onclick="closeM(\'skiFinderModal\');return false;" style="' + btn + 'border:1.5px solid #c5d8ee;color:#1a3a6c;background:#fff;">' + L('זה האתר שלנו ←', 'That is our site →') + '</a>'
+    : r.aosta ? '<a href="#" onclick="openFrom(\'skiFinderModal\',\'skiAreasModal\');setTimeout(function(){skaGo(\'' + r.aosta + '\')},350);return false;" style="' + btn + 'border:1.5px solid #c5d8ee;color:#1a3a6c;background:#fff;">' + L('פרטים ←', 'Details →') + '</a>'
+    : '<a href="#" onclick="openFrom(\'skiFinderModal\',\'skiItalyModal\');return false;" style="' + btn + 'border:1.5px solid #c5d8ee;color:#1a3a6c;background:#fff;">' + L('על האזור ←', 'About the region →') + '</a>';
+  var fit = n ? Math.max(8, Math.min(100, Math.round(100 - (top - x.s) * 1.2))) : 0;
+  return '<div style="border:1.5px solid ' + (n && i < 3 ? '#9ebbdd' : '#e3e8ef') + ';border-radius:12px;padding:10px 12px;margin-bottom:8px;background:' + (n && i < 3 ? '#f6faff' : '#fff') + ';">'
+    + '<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;"><b style="font-size:0.95rem;color:#0a192f;">' + (n ? (i + 1) + '. ' : '') + L(r.he, r.la) + '</b>'
+    + (L('x', '') ? '<bdi dir="ltr" style="font-size:0.72rem;color:#8a95a3;">' + r.la + '</bdi>' : '')
+    + '<span style="font-size:0.72rem;color:#8a95a3;">' + L(r.rg[0], r.rg[1]) + '</span>'
+    + (n ? '<span style="margin-inline-start:auto;font-size:0.72rem;font-weight:bold;color:' + (fit >= 80 ? '#1e6b3a' : fit >= 55 ? '#1a4b8c' : '#8a95a3') + ';">' + L('התאמה', 'fit') + ' <bdi>' + fit + '%</bdi></span>' : '') + '</div>'
+    + '<div style="font-size:0.74rem;color:#5b6b82;margin-top:2px;">' + stats + '</div>' + bar
+    + why + pro + warn + kos + '<div>' + flights + more + '</div></div>';
+}
 function renderSkiItaly(k) {
   function put(id, v) { var e = document.getElementById(id); if (e && v !== undefined) e.innerHTML = v; }
   put('ski-it-title', k.title); put('ski-it-sub', k.sub); put('ski-it-intro', _fixNums(_aEsc(k.intro)));
@@ -33886,6 +34105,7 @@ const SEARCH_INDEX = [
   // added later, each with its own English (the list above is matched by order)
   { text: 'צילום רכב שכור שריטות נזק איסוף החזרה תמונות רכב', action: "openCarShots()", icon: '📸', label: 'צילום הרכב השכור', en: ['photograph hire car photos scratches damage pick-up return', 'Photographing the hire car'] },
   { text: 'צרמט לינה לילה לוקר zermatt night stay locker', action: "openM('zermattStayModal')", icon: '🛏️', label: 'לילה בצרמט', en: ['zermatt night stay sleep locker', 'A night in Zermatt'] },
+  { text: 'איזה אתר סקי מתאים לי לאן לנסוע לסקי השוואת אתרי סקי בחירת אתר סקי מלון כשר סקי', action: "sfOpen()", icon: '🧭', label: 'איזה אתר סקי מתאים לי', en: ['which ski resort suits me best ski resort italy compare resorts beginners families kosher ski hotel', 'Which ski resort suits me'] },
   // the navigation in the ski areas around (9.12)
   { text: 'פילה pila ניווט אאוסטה aosta', action: "navArea('pila')", icon: '🧭', label: 'ניווט בפילה', en: ['pila aosta navigation', 'Navigation in Pila'] },
   { text: 'קורמאיור courmayeur ניווט מון בלאן', action: "navArea('courmayeur')", icon: '🧭', label: 'ניווט בקורמאיור', en: ['courmayeur mont blanc navigation', 'Navigation in Courmayeur'] },

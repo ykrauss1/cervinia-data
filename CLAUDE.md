@@ -62,3 +62,9 @@ chats must know.
 - Wind warning on the Swiss side (in _backWatch): gusts >= 60 / 80 km/h at the pass, next 3 hours.
 - The assistant ("לשאול את העוזר") is the Supabase function tf-translate (kind "ask"); it answers only
   from data/ask-kb.json, so a wrong answer usually means wrong text on the site.
+
+## Set up on 18.12.2026 (ski finder)
+- "Which ski resort suits me" (#ski-finder, skiFinderModal, button in skiAreasModal, site search, guides list):
+  17 northern-Italy ski areas in SF_RESORTS (index.html), questions in SF_Q, scoring in sfScore.
+  Slopes/heights/day tickets from skiresort.info (Dec 2026); kosher only with the certifying body or
+  organiser named, seasonal programmes marked "check this year". Update the prices each season.
