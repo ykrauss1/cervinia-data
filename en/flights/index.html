@@ -1147,6 +1147,10 @@ th { background: #f8f9fa; font-size: 0.9rem; color: #555; }
         #map-geo-level-row .gs-seg { display: flex; gap: 6px; }
         #map-geo-level-row .gs-seg button { flex: 1; padding: 7px 4px; border-radius: 10px; border: 1px solid #d3dde8; background: #fff; cursor: pointer; font-family: inherit; font-size: 0.8rem; color: #16314f; }
         #map-geo-level-row .gs-seg button.on { border: 2px solid #1a73e8; background: #e8f0fe; color: #174ea6; font-weight: 700; }
+        #map-geo-level-row .gs-lean { margin-top: 6px; gap: 4px; }
+        #map-geo-level-row .gs-lean:empty { display: none; }
+        #map-geo-level-row .gs-lean button { padding: 4px 3px; font-size: 0.72rem; border-radius: 8px; color: #4a5d72; }
+        #map-geo-level-row .gs-lean button.on { border-width: 1.5px; }
         #map-geo-level-row .gs-hidden { display: none !important; }
         #map-geo-level-row .gs-opt { display: flex; align-items: center; gap: 8px; cursor: pointer; }
         #map-geo-level-row .gs-opt input[type=checkbox] { width: 17px; height: 17px; }
@@ -6210,6 +6214,9 @@ In January Shabbat begins in the village after four in the afternoon, and it is 
                   <button type="button" data-lv="2" onclick="geoLevelPick(2)" data-en="&lt;i class=&quot;gs-dot&quot; style=&quot;background:#d93025&quot;&gt;&lt;/i&gt;Up to red"><i class="gs-dot" style="background:#d93025"></i>עד אדומים</button>
                   <button type="button" data-lv="3" onclick="geoLevelPick(3)" data-en="&lt;i class=&quot;gs-dot&quot; style=&quot;background:#202124&quot;&gt;&lt;/i&gt;Black too"><i class="gs-dot" style="background:#202124"></i>גם שחורים</button>
                 </div>
+                <!-- Within the level (Yossi, 18.12): reds are fine but blues are
+                     better, or the other way round. Shown only from "up to red". -->
+                <div class="gs-seg gs-lean" id="map-geo-lean" role="radiogroup" aria-label="עדיפות" data-en-aria-label="Preference"></div>
                 <select id="map-geo-level" class="gs-hidden" aria-hidden="true" tabindex="-1" onchange="geoLevel(this.value)"
               style="padding:4px 6px;border-radius:7px;border:1px solid #c9d6e3;background:#fff;font-family:inherit;font-size:0.78rem;color:#16314f;">
               <option value="1" data-en="🔵 Blue runs only">🔵 רק כחולים</option>
@@ -13736,6 +13743,36 @@ function _skiPitch(g, e) {
   var a = g.nodes[e[0]][2], b = g.nodes[e[1]][2];
   return a == null || b == null ? 0 : Math.max(0, (a - b) / e[3] * 100);
 }
+// The preference is kept only when it does what it says at a fair price: the
+// top colour's share of the skiing has to move the chosen way, and the trip
+// may grow by a quarter at most ("prefer reds") or a half ("red only when
+// needed"). Otherwise the plain quickest way. (Tried on 18.12: weighting the
+// blues alone sent a "prefer reds" skier 14 minutes round by lift for 30 m
+// more of red.)
+function _skiLeanRoute(fromLL, toLL, level) {
+  var ln = GEO.lean || 0;
+  if (!ln || level < 2 || SKI.liftsOnly || (SKI.prof && SKI.prof !== 'fast' && SKI.prof !== 'ski')) return _skiRouteAny(fromLL, toLL, level);
+  var a = _skiRouteAny(fromLL, toLL, level);
+  GEO.lean = 0;
+  var b; try { b = _skiRouteAny(fromLL, toLL, level); } finally { GEO.lean = ln; }
+  if (!a || !b) return a || b;
+  var top = function (rt) { var g = SKI.graph, t = 0, all = 0;
+    rt.edges.forEach(function (ei) { var e = g.edges[ei], w = e && g.ways[e[2]]; if (e && e[4] === 's' && w && w.d) { all += e[3]; if (w.d === level) t += e[3]; } });
+    return { t: t, all: all }; };
+  var ta = top(a), tb = top(b);
+  var moved = ln < 0 ? ta.t < tb.t - 150 : ta.t > tb.t + 150;
+  return moved && a.secs <= b.secs * (ln < 0 ? 1.5 : 1.25) ? a : b;
+}
+// The preference within the level (Yossi, 18.12): "red only when needed"
+// makes a red cost twice a blue, so a red is taken only when the blue way is
+// much longer; "prefer reds" makes a blue cost 1.7 times. Only on the quickest
+// way: "the easy way" and "the challenging way" keep their own weights.
+function _skiLeanF(d, level) {
+  var ln = GEO.lean || 0;
+  if (!ln || level < 2 || !d || d > level || (SKI.prof && SKI.prof !== 'fast' && SKI.prof !== 'ski')) return 1;
+  if (ln < 0) return d === level ? 2 : 1;
+  return d < level ? 1.5 : 1;
+}
 // 'easy' | 'steep' | '' for a stretch of run of colour d at its steepest
 function _skiShade(d, pitch) {
   var t = SKI_PITCH[d]; if (!t || !pitch) return '';
@@ -13787,7 +13824,8 @@ function _skiCost(g, e, prevLine, level) {
       if (rs === 'closed' || rs === 'later') return -1;
     }
     return e[3] / (k === 's' ? sp.ski : sp.flat) * (SKI_PROF[SKI.prof] || SKI_PROF.fast)[d]
-      * (GEO.board && !SKI.liftsOnly ? _skiBoardF(g, e) : 1) * (SKI.liftsOnly ? 1 : _skiPitchF(g, e, d, level));
+      * (GEO.board && !SKI.liftsOnly ? _skiBoardF(g, e) : 1) * (SKI.liftsOnly ? 1 : _skiPitchF(g, e, d, level))
+      * (k === 's' && !SKI.liftsOnly ? _skiLeanF(d, level) : 1);
   }
   if (k === 'u' || k === 'r') {
     if (!SKI.ignoreLive) {
@@ -14042,7 +14080,7 @@ function _skiNear(g, ll, max, needOut) {
 // bus where there is one). Only a place that itself stands off the runs
 // (rt.far) keeps its walk across the snow, with its warning - not a climb.
 function skiRoute(fromLL, toLL, level) {
-  var r = _skiRouteAny(fromLL, toLL, level);
+  var r = _skiLeanRoute(fromLL, toLL, level);
   // the straight line at the end crosses snow when the way ends on a run or
   // a lift; one that ends in the streets is in the village (and without the
   // streets loaded there is no telling, so it is let be)
@@ -14505,6 +14543,30 @@ function geoLevelPick(v) {
   if (s) s.value = String(v);
   geoLevel(v);
   _geoOptsSum();
+}
+// The preference within the level: -1 the top colour only when needed, 0 no
+// preference, +1 the top colour by choice. Kept on the phone.
+GEO.lean = (function () { try { var v = +localStorage.getItem('geoLean'); return v === -1 || v === 1 ? v : 0; } catch (e) { return 0; } })();
+function geoLeanPick(v) {
+  GEO.lean = v;
+  try { localStorage.setItem('geoLean', String(v)); } catch (e) {}
+  SKI.key = '';
+  _geoOptsSum(); _geoDestPaint();
+}
+function _geoLeanPaint(lv) {
+  var el = document.getElementById('map-geo-lean'); if (!el) return;
+  if (lv < 2) { el.innerHTML = ''; return; }
+  var red = lv === 2;
+  var B = [[-1, red ? L('אדום רק כשצריך', 'Red only when needed') : L('שחור רק כשצריך', 'Black only when needed'),
+               red ? L('הניווט יעדיף כחולים, ואדום רק כשהדרך בכחולים ארוכה בהרבה', 'Prefers blues, and red only when the blue way is much longer')
+                   : L('הניווט יעדיף אדומים וכחולים, ושחור רק כשהדרך בלעדיו ארוכה בהרבה', 'Prefers reds and blues, and black only when the way without it is much longer')],
+           [0, L('בלי העדפה', 'No preference'), L('הדרך המהירה ביותר ברמה שבחרת', 'The quickest way at the level you chose')],
+           [1, red ? L('מעדיף אדומים', 'Prefer reds') : L('מעדיף שחורים', 'Prefer blacks'),
+               red ? L('הניווט יעדיף אדומים, גם כשהם קצת ארוכים יותר', 'Prefers reds, even when a little longer') : L('הניווט יעדיף שחורים, גם כשהם קצת ארוכים יותר', 'Prefers blacks, even when a little longer')]];
+  el.innerHTML = B.map(function (b) {
+    var on = (GEO.lean || 0) === b[0];
+    return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" title="' + esc(b[2]) + '" onclick="geoLeanPick(' + b[0] + ')">' + b[1] + '</button>';
+  }).join('');
 }
 // the closed line says what is chosen: the level, then a mark for each option on
 // ── relief: the shape of the mountain, shaded from the north-west ─────────
@@ -15584,9 +15646,12 @@ function _geoOptsSum() {
     seg[i].classList.toggle('on', on); seg[i].setAttribute('aria-checked', on ? 'true' : 'false'); seg[i].setAttribute('role', 'radio');
   }
   var C = { 1: ['#1a73e8', L('רק כחולים', 'Blue runs only')], 2: ['#d93025', L('עד אדומים', 'Up to red')], 3: ['#202124', L('גם שחורים', 'Black too')] }[v];
+  _geoLeanPaint(v);
+  if (v >= 2 && GEO.lean) C = [C[0], C[1] + ' · ' + (GEO.lean < 0 ? (v === 2 ? L('אדום רק כשצריך', 'red only when needed') : L('שחור רק כשצריך', 'black only when needed')) : (v === 2 ? L('מעדיף אדומים', 'prefer reds') : L('מעדיף שחורים', 'prefer blacks')))];
   var m = function (ico, t) { return '<span title="' + t + '" aria-label="' + t + '">' + ico + '</span>'; };
   var ck = function (id) { var x = document.getElementById(id); return !!(x && x.checked); };
-  var out = ['<span title="' + C[1] + '" aria-label="' + C[1] + '"><i class="gs-dot" style="background:' + C[0] + ';margin:0"></i></span>'];
+  var lean = v >= 2 && GEO.lean ? '<i class="gs-dot" style="background:' + (GEO.lean < 0 ? (v === 2 ? '#1a73e8' : '#d93025') : C[0]) + ';margin:0 0 0 1px;width:6px;height:6px;opacity:.75"></i>' : '';
+  var out = ['<span title="' + C[1] + '" aria-label="' + C[1] + '"><i class="gs-dot" style="background:' + C[0] + ';margin:0"></i>' + lean + '</span>'];
   if (_geoBoard()) out.push(m('🏂', L('סנובורד', 'Snowboard')));
   if (GEO.rideDown) out.push(m('🚡', L('ירידה בקבינות', 'Riding cabins down')));
   if (window.VOICE && VOICE.on) out.push(m('🔊', L('הדרכה קולית', 'Voice guidance')));
