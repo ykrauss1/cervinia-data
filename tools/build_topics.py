@@ -71,7 +71,7 @@ TOPICS = {
             # "lift pass" is the word British skiers search with, and "Cervino
             # Ski Paradise" the area's own name: both were being searched and
             # neither was in the title or the description (Search Console, 12.12)
-            'title': 'Cervinia ski pass prices 2026/27: €64 a day lift pass, Zermatt, children free, discounts · Cervinia Live',
+            'title': 'Cervinia Ski Pass Prices 2026/27: €64 a Day, Zermatt, Kids Free',
             'h1': 'Cervinia ski pass (lift pass): prices, types and discounts',
             'desc': 'Cervinia lift pass prices for the 2026/27 season (Cervino Ski Paradise): day and multi-day ski passes, Cervinia only or '
                     'international with Zermatt, discounts for children, juniors and seniors, where to buy and how to save.',
@@ -92,11 +92,11 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'Getting to Cervinia: from the airport, by car, parking and the road · Cervinia Live',
+            'title': 'Nearest Airports to Cervinia: Milan, Turin, Bergamo · Getting There',
             'h1': 'Getting to Cervinia: arrival, parking and the road',
-            'desc': 'The way to Cervinia from the Milan, Turin and Bergamo airports: transfers, buses and hire cars, '
-                    'worked out from your landing and return times; parking in the village, the road in winter and '
-                    'emergency numbers.',
+            'desc': 'The nearest airports to Cervinia - Turin, Milan Malpensa and Linate, Bergamo - and the way from each: '
+                    'transfers, buses and hire cars, worked out from your landing and return times; parking in the '
+                    'village, the road in winter and emergency numbers.',
             'full': 'The full site',
             'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
             'other': 'עברית',
