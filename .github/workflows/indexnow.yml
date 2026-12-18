@@ -1,0 +1,47 @@
+# Tell Bing (and the other IndexNow engines) which pages changed, right after
+# they go live, so a change shows in Bing - and in ChatGPT, which searches
+# through Bing - in days rather than weeks. 18.12.2026.
+# The key is public by design: IndexNow checks that the file 55ac2e09eab0e274a2ac416132896348.txt at the
+# root of the site holds it, which proves the site is ours.
+name: IndexNow
+on:
+  push:
+    branches: [main]
+    paths: ['**/index.html', 'index.html', 'sitemap.xml']
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - name: Wait for GitHub Pages to publish
+        run: sleep 150
+      - name: Send the changed pages
+        env:
+          KEY: 55ac2e09eab0e274a2ac416132896348
+          ALL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess, urllib.request
+          site = 'https://cervinialive.co.il'
+          urls = re.findall(r'<loc>([^<]+)</loc>', open('sitemap.xml', encoding='utf-8').read())
+          if os.environ.get('ALL') != 'true':
+              changed = subprocess.run(['git', 'diff', '--name-only', 'HEAD~1', 'HEAD'], capture_output=True, text=True).stdout.split()
+              want = set()
+              for f in changed:
+                  if f == 'sitemap.xml': continue
+                  p = '/' + f[:-len('index.html')] if f.endswith('index.html') else None
+                  if p is not None: want.add(site + p)
+              urls = [u for u in urls if u in want]
+          if not urls:
+              print('nothing to send'); raise SystemExit(0)
+          body = json.dumps({'host': 'cervinialive.co.il', 'key': os.environ['KEY'],
+                             'keyLocation': site + '/' + os.environ['KEY'] + '.txt', 'urlList': urls[:10000]}).encode()
+          req = urllib.request.Request('https://api.indexnow.org/indexnow', data=body,
+                                       headers={'Content-Type': 'application/json; charset=utf-8'})
+          try:
+              r = urllib.request.urlopen(req, timeout=30); print('IndexNow', r.status, len(urls), 'pages')
+          except urllib.error.HTTPError as e:
+              print('IndexNow refused', e.code, e.read()[:300]); raise SystemExit(1)
+          PY
