@@ -2170,7 +2170,7 @@ html[data-panel] #kidsModal .panel-share:not(.inline) { top: -40px !important; i
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.239';
+  var v='v19.240';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -31109,7 +31109,8 @@ var SF_RESORTS = [
 var SF_Q = [
   ['lvl', ['רמת הגלישה', 'Skiing level'], [['beg', ['מתחילים', 'Beginners']], ['mid', ['בינוניים', 'Intermediate']], ['adv', ['מתקדמים', 'Advanced']], ['mix', ['קבוצה מעורבת', 'Mixed group']]]],
   ['kids', ['ילדים', 'Children'], [['no', ['בלי', 'None']], ['small', ['קטנים (גן שלג)', 'Small (snow kindergarten)']], ['big', ['גדולים', 'Older']]]],
-  ['bud', ['תקציב לסקי פס', 'Ski pass budget'], [['low', ['זול (עד €65 ליום)', 'Cheap (up to €65 a day)']], ['mid', ['בינוני (עד €80)', 'Medium (up to €80)']], ['any', ['לא משנה', 'Any']]]],
+  ['bud', ['תקציב לסקי פס', 'Ski pass budget'], [['low', ['זול (עד €65 ליום)', 'Cheap (up to €65 a day)']], ['mid', ['בינוני (עד €80)', 'Medium (up to €80)']], ['own', ['אחר…', 'Other…']], ['any', ['לא משנה', 'Any']]]],
+  ['tb', ['תקציב לכל הטיול, לאדם', 'Whole-trip budget, per person'], [['1000', ['עד €1,000', 'Up to €1,000']], ['1500', ['עד €1,500', 'Up to €1,500']], ['2000', ['עד €2,000', 'Up to €2,000']], ['own', ['אחר…', 'Other…']], ['any', ['רק להראות עלות', 'Just show the cost']]]],
   ['drv', ['נסיעה מהשדה', 'Drive from the airport'], [['2', ['עד שעתיים', 'Up to 2 hours']], ['3', ['עד שלוש שעות', 'Up to 3 hours']], ['any', ['לא משנה', 'Any']]]],
   ['kos', ['כשרות ושבת', 'Kosher and Shabbat'], [['hotel', ['רוצה מלון כשר', 'I want a kosher hotel']], ['group', ['גם קבוצה כשרה או משלוחים', 'A kosher group or deliveries will do']], ['own', ['מסתדר לבד', "I'll manage on my own"]]]],
   ['when', ['מתי נוסעים', 'When'], [['dec', ['דצמבר', 'December']], ['mid', ['ינואר–מרץ', 'January–March']], ['apr', ['אפריל', 'April']]], 1],
@@ -31124,9 +31125,37 @@ var SF = {};
 function sfOpen() {
   try { _gcEvent('ski-finder/open', 'Ski finder: open'); } catch (e) {}
   sfRender(); openM('skiFinderModal');
+  try { loadFlights().then(sfRenderRes); _costRates().then(sfRenderRes); } catch (e) {}
 }
 function sfPick(q, v) { SF[q] = SF[q] === v ? null : v; sfRender(); }
 function sfReset() { SF = {}; sfRender(); }
+// A rough whole-trip cost per person (18.12, Yossi): the ski pass from the
+// resort's day ticket, the flight from the daily snapshot (cheapest 7-night
+// round trip to the resort's airport in the month), and lodging, car and
+// food as the general ranges of our cost calculator (texts.json cost_ref,
+// checked for Cervinia) - two people to a room and to a car.
+function sfCost(r) {
+  var days = Math.max(1, Math.min(14, +SF.days || 6)), nights = days + 1;
+  var lod = _costRef('lodging_valley') || [150, 350], car = _costRef('car_day') || [40, 110], food = _costRef('food_person_day') || [20, 45];
+  var usd = (typeof COST === 'object' && COST && COST.fx && COST.fx.USD) || 1.08;
+  var fl = null, mon = SF.mon || ({ dec: '2026-12', mid: '2027-02', apr: '2027-04' })[SF.when] || '';
+  var am = _FLIGHTS && _FLIGHTS.apmin && _FLIGHTS.apmin[r.ap];
+  if (am) {
+    if (mon && am[mon]) fl = am[mon].min;
+    else if (!mon) Object.keys(am).forEach(function (k) { if (fl == null || am[k].min < fl) fl = am[k].min; });
+  }
+  var flE = fl != null ? Math.round(fl / usd) : null;
+  // for ranking only: an airport with no price in our check is not cheaper -
+  // it counts as the dearest airport that month that did have one
+  var flS = flE;
+  if (flS == null) { var mx = 0; Object.keys((_FLIGHTS && _FLIGHTS.apmin) || {}).forEach(function (a) { var m = _FLIGHTS.apmin[a]; Object.keys(m).forEach(function (k) { if ((!mon || k === mon) && m[k].min > mx) mx = m[k].min; }); }); flS = Math.round((mx || 300) / usd); }
+  var useCar = SF.car !== 'no';
+  var p = { pass: r.eur * days, fl: flE, lod: [lod[0] * nights / 2, lod[1] * nights / 2], car: useCar ? [car[0] * (nights + 1) / 2, car[1] * (nights + 1) / 2] : [0, 0], food: [food[0] * (nights + 1), food[1] * (nights + 1)], days: days, nights: nights, mon: mon };
+  p.flS = flS;
+  p.lo = Math.round(p.pass + (flE || 0) + p.lod[0] + p.car[0] + p.food[0]);
+  p.hi = Math.round(p.pass + (flE || 0) + p.lod[1] + p.car[1] + p.food[1]);
+  return p;
+}
 function sfScore(r) {
   var why = [], warn = [], s = 50, tot = r.e + r.m + r.d, pe = r.e / tot, pm = r.m / tot, pd = r.d / tot;
   function pct(x) { return Math.round(x * 100) + '%'; }
@@ -31138,6 +31167,12 @@ function sfScore(r) {
   if (SF.kids === 'big') s += (pe + pm - 0.7) * 20;
   if (SF.bud === 'low') { s += r.eur <= 65 ? 14 : -(r.eur - 65); if (r.eur <= 60) why.push(L('יומי זול: כ-€' + r.eur, 'Cheap day ticket: about €' + r.eur)); }
   if (SF.bud === 'mid') s += r.eur <= 80 ? 8 : -(r.eur - 80) * 1.5;
+  if (SF.bud === 'own' && SF.budMax > 0) { s += r.eur <= SF.budMax ? 14 : -(r.eur - SF.budMax) * 1.5; if (r.eur <= SF.budMax) why.push(L('בתקציב: יומי כ-€' + r.eur, 'In budget: day ticket about €' + r.eur)); else warn.push(L('היומי כ-€' + r.eur + ', מעל התקציב', 'Day ticket about €' + r.eur + ', over budget')); }
+  if (SF.tb && SF.tb !== 'any') {
+    var B = SF.tb === 'own' ? +SF.tbMax : +SF.tb, c = sfCost(r);
+    if (B > 0) { var mid = (c.lo + c.hi) / 2 + (c.fl == null ? c.flS : 0); s += mid <= B ? 14 : -(mid - B) / 25;
+      if (c.hi + (c.fl == null ? c.flS : 0) <= B) why.push(L('נכנס בתקציב', 'Within budget')); else if (c.lo + (c.fl == null ? c.flS : 0) > B) warn.push(L('כנראה מעל התקציב', 'Probably over budget')); }
+  }
   if (SF.drv === '2') { s += r.dr <= 120 ? 14 : -(r.dr - 120) / 3; }
   if (SF.drv === '3') { s += r.dr <= 180 ? 8 : -(r.dr - 180) / 2; if (r.dr > 180) warn.push(L('יותר משלוש שעות מהשדה', 'More than three hours from the airport')); }
   var kl = r.kos ? r.kos.l : 0;
@@ -31161,12 +31196,20 @@ function sfRender() {
   if (!q || !out) return;
   var chip = 'display:inline-block;margin:0 4px 6px 0;padding:6px 11px;border-radius:16px;font-size:0.78rem;cursor:pointer;font-family:inherit;line-height:1.3;';
   function group(g) {
+    var inp = 'margin:0 4px;padding:4px 6px;border:1.5px solid #c5d8ee;border-radius:7px;font-family:inherit;font-size:0.82rem;';
+    var tbx = (g[0] === 'tb' && SF.tb) ? '<div style="font-size:0.78rem;color:#33455c;margin:2px 0 4px;line-height:2.2;">'
+      + (SF.tb === 'own' ? L('עד', 'Up to') + ' €<input id="sf-tbmax" type="number" inputmode="numeric" min="300" max="10000" step="100" value="' + (SF.tbMax || '') + '" placeholder="1200" oninput="SF.tbMax=+this.value||0;sfRenderRes()" style="width:80px;' + inp + '" dir="ltr">' + L('לאדם', 'per person') + ' · ' : '')
+      + L('ימי סקי', 'Ski days') + '<input id="sf-days" type="number" inputmode="numeric" min="1" max="14" value="' + (SF.days || 6) + '" oninput="SF.days=+this.value||6;sfRenderRes()" style="width:52px;' + inp + '" dir="ltr">'
+      + ' · ' + L('חודש', 'Month') + '<select onchange="SF.mon=this.value;sfRenderRes()" style="' + inp + '">'
+      + [['', L('הזול בעונה', 'cheapest in season')], ['2026-12', L('דצמבר', 'December')], ['2027-01', L('ינואר', 'January')], ['2027-02', L('פברואר', 'February')], ['2027-03', L('מרץ', 'March')], ['2027-04', L('אפריל', 'April')]]
+        .map(function (m) { return '<option value="' + m[0] + '"' + ((SF.mon || '') === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' : '';
+    var own = (g[0] === 'bud' && SF.bud === 'own') ? '<div style="font-size:0.78rem;color:#33455c;margin:2px 0 4px;">' + L('עד', 'Up to') + ' €<input id="sf-budmax" type="number" inputmode="numeric" min="20" max="200" step="5" value="' + (SF.budMax || '') + '" placeholder="70" oninput="SF.budMax=+this.value||0;sfRenderRes()" style="width:70px;margin:0 4px;padding:4px 6px;border:1.5px solid #c5d8ee;border-radius:7px;font-family:inherit;font-size:0.82rem;" dir="ltr">' + L('ליום למבוגר', 'a day for an adult') + '</div>' : '';
     return '<div style="margin-bottom:8px;"><div style="font-size:0.78rem;font-weight:bold;color:#1a3a6c;margin-bottom:4px;">' + L(g[1][0], g[1][1]) + '</div>'
       + g[2].map(function (o) {
         var on = SF[g[0]] === o[0];
         return '<button type="button" onclick="sfPick(\'' + g[0] + '\',\'' + o[0] + '\')" style="' + chip
           + (on ? 'border:1.5px solid #1a4b8c;background:#1a4b8c;color:#fff;font-weight:bold;' : 'border:1.5px solid #c5d8ee;background:#fff;color:#1a3a6c;') + '">' + L(o[1][0], o[1][1]) + '</button>';
-      }).join('') + '</div>';
+      }).join('') + own + tbx + '</div>';
   }
   var main = SF_Q.filter(function (g) { return !g[3]; }), more = SF_Q.filter(function (g) { return g[3]; });
   var nMore = more.filter(function (g) { return SF[g[0]]; }).length;
@@ -31175,6 +31218,11 @@ function sfRender() {
     + L('עוד שאלות: מתי, גודל, רכב, מי שלא גולש, פרירייד, מדינה נוספת, נוף', 'More: when, size, car, non-skiers, freeride, another country, scenery')
     + (nMore ? ' (' + nMore + ')' : '') + '</summary>' + more.map(group).join('') + '</details>'
     + (Object.keys(SF).some(function (k) { return k !== '_more' && SF[k]; }) ? '<button type="button" onclick="sfReset()" style="margin-top:4px;padding:5px 10px;border:none;background:none;color:#8a95a3;font-size:0.76rem;cursor:pointer;font-family:inherit;text-decoration:underline;">' + L('לנקות את התשובות', 'Clear the answers') + '</button>' : '');
+  sfRenderRes();
+}
+function sfRenderRes() {
+  var out = document.getElementById('sf-res');
+  if (!out) return;
   var res = SF_RESORTS.map(function (r) { var x = sfScore(r); x.r = r; return x; });
   var n = Object.keys(SF).filter(function (k) { return k !== '_more' && SF[k]; }).length;
   // before any answer: ours first, then by size
@@ -31199,6 +31247,16 @@ function sfCard(x, i, n, top) {
   var why = x.why.length ? '<div style="font-size:0.78rem;color:#1e6b3a;line-height:1.7;">✓ ' + x.why.slice(0, 3).join(' · ') + '</div>' : '';
   var pro = !x.why.length ? '<div style="font-size:0.78rem;color:#33455c;line-height:1.7;">' + L(r.pro[0], r.pro[1]) + '</div>' : '';
   var warn = x.warn.length ? '<div style="font-size:0.76rem;color:#9a5b00;line-height:1.7;">⚠️ ' + x.warn.slice(0, 2).join(' · ') + '</div>' : '';
+  var cost = '';
+  if (SF.tb) {
+    var c = sfCost(r), eu = function (v) { return '€' + _costFmt(v); };
+    cost = '<details style="margin-top:3px;font-size:0.76rem;color:#33455c;"><summary style="cursor:pointer;">💰 ' + L('בערך', 'About') + ' <bdi dir="ltr">' + eu(c.lo) + '–' + eu(c.hi) + '</bdi> ' + L('לאדם, ' + c.nights + ' לילות', 'per person, ' + c.nights + ' nights')
+      + (c.fl == null ? L(' (בלי הטיסה)', ' (flight not included)') : '') + '</summary><div style="line-height:1.8;padding:4px 0 0;">'
+      + L('סקי פס', 'Ski pass') + ': <bdi dir="ltr">' + eu(c.pass) + '</bdi> (' + L(c.days + ' ימים לפי היומי; פס רב-יומי זול יותר', c.days + ' days at the day price; a multi-day pass costs less') + ')<br>'
+      + L('טיסה', 'Flight') + ': ' + (c.fl != null ? '<bdi dir="ltr">' + eu(c.fl) + '</bdi> ' + L('(הזולה ל-7 לילות ' + (c.mon ? 'בחודש' : 'בעונה') + ', לפי הבדיקה היומית שלנו)', '(cheapest 7-night round trip ' + (c.mon ? 'that month' : 'in the season') + ', from our daily check)') : L('לא מצאנו מחיר לשדה הזה בבדיקה היומית — לבדוק בטריפ פיינדר', 'no price for this airport in our daily check — look in Trip Finder')) + '<br>'
+      + L('לינה', 'Lodging') + ': <bdi dir="ltr">' + eu(c.lod[0]) + '–' + eu(c.lod[1]) + '</bdi> · ' + (c.car[1] ? L('רכב', 'Car') + ': <bdi dir="ltr">' + eu(c.car[0]) + '–' + eu(c.car[1]) + '</bdi> · ' : '') + L('אוכל', 'Food') + ': <bdi dir="ltr">' + eu(c.food[0]) + '–' + eu(c.food[1]) + '</bdi><br>'
+      + '<span style="color:#8a95a3;">' + L('לינה, רכב ואוכל: טווחים כלליים מהמחשבון שלנו (נבדקו לצ\'רוויניה), שניים בחדר וברכב. המחירים במקום משתנים בין האתרים.', 'Lodging, car and food: general ranges from our calculator (checked for Cervinia), two to a room and a car. Prices vary between resorts.') + '</span></div></details>';
+  }
   var kos = (SF.kos && r.kos) ? '<div style="font-size:0.76rem;color:#44546b;line-height:1.7;margin-top:3px;">🍽️ ' + L(r.kos.he, r.kos.en)
     + (r.kos.u ? ' <a href="' + r.kos.u + '" target="_blank" rel="noopener">' + L('לאתר המלון', 'Hotel site') + ' ↗</a>' : '')
     + (r.kos.go ? ' <a href="#" onclick="' + r.kos.go + ';return false;">' + L('לחלון הכשרות ←', 'Kosher window →') + '</a>' : '') + '</div>' : '';
@@ -31214,7 +31272,7 @@ function sfCard(x, i, n, top) {
     + '<span style="font-size:0.72rem;color:#8a95a3;">' + L(r.rg[0], r.rg[1]) + '</span>'
     + (n ? '<span style="margin-inline-start:auto;font-size:0.72rem;font-weight:bold;color:' + (fit >= 80 ? '#1e6b3a' : fit >= 55 ? '#1a4b8c' : '#8a95a3') + ';">' + L('התאמה', 'fit') + ' <bdi>' + fit + '%</bdi></span>' : '') + '</div>'
     + '<div style="font-size:0.74rem;color:#5b6b82;margin-top:2px;">' + stats + '</div>' + bar
-    + why + pro + warn + kos + '<div>' + flights + more + '</div></div>';
+    + why + pro + warn + kos + cost + '<div>' + flights + more + '</div></div>';
 }
 function renderSkiItaly(k) {
   function put(id, v) { var e = document.getElementById(id); if (e && v !== undefined) e.innerHTML = v; }

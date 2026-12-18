@@ -380,6 +380,49 @@ function buildOffers(priced) {
 }
 
 /* ------------------------------------------------------------------- */
+/* ---------------------------------------------------------------------
+ *  Pass 3 — the other airports, for the ski finder (18.12)
+ *
+ *  "Which ski resort suits me" puts a flight price beside every resort,
+ *  and the resorts fly into five airports. Malpensa is already in pass 1;
+ *  the other four get one calendar call per month at seven nights only -
+ *  twenty cheap calls a day - and the page keeps the cheapest day of each
+ *  month. A month with no priced day is written as nothing, and the page
+ *  then says so and sends the reader to Trip Finder.
+ * ------------------------------------------------------------------- */
+const AP_WIDE = ['TRN', 'BGY', 'VRN', 'VCE'];
+async function fetchAirportMonths(windows, cal) {
+  const apmin = {};
+  const keep = (ap, label, days) => {
+    let min = null, n = 0;
+    for (const [date, p] of Object.entries(days)) {
+      if (!date.startsWith(label)) continue;
+      n++; if (min == null || p < min) min = p;
+    }
+    if (min != null) { (apmin[ap] = apmin[ap] || {})[label] = { min, n }; }
+  };
+  // Malpensa from what pass 1 already holds
+  for (const w of windows) keep('MXP', w.label, (cal.MXP && cal.MXP[7]) || {});
+  for (const ap of AP_WIDE) {
+    for (const w of windows) {
+      let j = null;
+      for (let attempt = 0; attempt <= CAL_RETRY; attempt++) {
+        j = await post({ priceCalendar: true, origin: ORIGIN, destination: ap,
+                         from: w.from, to: w.to, nights: 7 }, CAL_TIMEOUT);
+        if (j && !j._error && !j._httpError) break;
+        if (attempt < CAL_RETRY) await sleep(900);
+      }
+      const days = {};
+      if (j && j.ok && Array.isArray(j.days))
+        for (const d of j.days) if (d && d.date && d.price != null) days[d.date] = Math.round(Number(d.price));
+      keep(ap, w.label, days);
+      log(`  ${ap} 7n ${w.label}: ${Object.keys(days).length} days`);
+      await sleep(SLEEP_BETWEEN);
+    }
+  }
+  return apmin;
+}
+
 async function main() {
   const t0 = Date.now();
   const windows = seasonWindows();
@@ -396,6 +439,8 @@ async function main() {
   log(`pricing ${cands.length} dates for airline names`);
   const priced = await priceCandidates(cands);
   const offers = buildOffers(priced);
+  let apmin = {};
+  try { apmin = await fetchAirportMonths(windows, cal); } catch (e) { log('airport months failed: ' + e.message); }
   log(`offers: ${offers.map(o => o.kind).join(', ') || 'none'}`);
 
   const payload = {
@@ -406,7 +451,8 @@ async function main() {
     dests: Object.fromEntries(DESTS.map(d => [d.code, { he: d.he, km: d.km }])),
     nights: NIGHTS,
     bands: BANDS,
-    cal, rets, offers
+    cal, rets, offers,
+    apmin   // the cheapest 7-night round trip per airport and month, for the ski finder
   };
 
   // A run that found nothing must not overwrite yesterday's good file with
