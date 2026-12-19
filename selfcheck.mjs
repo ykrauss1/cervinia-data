@@ -4824,7 +4824,8 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
   const T = 'the header button says what it actually opens';
 
   // the label is L('Hebrew', 'English') now; the Hebrew is what is checked
-  const m = src.match(/class="signin-btn">\$\{L\('([^']*)'/) || src.match(/class="signin-btn">([^<]*)<\/button>/);
+  // since 19.12 a phone shows only a person icon, so the name is in title/aria-label
+  const m = src.match(/class="signin-btn"[^>]*aria-label="\$\{L\('([^']*)'/) || src.match(/class="signin-btn">\$\{L\('([^']*)'/) || src.match(/class="signin-btn">([^<]*)<\/button>/);
   if (!m) fail(T, 'the header sign-in button is gone'); else {
     ok();
     // the " / הרשמה" half sits in a span the folded phone header hides
