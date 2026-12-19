@@ -2178,7 +2178,7 @@ html[data-panel] #rentalModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.244';
+  var v='v19.245';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -31182,7 +31182,8 @@ var SF_RESORTS = [
     con: ['כשלוש שעות ויותר מוונציה, והפסגה נמוכה יחסית', 'About three hours or more from Venice, and a fairly low top'] }
 ];
 var SF_Q = [
-  ['lvl', ['רמת הגלישה', 'Skiing level'], [['beg', ['מתחילים', 'Beginners']], ['mid', ['בינוניים', 'Intermediate']], ['adv', ['מתקדמים', 'Advanced']], ['mix', ['קבוצה מעורבת', 'Mixed group']]]],
+  // Yossi, 19.12: blue/red/black is not enough - some ski reds too but prefer blues
+  ['lvl', ['רמת הגלישה', 'Skiing level'], [['beg', ['מתחילים (כחולים)', 'Beginners (blue)']], ['begmid', ['בעיקר כחולים, גם אדומים', 'Mostly blue, some red']], ['mid', ['בינוניים (אדומים)', 'Intermediate (red)']], ['midadv', ['אדומים, וגם שחורים', 'Red, and some black']], ['adv', ['מתקדמים (שחורים)', 'Advanced (black)']], ['mix', ['קבוצה מעורבת', 'Mixed group']]]],
   ['kids', ['ילדים', 'Children'], [['no', ['בלי', 'None']], ['small', ['קטנים (גן שלג)', 'Small (snow kindergarten)']], ['big', ['גדולים', 'Older']]]],
   ['bud', ['תקציב לסקי פס', 'Ski pass budget'], [['low', ['זול (עד €65 ליום)', 'Cheap (up to €65 a day)']], ['mid', ['בינוני (עד €80)', 'Medium (up to €80)']], ['own', ['אחר…', 'Other…']], ['any', ['לא משנה', 'Any']]]],
   ['tb', ['תקציב לכל הטיול, לאדם', 'Whole-trip budget, per person'], [['1000', ['עד €1,000', 'Up to €1,000']], ['1500', ['עד €1,500', 'Up to €1,500']], ['2000', ['עד €2,000', 'Up to €2,000']], ['own', ['אחר…', 'Other…']], ['any', ['רק להראות עלות', 'Just show the cost']]]],
@@ -31202,7 +31203,10 @@ function sfOpen() {
   sfRender(); openM('skiFinderModal');
   try { loadFlights().then(sfRenderRes); _costRates().then(sfRenderRes); } catch (e) {}
 }
-function sfPick(q, v) { SF[q] = SF[q] === v ? null : v; sfRender(); }
+function sfPick(q, v) { SF[q] = SF[q] === v ? null : v; SF._open = null; sfRender(); }
+// a question as one compact row: its label, and a box with the answer or "בחר…";
+// a tap opens the answers as a list under it (Yossi, 19.12: a strip, to take less room)
+function sfToggle(q) { SF._open = SF._open === q ? null : q; sfRender(); }
 function sfReset() { SF = {}; sfRender(); }
 // A rough whole-trip cost per person (18.12, Yossi): the ski pass from the
 // resort's day ticket, the flight from the daily snapshot (cheapest 7-night
@@ -31236,6 +31240,8 @@ function sfScore(r) {
   function pct(x) { return Math.round(x * 100) + '%'; }
   if (SF.lvl === 'beg') { s += (pe - 0.3) * 80; if (pe >= 0.4) why.push(L(pct(pe) + ' מהמסלולים כחולים', pct(pe) + ' of the runs are blue')); if (pe < 0.2) warn.push(L('רק ' + pct(pe) + ' כחולים', 'Only ' + pct(pe) + ' blue')); }
   if (SF.lvl === 'mid') { s += (pm - 0.5) * 60; if (pm >= 0.6) why.push(L(pct(pm) + ' מהמסלולים אדומים', pct(pm) + ' of the runs are red')); }
+  if (SF.lvl === 'begmid') { s += (pe - 0.3) * 60 + Math.min(pm, 0.35) * 40; if (pe >= 0.35 && pm >= 0.25) why.push(L(pct(pe) + ' כחולים ו-' + pct(pm) + ' אדומים', pct(pe) + ' blue and ' + pct(pm) + ' red')); if (pe < 0.2) warn.push(L('רק ' + pct(pe) + ' כחולים', 'Only ' + pct(pe) + ' blue')); }
+  if (SF.lvl === 'midadv') { s += (pm - 0.4) * 40 + Math.min(r.d, 60) / 4 + (pd - 0.1) * 40; if (pm >= 0.4 && r.d >= 15) why.push(L(pct(pm) + ' אדומים ו-' + Math.round(r.d) + ' ק"מ שחורים', pct(pm) + ' red and ' + Math.round(r.d) + ' km black')); if (r.d < 8) warn.push(L('מעט מסלולים שחורים', 'Few black runs')); }
   if (SF.lvl === 'adv') { s += Math.min(r.d, 80) / 3 + (pd - 0.12) * 60 + (r.fr ? 12 : 0); if (r.d >= 20) why.push(L(Math.round(r.d) + ' ק"מ מסלולים שחורים', Math.round(r.d) + ' km of black runs')); if (r.d < 8) warn.push(L('מעט מסלולים קשים', 'Few difficult runs')); }
   if (SF.lvl === 'mix') { var mn = Math.min(pe, pd * 2, pm); s += mn * 80; if (pe >= 0.25 && pd >= 0.1) why.push(L('יש גם כחולים וגם שחורים', 'Both blue and black runs')); }
   if (SF.kids === 'small') { s += (pe - 0.3) * 40 - Math.max(0, r.dr - 120) / 6; if (r.dr <= 120) why.push(L('נסיעה קצרה מהשדה', 'A short drive from the airport')); }
@@ -31290,6 +31296,8 @@ function sfFact(q, r) {
   var kl = r.kos ? r.kos.l : 0;
   switch (q) {
     case 'lvl': return SF.lvl === 'beg' ? L('רק ' + pc(r.e) + ' כחולים', 'only ' + pc(r.e) + ' blue')
+      : SF.lvl === 'begmid' ? L('כחולים ' + pc(r.e) + ', אדומים ' + pc(r.m), 'blue ' + pc(r.e) + ', red ' + pc(r.m))
+      : SF.lvl === 'midadv' ? L('אדומים ' + pc(r.m) + ', ' + Math.round(r.d) + ' ק"מ שחורים', 'red ' + pc(r.m) + ', ' + Math.round(r.d) + ' km black')
       : SF.lvl === 'mid' ? L(pc(r.m) + ' אדומים', pc(r.m) + ' red')
       : SF.lvl === 'adv' ? L(Math.round(r.d) + ' ק"מ שחורים', Math.round(r.d) + ' km black')
       : L('כחולים ' + pc(r.e) + ', שחורים ' + pc(r.d), 'blue ' + pc(r.e) + ', black ' + pc(r.d));
@@ -31351,28 +31359,40 @@ function sfRender() {
       + [['', L('הזול בעונה', 'cheapest in season')], ['2026-12', L('דצמבר', 'December')], ['2027-01', L('ינואר', 'January')], ['2027-02', L('פברואר', 'February')], ['2027-03', L('מרץ', 'March')], ['2027-04', L('אפריל', 'April')]]
         .map(function (m) { return '<option value="' + m[0] + '"' + ((SF.mon || '') === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' : '';
     var own = (g[0] === 'bud' && SF.bud === 'own') ? '<div style="font-size:0.78rem;color:#33455c;margin:2px 0 4px;">' + L('עד', 'Up to') + ' €<input id="sf-budmax" type="number" inputmode="numeric" min="20" max="200" step="5" value="' + (SF.budMax || '') + '" placeholder="70" oninput="SF.budMax=+this.value||0;sfRenderRes()" style="width:70px;margin:0 4px;padding:4px 6px;border:1.5px solid #c5d8ee;border-radius:7px;font-family:inherit;font-size:0.82rem;" dir="ltr">' + L('ליום למבוגר', 'a day for an adult') + '</div>' : '';
-    // the label beside its answers, not above them (Yossi, 18.12: too spread out)
-    return '<div style="display:flex;align-items:baseline;gap:8px;padding:3px 0;border-bottom:1px solid #f0f3f7;"><div style="flex:0 0 96px;font-size:0.74rem;font-weight:bold;color:#1a3a6c;line-height:1.35;">' + L(g[1][0], g[1][1]) + '</div><div style="flex:1;min-width:0;">'
-      + g[2].map(function (o) {
+    // the label beside its answer (Yossi, 18.12: too spread out)
+    var head = '<div style="flex:0 0 96px;font-size:0.74rem;font-weight:bold;color:#1a3a6c;line-height:1.35;">' + L(g[1][0], g[1][1]) + '</div>';
+    if (g[2].length === 1) {   // a yes-only question is a switch, not a list
+      var o1 = g[2][0], on1 = SF[g[0]] === o1[0];
+      return '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #f0f3f7;">' + head
+        + '<button type="button" onclick="sfPick(\'' + g[0] + '\',\'' + o1[0] + '\')" aria-pressed="' + on1 + '" style="' + chip + 'margin:0;' + (on1 ? 'border:1.5px solid #1a4b8c;background:#1a4b8c;color:#fff;font-weight:bold;' : 'border:1.5px solid #c5d8ee;background:#fff;color:#1a3a6c;') + '">' + (on1 ? '✓ ' : '') + L(o1[1][0], o1[1][1]) + '</button></div>';
+    }
+    var cur = g[2].filter(function (o) { return SF[g[0]] === o[0]; })[0], open = SF._open === g[0];
+    var box = '<button type="button" onclick="sfToggle(\'' + g[0] + '\')" aria-expanded="' + open + '" style="flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 10px;border-radius:9px;font-family:inherit;font-size:0.78rem;cursor:pointer;text-align:start;'
+      + (cur ? 'border:1.5px solid #1a4b8c;background:#eef4fc;color:#1a3a6c;font-weight:bold;' : 'border:1.5px solid #c5d8ee;background:#fff;color:#8a95a3;') + '"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
+      + (cur ? L(cur[1][0], cur[1][1]) : L('בחר…', 'Choose…')) + '</span><span aria-hidden="true" style="color:#5a6b80;">' + (open ? '▴' : '▾') + '</span></button>';
+    var list = open ? '<div role="listbox" style="margin:4px 0 4px 0;border:1.5px solid #c5d8ee;border-radius:10px;background:#fff;overflow:hidden;box-shadow:0 4px 14px rgba(26,58,108,0.12);">'
+      + g[2].map(function (o, i) {
         var on = SF[g[0]] === o[0];
-        return '<button type="button" onclick="sfPick(\'' + g[0] + '\',\'' + o[0] + '\')" style="' + chip
-          + (on ? 'border:1.5px solid #1a4b8c;background:#1a4b8c;color:#fff;font-weight:bold;' : 'border:1.5px solid #c5d8ee;background:#fff;color:#1a3a6c;') + '">' + L(o[1][0], o[1][1]) + '</button>';
-      }).join('') + own + tbx + '</div></div>';
+        return '<button type="button" role="option" aria-selected="' + on + '" onclick="sfPick(\'' + g[0] + '\',\'' + o[0] + '\')" style="display:block;width:100%;text-align:start;padding:8px 12px;border:none;' + (i ? 'border-top:1px solid #f0f3f7;' : '') + 'font-family:inherit;font-size:0.8rem;cursor:pointer;'
+          + (on ? 'background:#1a4b8c;color:#fff;font-weight:bold;' : 'background:#fff;color:#1a3a6c;') + '">' + (on ? '✓ ' : '') + L(o[1][0], o[1][1]) + '</button>';
+      }).join('') + '</div>' : '';
+    return '<div style="padding:3px 0;border-bottom:1px solid #f0f3f7;"><div style="display:flex;align-items:center;gap:8px;">' + head + box + '</div>' + list + own + tbx + '</div>';
   }
   var main = SF_Q.filter(function (g) { return !g[3]; }), more = SF_Q.filter(function (g) { return g[3]; });
   var nMore = more.filter(function (g) { return SF[g[0]]; }).length;
+  var answered = Object.keys(SF).some(function (k) { return k !== '_more' && k !== '_open' && SF[k]; });
   q.innerHTML = main.map(group).join('')
     + '<details id="sf-more"' + (nMore || SF._more ? ' open' : '') + ' ontoggle="SF._more=this.open" style="margin-top:2px;"><summary style="cursor:pointer;font-size:0.76rem;font-weight:bold;color:#1a4b8c;margin:6px 0 4px;">'
     + L('עוד שאלות: מתי, גודל, רכב, מי שלא גולש, פרירייד, מדינה נוספת, נוף', 'More: when, size, car, non-skiers, freeride, another country, scenery')
     + (nMore ? ' (' + nMore + ')' : '') + '</summary>' + more.map(group).join('') + '</details>'
-    + (Object.keys(SF).some(function (k) { return k !== '_more' && SF[k]; }) ? '<button type="button" onclick="sfReset()" style="margin-top:4px;padding:5px 10px;border:none;background:none;color:#8a95a3;font-size:0.76rem;cursor:pointer;font-family:inherit;text-decoration:underline;">' + L('לנקות את התשובות', 'Clear the answers') + '</button>' : '');
+    + (answered ? '<button type="button" onclick="sfReset()" style="margin-top:4px;padding:5px 10px;border:none;background:none;color:#8a95a3;font-size:0.76rem;cursor:pointer;font-family:inherit;text-decoration:underline;">' + L('לנקות את התשובות', 'Clear the answers') + '</button>' : '');
   sfRenderRes();
 }
 function sfRenderRes() {
   var out = document.getElementById('sf-res');
   if (!out) return;
   var res = SF_RESORTS.map(function (r) { var x = sfScore(r); x.r = r; x.parts = sfParts(r); return x; });
-  var n = Object.keys(SF).filter(function (k) { return k !== '_more' && SF[k]; }).length;
+  var n = Object.keys(SF).filter(function (k) { return k !== '_more' && k !== '_open' && SF[k]; }).length;
   // before any answer: ours first, then by size
   res.sort(n ? function (a, b) { return b.s - a.s || a.r.dr - b.r.dr; } : function (a, b) { return (b.r.home || 0) - (a.r.home || 0) || (b.r.mix || b.r.km) - (a.r.mix || a.r.km); });
   var top = res[0].s;
