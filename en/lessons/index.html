@@ -2179,7 +2179,7 @@ html[data-panel] #lessonsModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.245';
+  var v='v19.246';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -28279,7 +28279,7 @@ async function saveProfile() {
         const { data: { session } } = await sbNow.auth.getSession();
         const loginEmail = session && session.user && session.user.email;
         if (!loginEmail) { showProfileMsg(L('צריך להתחבר מחדש כדי לשנות סיסמה', 'You need to sign in again to change your password'), 'error'); return; }
-        const check = await sbNow.auth.signInWithPassword({ email: loginEmail, password: oldPass || '' });
+        const check = await sbNow.auth.signInWithPassword({ email: loginEmail, password: oldPass || '', options: await clAuthOpts() });
         if (check.error) { showProfileMsg(L('סיסמה נוכחית שגויה', 'The current password is wrong'), 'error'); return; }
         const upd = await sbNow.auth.updateUser({ password: newPass });
         if (upd.error) { showProfileMsg(L('הסיסמה לא עודכנה. נסה שוב.', 'The password was not updated. Try again.'), 'error'); return; }
@@ -28776,6 +28776,46 @@ try {
 }
 function getSB() { return _sb; }
 
+// ── Bot check on sign-up / sign-in (Cloudflare Turnstile, Yossi 20.12) ──
+// Invisible: most people never see it; when Cloudflare is unsure it shows one
+// checkbox at the bottom of the screen. Supabase checks the token once
+// "Enable CAPTCHA" is on in Authentication > Bot and Abuse Protection.
+// The same site key is in trip-finder js/11-auth.js: both sites sign in to
+// the same project, so both must send a token before that switch is turned on.
+// Empty key = no check (the token is simply not sent).
+var CL_TURNSTILE_KEY = '';
+var _tsWid = null, _tsWait = [], _tsLoading = null;
+function _tsLoad() {
+  if (window.turnstile) return Promise.resolve();
+  if (_tsLoading) return _tsLoading;
+  _tsLoading = new Promise(function (res, rej) {
+    var s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true; s.onload = function () { res(); }; s.onerror = function () { _tsLoading = null; rej(new Error('turnstile')); };
+    document.head.appendChild(s);
+  });
+  return _tsLoading;
+}
+function _tsDone(tok) { var w = _tsWait; _tsWait = []; w.forEach(function (f) { f(tok); }); }
+function clCaptcha() {
+  if (!CL_TURNSTILE_KEY) return Promise.resolve(null);
+  return new Promise(function (resolve) {
+    var t = setTimeout(function () { resolve(null); }, 15000);
+    _tsWait.push(function (tok) { clearTimeout(t); resolve(tok); });
+    _tsLoad().then(function () {
+      if (_tsWid === null) {
+        var box = document.getElementById('cl-ts');
+        if (!box) { box = document.createElement('div'); box.id = 'cl-ts'; box.style.cssText = 'position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:100000;'; document.body.appendChild(box); }
+        _tsWid = window.turnstile.render(box, { sitekey: CL_TURNSTILE_KEY, execution: 'execute', appearance: 'interaction-only',
+          language: (window.LANG === 'en' ? 'en' : 'he'),
+          callback: function (tok) { _tsDone(tok); }, 'error-callback': function () { _tsDone(null); }, 'expired-callback': function () {} });
+      } else { try { window.turnstile.reset(_tsWid); } catch (e) {} }
+      window.turnstile.execute(_tsWid);
+    }).catch(function () { _tsDone(null); });
+  });
+}
+async function clAuthOpts(extra) { var tok = await clCaptcha(); var o = extra || {}; if (tok) o.captchaToken = tok; return o; }
+
 // ── Supabase auth helpers ──
 async function supabaseRegister(username, email, password) {
   const sb = getSB(); if (!sb) return { error: 'Supabase not ready' };
@@ -28792,7 +28832,7 @@ async function supabaseRegister(username, email, password) {
   const { data, error } = await sb.auth.signUp({
     email: internalEmail,
     password,
-    options: { data: { username } }
+    options: await clAuthOpts({ data: { username } })
   });
   if (error) return { error: error.message };
   // שמור מייל אמיתי ומייל פנימי בפרופיל
@@ -28812,7 +28852,7 @@ async function supabaseLogin(username, password) {
   // מצא את המייל הפנימי מהפרופיל
   const { data: internalEmail } = await sb.rpc('cl_login_email', { p_username: username });
   if (!internalEmail) return { error: L('שם משתמש לא קיים במערכת', 'This username does not exist') };
-  const { data, error } = await sb.auth.signInWithPassword({ email: internalEmail, password });
+  const { data, error } = await sb.auth.signInWithPassword({ email: internalEmail, password, options: await clAuthOpts() });
   if (error) return { error: L('שם משתמש או סיסמה שגויים', 'Wrong username or password') };
   return { data };
 }
