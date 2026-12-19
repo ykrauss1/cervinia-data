@@ -71,3 +71,11 @@ chats must know.
 - Google sign-in (18.12): button in authModal shows only when the Google provider is on. A first
   Google sign-in picks a username (clPickUsername -> rpc cl_register_oauth, supabase/sql/cl_google.sql).
   Trip Finder signs in to the same project (its saved searches: table tf_saved).
+
+## Set up on 20.12.2026 (bot check)
+- Cloudflare Turnstile (widget "CerviniaLive + Trip Finder sign-in", Managed, hostnames cervinialive.co.il and
+  ykrauss1.github.io) is ENFORCED by Supabase (Authentication > Bot and Abuse Protection). Every password
+  sign-in, sign-up and password check must pass options.captchaToken: use clAuthOpts() (index.html) /
+  tfCaptcha() (trip-finder js/11-auth.js). A new auth call without it fails with "no captcha_token found".
+  Site key CL_TURNSTILE_KEY / TF_TURNSTILE_KEY (public); the secret is only in Supabase. Google sign-in is not affected.
+- The check starts when the sign-in window opens (clCaptchaWarm / tfCaptchaWarm). Admin > 🔧 מערכת shows its state.
