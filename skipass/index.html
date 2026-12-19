@@ -6559,6 +6559,16 @@ In January Shabbat begins in the village after four in the afternoon, and it is 
                     </div>
                 </div>
 
+                <!-- Bot check on sign-up and sign-in (Cloudflare Turnstile). The site
+                     sends a token whenever CL_TURNSTILE_KEY is set; the on/off switch
+                     that makes Supabase demand it lives in the Supabase dashboard
+                     (a browser cannot hold the key that would change it). 20.12 -->
+                <div style="background:white;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,0.06);margin-bottom:12px;">
+                    <div style="font-size:0.82rem;font-weight:bold;color:#333;margin-bottom:4px;">🤖 הגנה מרובוטים בהרשמה ובכניסה</div>
+                    <div style="font-size:0.7rem;color:#9aa5b1;margin-bottom:8px;line-height:1.6;">בדיקה שקופה של Cloudflare Turnstile: רוב המשתמשים לא רואים כלום, ורק כשיש ספק מופיעה תיבת סימון אחת. חלה על צרוויניה לייב ועל Trip Finder.</div>
+                    <div id="admin-bot" style="font-size:0.78rem;color:#555;line-height:1.9;"></div>
+                </div>
+
                 <!-- Google search: how people find the site in Google (Search Console,
                      through the search-stats function - an admin only). 19.11 -->
                 <div style="background:white;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,0.06);margin-bottom:12px;">
@@ -28782,7 +28792,7 @@ function getSB() { return _sb; }
 // The same site key is in trip-finder js/11-auth.js: both sites sign in to
 // the same project, so both must send a token before that switch is turned on.
 // Empty key = no check (the token is simply not sent).
-var CL_TURNSTILE_KEY = '';
+var CL_TURNSTILE_KEY = '0x4AAAAAAG4Gb1182nsKibxt';
 var _tsWid = null, _tsWait = [], _tsLoading = null;
 function _tsLoad() {
   if (window.turnstile) return Promise.resolve();
@@ -36406,6 +36416,30 @@ async function _admRenderUsers() {
 
     // Partner clicks for the dashboard: one public-counter question per
     // partner and span (week, month, since the start). A 404 means none.
+    // Is the bot check on? A sign-in with a made-up account and no token
+    // tells: Supabase answers "captcha" when it demands one, else "invalid".
+    async function _admBot() {
+        var host = document.getElementById('admin-bot'); if (!host) return;
+        var sb = getSB(); var on = null;
+        host.innerHTML = '<div style="color:#aaa;">בודק…</div>';
+        try {
+            var r = await sb.auth.signInWithPassword({ email: 'bot-check-' + Date.now() + '@cervinialive.app', password: 'x-' + Math.random() });
+            var m = (r && r.error && r.error.message || '').toLowerCase();
+            on = /captcha/.test(m) ? true : (m ? false : null);
+        } catch (e) {}
+        var key = !!CL_TURNSTILE_KEY;
+        var ok = '<span style="color:#1a7f37;">✓</span>', no = '<span style="color:#b42318;">✗</span>';
+        var link = 'https://supabase.com/dashboard/project/cdgqodtbdhsqkvcgcdlm/auth/protection';
+        host.innerHTML =
+            '<div>' + ok + ' הקוד באתר מוכן (צרוויניה לייב ו-Trip Finder)</div>' +
+            '<div>' + (key ? ok + ' מפתח האתר של Cloudflare מוגדר' : no + ' עוד אין מפתח אתר של Cloudflare') + '</div>' +
+            '<div>' + (on === true ? ok + ' <b>פעיל</b>: Supabase דורש את הבדיקה' : on === false ? '⚪ <b>כבוי</b>: Supabase לא דורש את הבדיקה' : '❔ לא הצלחתי לבדוק את המצב') + '</div>' +
+            (key
+              ? '<a href="' + link + '" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:6px 12px;border-radius:8px;background:#1a4b8c;color:#fff;text-decoration:none;font-size:0.76rem;">' + (on ? 'לכיבוי' : 'להפעלה') + ' ב-Supabase ←</a>' +
+                '<div style="font-size:0.7rem;color:#9aa5b1;margin-top:4px;">שם: Enable CAPTCHA protection, ספק Turnstile, והמפתח הסודי מ-Cloudflare. אחרי שינוי, לחזור לכאן ולרענן.</div>'
+              : '<div style="font-size:0.7rem;color:#b42318;margin-top:4px;">אין להפעיל ב-Supabase לפני שיש מפתח אתר כאן, אחרת אף אחד לא יוכל להתחבר עם סיסמה.</div>');
+    }
+
     async function _admAff() {
         var host = document.getElementById('admin-aff');
         if (!host || typeof AFF_PATHS === 'undefined') return;
@@ -36614,6 +36648,7 @@ async function _admRenderUsers() {
         // posts the forum actually held.
         _admVisits();
         _admAff();
+        _admBot();
         _admVisitDetail('week');
         _admSearch(28);
         const postsData = (typeof allPosts !== 'undefined' && allPosts) ? allPosts : [];
