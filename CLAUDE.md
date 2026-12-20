@@ -25,7 +25,7 @@ chats must know.
 - Topic-page questions and answers live in tools/topic_faq.py. Prices in them are placeholders
   such as `{CV:1:Adult}`, `{ZM:0:Adult}`, `{ZADD:Adult}`, `{KEYCARD}`, `{INS}`, `{BORN:Junior}`,
   filled at build time from the price list in texts.json (skipass.prices, skipass.age_bands).
-  Do not type prices into the answers. Not covered by the list: mini club €90, Zermatt locker CHF 12,
+  Do not type prices into the answers. Not covered by the list: mini club €90, Zermatt locker CHF 12, getting-there bus fares (Linea Blu €3.30) and drive times,
   the words "2026/27" - check them each season.
 - Partner clicks are GoatCounter events `aff/<kind>/<partner>` (`_affTrack`, `AFF_PATHS` in index.html).
   A new partner link needs a line in `_affKind` and in `AFF_PATHS`. The admin card "🤝 שיתופי פעולה" reads them.

@@ -47,6 +47,30 @@ FAQ = {
              "Before paying, ask the owner for an ordinary key and where the light sensors are."),
         ],
     },
+    'getting-there': {
+        'he': [
+            ("מה שדה התעופה הכי קרוב לצ'רוויניה?",
+             "טורינו (Turin), כ-118 ק\"מ וכשעה ו-40 דקות נסיעה, אבל אין אליו טיסות ישירות מישראל. "
+             "ממילאנו מלפנסה (Malpensa), שיש אליו טיסות ישירות, הדרך היא כ-171 ק\"מ, כשעתיים ורבע. "
+             "ברגמו (Bergamo) רחוק יותר: כ-232 ק\"מ, כשלוש שעות ורבע."),
+            ("יש אוטובוס ישיר משדה התעופה לצ'רוויניה?",
+             "לא. האוטובוס של Arriva ממלפנסה מגיע עד Châtillon, וצריך להזמין אותו 24 שעות מראש. "
+             "משם עולים בקו המקומי Linea Blu לצ'רוויניה, שעולה €3.30 ונוסע כשעה."),
+            ("כמה זמן לוקחת העלייה משאטיון לצ'רוויניה?",
+             "זה 27 ק\"מ של סרפנטינות. בחורף כדאי להוסיף כרבע שעה לזמן הנסיעה."),
+        ],
+        'en': [
+            ("What is the nearest airport to Cervinia?",
+             "Turin, about 118 km and an hour and 40 minutes by road, but it has no direct flights from Israel. "
+             "From Milan Malpensa, which does, it is about 171 km, around two and a quarter hours. "
+             "Bergamo is further: about 232 km, around three and a quarter hours."),
+            ("Is there a direct bus from the airport to Cervinia?",
+             "No. The Arriva bus from Malpensa goes as far as Châtillon and has to be booked 24 hours ahead. "
+             "From there the local Linea Blu bus climbs to Cervinia: €3.30, about an hour."),
+            ("How long is the drive up from Châtillon to Cervinia?",
+             "It is 27 km of hairpin bends. In winter, allow about a quarter of an hour more."),
+        ],
+    },
     'skipass': {
         'he': [
             ("כמה עולה סקי פס בצ'רוויניה?",

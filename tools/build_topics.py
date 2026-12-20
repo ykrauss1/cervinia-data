@@ -46,7 +46,7 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'Kosher food and Shabbat in Cervinia: Shabbat times, where to buy kosher, Milan and Turin · Cervinia Live',
+            'title': 'Kosher Food in Cervinia: Shabbat Times, Kosher Shops, Milan & Turin',
             'h1': 'Kosher and Shabbat in Cervinia',
             'desc': 'Shabbat and daily times in Cervinia; what you can buy kosher in the supermarket in the village and '
                     'across Italy, with the certifying body of each product; restaurants, groceries, synagogues and '
@@ -105,7 +105,7 @@ TOPICS = {
     'ski-italy': {
         'modal': 'skiItalyModal',
         'he': {
-            'title': 'אתרי הסקי של צפון איטליה: איזה שדה תעופה משרת כל אתר · צ׳רוויניה לייב',
+            'title': 'סקי באיטליה: אתרי הסקי בצפון איטליה והשדה הקרוב לכל אחד',
             'h1': 'אתרי הסקי של צפון איטליה',
             'desc': 'מפת אתרי הסקי של צפון איטליה לפי אזור: עמק אאוסטה, פיימונטה, לומברדיה והדולומיטים; איזה שדה '
                     'תעופה משרת כל אתר, מרחקי נסיעה, השמות הגדולים והחלופות.',
