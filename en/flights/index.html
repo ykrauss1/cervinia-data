@@ -1131,6 +1131,8 @@ th { background: #f8f9fa; font-size: 0.9rem; color: #555; }
         .result-link.rl-hl { border:1.5px solid #6ea8ef; background:#f3f8ff; box-shadow:0 1px 6px rgba(26,115,232,0.12); }
         .result-link.rl-hl .rl-title { color:#0f4f9e; }
         .result-link.rl-hl .rl-arrow { color:#1a73e8; }
+        .result-link.rl-hl { padding-top:12px; padding-bottom:12px; border-width:2px; }
+        .rl-badge { display:inline-block; margin-inline-start:6px; padding:1px 8px; border-radius:999px; background:#1a73e8; color:#fff; font-size:0.66rem; font-weight:bold; vertical-align:2px; }
         .result-link .rl-icon { font-size:1.4rem; flex-shrink:0; }
         .result-link .rl-ico-img { width:1.45rem; height:1.45rem; display:block; }
         .result-link .rl-body { flex:1; }
@@ -2179,7 +2181,7 @@ html[data-panel] #hotelModal .panel-share:not(.inline) { top: -40px !important; 
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.248';
+  var v='v19.249';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -19039,6 +19041,8 @@ function _svcIcon(sym) {
        + '<use href="#' + sym + '"/></svg>';
 }
 
+// the label on the first car link: it is the one that carries every detail
+function _ebBadge() { return ' <span class="rl-badge">' + L('הכי מדויק', 'Most precise') + '</span>'; }
 function makeResultLinks(links) {
   return '<div style="margin-top:4px;">' + links.map(l =>
     '<a href="' + l.url + '" target="_blank" class="result-link' + (l.hl ? ' rl-hl' : '') + '">'
@@ -19073,7 +19077,7 @@ function _resLabel() {
   if (!el) return;
   el.innerHTML = RES.i < 0
     ? L('בחר אתר, או התחל מהראשון ▸', 'Pick a site, or start with the first ▸')
-    : '<b>' + (RES.i + 1) + '/' + RES.links.length + '</b> · ' + RES.links[RES.i].title;
+    : '<b>' + (RES.i + 1) + '/' + RES.links.length + '</b> · ' + String(RES.links[RES.i].title).replace(/\s*<span class="rl-badge">.*?<\/span>/, '');
 }
 function _resDecorate(name, srcId, boxId) {
   var box = document.getElementById(boxId);
@@ -19790,11 +19794,13 @@ function searchCar() {
       desc: picked.length ? picked.join(L(' ו', ' and ')) + L(' — לסמן בדף', ' — tick them on the site') : L('השוואת מחירים', 'Price comparison'),
       url: skyCarUrl(cCode, dr.ci, dr.co) },
   ];
+  // EconomyBookings first and highlighted: our partner, and the only link that
+  // carries the dates, the hours and the choices (Yossi, 20.12)
   if (EB_PLC[cCode])
-    links.push({ icon: '🚗', title: 'EconomyBookings', desc: L('השוואת מחירים ב' + TP_AP_HE[cCode] + ' — התאריכים, השעות' + (picked.length ? ' ו' + picked.join(' ו') : '') + ' עוברים בקישור', 'Price comparison at ' + TP_AP_EN[cCode] + ' — dates, times' + (picked.length ? ', ' + picked.join(', ') : '') + ' passed on in the link'),
+    links.unshift({ hl: true, icon: '🚗', title: 'EconomyBookings' + _ebBadge(), desc: L('השוואת מחירים ב' + TP_AP_HE[cCode] + ' — התאריכים, השעות' + (picked.length ? ' ו' + picked.join(' ו') : '') + ' עוברים בקישור', 'Price comparison at ' + TP_AP_EN[cCode] + ' — dates, times' + (picked.length ? ', ' + picked.join(', ') : '') + ' passed on in the link'),
       url: _ebResults({ ap: cCode, ci: dr.ci, co: dr.co, up: pickup, back: dropoff, auto: automatic ? true : null, term: !!atTerminal }) });
   else if (TP_LINKS.car[cCode])
-    links.push({ icon: '🚗', title: 'EconomyBookings', desc: L('השוואת מחירים ב' + TP_AP_HE[cCode] + ' — התאריכים נבחרים בדף', 'Price comparison at ' + TP_AP_EN[cCode] + ' — pick the dates on the site'), url: TP_LINKS.car[cCode] });
+    links.unshift({ hl: true, icon: '🚗', title: 'EconomyBookings' + _ebBadge(), desc: L('השוואת מחירים ב' + TP_AP_HE[cCode] + ' — התאריכים נבחרים בדף', 'Price comparison at ' + TP_AP_EN[cCode] + ' — pick the dates on the site'), url: TP_LINKS.car[cCode] });
   try { _rsSave('car', { at: cCode, ci: dr.ci, co: dr.co, up: pickup, back: dropoff, auto: !!automatic, term: !!atTerminal }); } catch (e) {}
   const res = document.getElementById('car-results');
   showResults(res);
@@ -20650,12 +20656,12 @@ function searchAll() {
                                    : L('השוואת מחירים', 'Price comparison'))
       + (cci!==dr.ci ? L(' · תאריכים שונים', ' · different dates') : '');
   const carAirport = airCode === 'MXP' ? 'Milan+Malpensa+Airport' : airCode === 'BGY' ? 'Milan+Bergamo+Airport' : 'Turin+Airport';
+    if (TP_LINKS.car[airCode])   // first and highlighted (Yossi, 20.12)
+      links.push({ kind: 'car', hl: true, icon: '🚗', title: 'EconomyBookings' + _ebBadge(), desc: L('השוואת מחירים ב' + TP_AP_HE[airCode], 'Price comparison at ' + TP_AP_EN[airCode]),
+        url: EB_PLC[airCode] ? _ebResults({ ap: airCode, ci: cci, co: cco, up: pickup, back: dropoff, auto: automatic ? true : null, term: !!atTerminal }) : TP_LINKS.car[airCode] });
     links.push({ kind: 'car', icon: '🚗', title: 'Kayak', desc: kayakDesc,
                  url: kayakCarUrl(airCode, cci, cco, automatic, atTerminal) });
     links.push({ kind: 'car', icon: '🚗', title: 'Skyscanner', desc: carDesc, url: skyCarUrl(airCode, cci, cco) });
-    if (TP_LINKS.car[airCode])
-      links.push({ kind: 'car', icon: '🚗', title: 'EconomyBookings', desc: L('השוואת מחירים ב' + TP_AP_HE[airCode], 'Price comparison at ' + TP_AP_EN[airCode]),
-        url: EB_PLC[airCode] ? _ebResults({ ap: airCode, ci: cci, co: cco, up: pickup, back: dropoff, auto: automatic ? true : null, term: !!atTerminal }) : TP_LINKS.car[airCode] });
   }
 
   // רנדר תוצאות בתיבות
