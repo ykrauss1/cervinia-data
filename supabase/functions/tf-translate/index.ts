@@ -53,6 +53,9 @@ const ALLOW_ORIGINS = [
   "https://cervinialive.co.il",
   "https://www.cervinialive.co.il",
   "https://ykrauss1.github.io",
+  // Trip Finder's own address since 20.12.2026 (the free-text search failed there without it)
+  "https://tripfinder.co.il",
+  "https://www.tripfinder.co.il",
 ];
 
 // Short on purpose. The real sentences are one line; the trip parser caps
