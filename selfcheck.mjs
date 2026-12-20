@@ -6737,11 +6737,11 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
   else {
     // our own engine, by the address it points at - a title can be renamed,
     // the destination is the thing that matters
-    if (!r.hrefs.some(h => /ykrauss1\.github\.io\/trip-finder/.test(h))) fail(T,
+    if (!r.hrefs.some(h => /tripfinder\.co\.il|ykrauss1\.github\.io\/trip-finder/.test(h))) fail(T,
       `Kosher Fly is missing from the results; what is offered is ` +
       `${r.shown.join(', ') || '(nothing)'}`); else ok();
     // and it is offered FIRST, before the three foreign engines
-    if (!/trip-finder/.test(r.hrefs[0] || '')) fail(T,
+    if (!/tripfinder\.co\.il|trip-finder/.test(r.hrefs[0] || '')) fail(T,
       `the first flight result points at "${(r.hrefs[0] || '').slice(0, 50)}" and ` +
       `not at our own engine`); else ok();
     if (!r.hrefs.some(h => /kayak\.com\/flights/.test(h))) fail(T,
@@ -10148,13 +10148,13 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     const res = $('flight-results');
     out.head = /ז׳נבה \(GVA\)/.test(res.textContent) && !/ברירת מחדל: מילאנו/.test(res.textContent);
     out.noDirectClaim = !/ללא ישיר/.test(res.textContent);
-    const kf = [...res.querySelectorAll('a')].map(a => a.href).find(h => /trip-finder/.test(h)) || '';
+    const kf = [...res.querySelectorAll('a')].map(a => a.href).find(h => /tripfinder\.co\.il|trip-finder/.test(h)) || '';
     out.kf = /to=GVA/.test(kf) && decodeURIComponent(kf).includes('label=ז׳נבה');
     out.sky = [...res.querySelectorAll('a')].some(a => /skyscanner.*\/tlv\/gva\//.test(a.href));
     out.noMissingPrice = !/אין מחיר שמור/.test($('fl-snapshot').textContent);
     // and Milan is as it was
     sel.value = 'MXP'; searchFlight();
-    const kf2 = [...$('flight-results').querySelectorAll('a')].map(a => a.href).find(h => /trip-finder/.test(h)) || '';
+    const kf2 = [...$('flight-results').querySelectorAll('a')].map(a => a.href).find(h => /tripfinder\.co\.il|trip-finder/.test(h)) || '';
     out.milan = /ברירת מחדל: מילאנו/.test($('flight-results').textContent) && decodeURIComponent(kf2).includes('label=מילאנו');
     resetTripDates();
     closeM('hotelModal');

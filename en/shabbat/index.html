@@ -629,6 +629,20 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .csg-view.flash { opacity:.25; }
 .csg-view video { width:100%; height:100%; object-fit:cover; }
 .csg-frame { position:absolute; inset:9% 6%; border:2px dashed rgba(255,255,255,.55); border-radius:14px; pointer-events:none; }
+/* the size guide: roof on the top line, wheels on the bottom one, so every photo is at the same scale (20.12) */
+.csg-fit { position:absolute; pointer-events:none; border-inline:2px dashed rgba(255,255,255,.35); }
+.csg-fit i { position:absolute; left:0; right:0; height:0; border-top:3px solid #ffd54a; box-shadow:0 0 0 1px rgba(0,0,0,.35); }
+.csg-fit i.t { top:0; } .csg-fit i.b { bottom:0; }
+.csg-fit span { position:absolute; inset-inline-start:6px; font-size:0.7rem; font-weight:700; color:#ffd54a; text-shadow:0 1px 2px #000; }
+.csg-fit span.tl { top:4px; } .csg-fit span.bl { bottom:4px; }
+.csg-fit-h { font-size:0.74rem; color:#ffd54a; margin-top:3px; }
+.csg-torch { position:absolute; top:10px; inset-inline-end:10px; width:46px; height:46px; border-radius:50%; border:none; background:rgba(0,0,0,.45); color:#fff; font-size:1.3rem; cursor:pointer; z-index:2; }
+.csg-torch.on { background:#ffd54a; }
+#cs-sheetv { position:fixed; inset:0; z-index:200003; background:#0a1220; display:flex; flex-direction:column; }
+#cs-sheetv .csv-sc { flex:1; overflow:auto; -webkit-overflow-scrolling:touch; padding:max(66px, env(safe-area-inset-top)) 8px 8px; }
+#cs-sheetv .csv-sc img { width:100%; display:block; border-radius:6px; background:#fff; }
+#cs-sheetv .csv-bar { padding:10px 12px max(14px, env(safe-area-inset-bottom)); }
+#cs-sheetv .csv-bar small { display:block; color:#9fb3cc; font-size:0.74rem; margin-top:6px; text-align:center; }
 .csg-nocam { padding:24px; text-align:center; color:#c8d5e6; font-size:0.9rem; line-height:1.6; }
 .csg-bot { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:12px 10px max(14px, env(safe-area-inset-bottom)); }
 .csg-b { background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.25); border-radius:10px; padding:8px 9px; font:inherit; font-size:0.76rem; cursor:pointer; }
@@ -2181,7 +2195,7 @@ html[data-panel] #kosherModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.250';
+  var v='v19.251';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -23265,7 +23279,8 @@ function _csPaint() {
         + (_csPhone() ? '' : '<div class="cs-pc">💻 ' + L('במחשב אין מצלמה לצלם בה את הרכב, ולכן הכפתור פותח בחירת קובץ: אפשר להוסיף כאן תמונות שכבר צולמו. הצילום עצמו נעשה בטלפון.', 'A computer has no camera to photograph the car with, so the button opens a file picker: photos already taken can be added here. The photographing itself is done on the phone.') + '</div>')
         + rows + prog);
       if (done) h += _csFold('cov', '✅ <b>' + L('בדיקה: האם הכול צולם', 'Check: is everything covered') + '</b>' + (done === CARSHOT_STEPS.length ? ' <span class="pk-n all">✓</span>' : ''),
-        _csCovHtml(all, m) + (done >= 3 ? '<button type="button" class="cs-go cs-bk cs-360b" onclick="cs360(\'' + m + '\')">🔄 ' + L('הרכב ב-<bdi>360°</bdi>, מהתמונות', 'The car in 360°, from the photos') + '<small>' + L('לגרור כדי לסובב את הרכב, תמונה אחרי תמונה סביבו', 'Drag to turn the car, photo by photo round it') + '</small></button>' : ''));
+        _csCovHtml(all, m) + (done >= 3 ? '<button type="button" class="cs-go cs-bk cs-360b" onclick="cs360(\'' + m + '\')">🔄 ' + L('הרכב ב-<bdi>360°</bdi>, מהתמונות', 'The car in 360°, from the photos') + '<small>' + L('לגרור כדי לסובב את הרכב, תמונה אחרי תמונה סביבו', 'Drag to turn the car, photo by photo round it') + '</small></button>' : '')
+          + '<button type="button" class="cs-go cs-bk" onclick="csSheet(\'' + m + '\')">🧩 ' + L('כל הרכב בתמונה אחת', 'The whole car in one picture') + '<small>' + L('החזית, האחור, כל צד מחובר לתמונה אחת, הפינות והגלגלים, בגודל אחיד, עם השעה של כל צילום. לשמור או לשלוח לחברת ההשכרה', 'The front, the rear, each side joined into one picture, the corners and the wheels, at one size, with the time of each photo. To keep, or to send to the rental company') + '</small></button>');
     }
     var nAll = Object.keys(all).length, bk = _csBackupAt(), newer = Object.keys(all).some(function (k) { return (all[k].at || 0) > bk; });
     h += _csFold('bk', '💾 <b>' + L('גיבוי', 'Backup') + '</b>' + (nAll ? (newer ? ' <span class="cs-st later">' + L('יש מה לגבות', 'Not backed up') + '</span>' : ' <span class="cs-st ok">✓ ' + L('גובה', 'Backed up') + '</span>') : ''),
@@ -23539,6 +23554,7 @@ function _csgCam() {
   return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
 }
 function _csgStop() {
+  CSG.torch = false;
   if (CSG.stream) { CSG.stream.getTracks().forEach(function (t) { t.stop(); }); CSG.stream = null; }
   _csgOriOff();
 }
@@ -23569,22 +23585,59 @@ function _csgPaint() {
     ? '<button type="button" class="csg-shot" onclick="csgShoot()" aria-label="' + L('צלם', 'Take') + '"></button>'
     : '<label class="csg-shot csg-file" aria-label="' + L('צלם', 'Take') + '"><input type="file" accept="image/*" capture="environment" hidden onchange="csgShootFile(this)"></label>';
   w.innerHTML = '<div class="csg-top"><div class="csg-txt"><div class="csg-n">' + L('שלב ', 'Step ') + (CSG.i + 1) + ' / ' + CSG_SEQ.length + '</div>'
-      + '<b>' + CARSHOT_STEPS[g[0]][0] + ' ' + L(g[5], g[6]) + '</b></div>' + _csgSvg(marks, [g[3], g[4], g[2]], true) + '</div>'
-    + '<div class="csg-view">' + (CSG.stream ? '<video id="csg-v" autoplay playsinline muted></video><div class="csg-frame"></div>'
+      + '<b>' + CARSHOT_STEPS[g[0]][0] + ' ' + L(g[5], g[6]) + '</b>'
+      + (CSG.stream && CSG_FIT[g[2]] ? '<div class="csg-fit-h">' + L('להתקרב או להתרחק עד שהגג על הקו העליון והגלגלים על התחתון', 'Move closer or back until the roof is on the top line and the wheels on the bottom one') + '</div>' : '')
+      + '</div>' + _csgSvg(marks, [g[3], g[4], g[2]], true) + '</div>'
+    + '<div class="csg-view">' + (CSG.stream ? '<video id="csg-v" autoplay playsinline muted></video>'
+        + (CSG_FIT[g[2]] ? '<div class="csg-fit" data-a="' + CSG_FIT[g[2]] + '"><i class="t"></i><i class="b"></i><span class="tl">' + L('גג', 'Roof') + '</span><span class="bl">' + L('גלגלים', 'Wheels') + '</span></div>' : '<div class="csg-frame"></div>')
+        + _csgTorchBtn()
         : '<div class="csg-nocam">' + L('המצלמה תיפתח בלחיצה על הכפתור. אחרי הצילום חוזרים לכאן להמשך הסבב.', 'The camera opens with the button. After the photo you come back here for the next step.') + '</div>') + '</div>'
     + '<div class="csg-bot"><button type="button" class="csg-b" onclick="csgClose()">✕ ' + L('סיום', 'Finish') + '</button>'
     + '<button type="button" class="csg-b" onclick="csgGo(-1)"' + (CSG.i ? '' : ' disabled') + '>' + L('→ הקודם', '← Back') + '</button>'
     + shoot
     + '<button type="button" class="csg-b" onclick="csgGo(1)">' + L('דילוג ←', 'Skip →') + '</button>'
     + '<button type="button" class="csg-b" onclick="csgShoot(true)"' + (CSG.stream ? '' : ' style="visibility:hidden"') + '>＋ ' + L('עוד אחת', 'One more') + '</button></div>';
-  var v = document.getElementById('csg-v'); if (v && CSG.stream) v.srcObject = CSG.stream;
+  var v = document.getElementById('csg-v'); if (v && CSG.stream) { v.srcObject = CSG.stream; v.onloadedmetadata = _csgFitPos; }
+  _csgFitPos();
+}
+// the size guide: as wide as the view allows for the shape of the car part
+// (a whole front, half a side, a corner on the diagonal), the lines at roof
+// and wheel height. Standing so that the car fills it puts every photo of a
+// kind at the same scale - so they can be joined and laid side by side (20.12)
+var CSG_FIT = { front: 1.25, rear: 1.25, frc: 2.1, rrc: 2.1, rlc: 2.1, flc: 2.1, rf: 1.5, rr: 1.5, lr: 1.5, lf: 1.5 };
+function _csgFitPos() {
+  var f = document.querySelector('#cs-guide .csg-fit'), vw = document.querySelector('#cs-guide .csg-view'); if (!f || !vw) return;
+  var a = +f.getAttribute('data-a') || 1.5, W = vw.clientWidth, H = vw.clientHeight, w = W * 0.92, h = w / a;
+  if (h > H * 0.8) { h = H * 0.8; w = h * a; }
+  f.style.width = Math.round(w) + 'px'; f.style.height = Math.round(h) + 'px';
+  f.style.left = Math.round((W - w) / 2) + 'px'; f.style.top = Math.round((H - h) / 2) + 'px';
+}
+window.addEventListener('resize', function () { if (CSG.on) _csgFitPos(); });
+// where the guide falls on the camera's own picture (the view crops it, object-fit: cover)
+function _csgFr(v) {
+  var f = document.querySelector('#cs-guide .csg-fit'); if (!f || !v || !v.videoWidth) return null;
+  var vr = v.getBoundingClientRect(), r = f.getBoundingClientRect(), VW = v.videoWidth, VH = v.videoHeight;
+  var s = Math.max(vr.width / VW, vr.height / VH), ox = (vr.width - VW * s) / 2, oy = (vr.height - VH * s) / 2;
+  var cl = function (x) { return Math.round(Math.max(0, Math.min(1, x)) * 10000) / 10000; };
+  return [cl((r.left - vr.left - ox) / s / VW), cl((r.top - vr.top - oy) / s / VH), cl(r.width / s / VW), cl(r.height / s / VH)];
+}
+// the phone's light, for a car returned at night (20.12) - where the camera offers it (Android; not iPhone)
+function _csgTorchBtn() {
+  try { var t = CSG.stream && CSG.stream.getVideoTracks()[0], c = t && t.getCapabilities && t.getCapabilities(); if (!c || !c.torch) return ''; } catch (e) { return ''; }
+  return '<button type="button" class="csg-torch' + (CSG.torch ? ' on' : '') + '" onclick="csgTorch(this)" aria-label="' + L('פנס', 'Torch') + '">🔦</button>';
+}
+function csgTorch(b) {
+  var t = CSG.stream && CSG.stream.getVideoTracks()[0]; if (!t) return;
+  CSG.torch = !CSG.torch;
+  t.applyConstraints({ advanced: [{ torch: CSG.torch }] }).catch(function () { CSG.torch = false; if (b) b.classList.remove('on'); });
+  if (b) b.classList.toggle('on', CSG.torch);
 }
 function csgGo(d) { CSG.i = Math.max(0, Math.min(CSG_SEQ.length, CSG.i + d)); if (CSG.i >= CSG_SEQ.length) csgClose(); else _csgPaint(); }
-function _csgSave(blob, more) {
+function _csgSave(blob, more, fr) {
   var g = CSG_SEQ[CSG.i], m = CARSHOT.mode, s = CARSHOT_STEPS[g[0]];
   var key = more ? m + ':' + g[0] + '+' + Date.now() : _csgKey(m, g);
   var flash = document.querySelector('#cs-guide .csg-view'); if (flash) { flash.classList.add('flash'); setTimeout(function () { flash.classList.remove('flash'); }, 180); }
-  return _csTake1(blob, key, L(s[1], s[2]), { hd: CSG.hd, g: g[2] }).then(function () {
+  return _csTake1(blob, key, L(s[1], s[2]), { hd: CSG.hd, g: g[2], fr: fr || null }).then(function () {
     CSG.busy = false;
     if (!more) csgGo(1); else _backToast('✓ ' + L('נוספה תמונה', 'Photo added'));
   });
@@ -23594,12 +23647,13 @@ function csgShoot(more) {
   CSG.busy = true; setTimeout(function () { CSG.busy = false; }, 4000);
   var c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
   c.getContext('2d').drawImage(v, 0, 0);
-  c.toBlob(function (b) { if (b) _csgSave(b, more); }, 'image/jpeg', 0.92);
+  var fr = _csgFr(v);
+  c.toBlob(function (b) { if (b) _csgSave(b, more, fr); }, 'image/jpeg', 0.92);
 }
 function csgShootFile(inp) { var f = inp.files && inp.files[0]; if (f) _csgSave(f, false); inp.value = ''; }
 
 // ── the check after: what is covered, and whether the walk went round ──
-function _csCovHtml(all, m) {
+function _csCovMarks(all, m) {
   var marks = {}, miss = [], warn = 0;
   CSG_SEQ.forEach(function (g) {
     var k = _csgKey(m, g), base = m + ':' + g[0], r = all[k] || (g[1] ? null : all[base]);
@@ -23609,6 +23663,10 @@ function _csCovHtml(all, m) {
     marks[g[2]] = r ? (r.warn ? 'warn' : 'ok') : 'miss';
     if (!r) miss.push(L(g[5], g[6]).split(':')[0]); else if (r.warn) warn++;
   });
+  return { marks: marks, miss: miss, warn: warn };
+}
+function _csCovHtml(all, m) {
+  var cm = _csCovMarks(all, m), marks = cm.marks, miss = cm.miss, warn = cm.warn;
   var hs = Object.keys(all).filter(function (k) { return k.indexOf(m + ':') === 0 && all[k].hd != null && CSG_RING.indexOf(+k.split(':')[1].split('+')[0]) >= 0; }).map(function (k) { return all[k].hd; });
   var sp = _csgSpan(hs);
   var ring = sp ? (sp.gap > 100
@@ -23619,6 +23677,198 @@ function _csCovHtml(all, m) {
     + (warn ? '<div class="csg-w">⚠️ ' + L(warn + ' תמונות חשוכות או מטושטשות (בכתום)', warn + ' photos dark or blurred (in orange)') + '</div>' : '')
     + ring
     + '<div class="csg-leg"><i style="background:#34a853"></i>' + L('צולם', 'Taken') + ' <i style="background:#f29900"></i>' + L('לבדוק', 'Check') + ' <i style="background:#e8453c"></i>' + L('חסר', 'Missing') + '</div></div></div>';
+}
+
+// ── the whole car in one picture (Yossi, 20.12) ──
+// Every photo of a round on one sheet: the front and the rear beside the
+// drawing of what is covered, each side joined from its two or three photos
+// into one strip, then the corners, the close-ups and the wheels. Photos
+// taken with the size guide are cut to it, so a kind of photo comes out at
+// one scale; the joining finds where two neighbouring photos overlap (on
+// their edges, in a small copy) and blends them there. Where no overlap is
+// found the photos stand side by side - never a forced join.
+function _csCropOf(o) {
+  var W = o.img.naturalWidth, H = o.img.naturalHeight, band = Math.round(Math.max(16, Math.round(W / 38)) * 2.1), uh = Math.max(1, H - band), fr = o.r.fr;
+  if (fr && fr.length === 4 && fr[2] > 0.05 && fr[3] > 0.05) {
+    var w = fr[2] * W, h = fr[3] * H, x = Math.max(0, fr[0] * W - w * 0.04), y = Math.max(0, fr[1] * H - h * 0.06);
+    w = Math.min(W - x, w * 1.08); h = Math.min(uh - y, h * 1.12);
+    if (w > 20 && h > 20) return { img: o.img, sx: x, sy: y, sw: w, sh: h, fit: true };
+  }
+  return { img: o.img, sx: 0, sy: 0, sw: W, sh: uh };
+}
+function _csCv(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+function _csToCv(c, H) { var cv = _csCv(H * c.sw / c.sh, H); cv.getContext('2d').drawImage(c.img, c.sx, c.sy, c.sw, c.sh, 0, 0, cv.width, cv.height); return cv; }
+// edges of a small grey copy, h pixels high
+function _csGrad(src, h) {
+  var w = Math.max(8, Math.round(src.width * h / src.height)), c = _csCv(w, h), x = c.getContext('2d');
+  x.drawImage(src, 0, 0, w, h);
+  var p = x.getImageData(0, 0, w, h).data, g = new Float32Array(w * h), o = new Float32Array(w * h), i;
+  for (i = 0; i < w * h; i++) g[i] = p[i * 4] * 0.3 + p[i * 4 + 1] * 0.59 + p[i * 4 + 2] * 0.11;
+  for (var y = 1; y < h - 1; y++) for (var xx = 1; xx < w - 1; xx++) { i = y * w + xx; o[i] = Math.abs(g[i + 1] - g[i - 1]) + Math.abs(g[i + w] - g[i - w]); }
+  return { d: o, w: w, h: h };
+}
+// where B continues A to its right: a shift, a small rise or fall, a small
+// change of size. null when nothing matches well enough
+function _csMatch(A, B) {
+  var a = _csGrad(A, 100), best = null;
+  [0.9, 0.95, 1, 1.05, 1.1].forEach(function (s) {
+    var b = _csGrad(B, Math.round(100 * s)), base = Math.round((a.h - b.h) / 2);
+    var oxMin = Math.max(0, Math.round(a.w - 0.85 * b.w)), oxMax = Math.round(a.w - 0.12 * b.w);
+    for (var ox = oxMin; ox <= oxMax; ox++) for (var dy = -8; dy <= 8; dy++) {
+      var oy = base + dy, x0 = Math.max(ox, 2), x1 = Math.min(a.w - 2, ox + b.w - 2), y0 = Math.max(2, oy + 2), y1 = Math.min(a.h - 2, oy + b.h - 2);
+      if (x1 - x0 < 6 || y1 - y0 < a.h * 0.6) continue;
+      var n = 0, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
+      for (var y = y0; y < y1; y += 2) {
+        var ra = y * a.w, rb = (y - oy) * b.w - ox;
+        for (var x = x0; x < x1; x += 2) { var va = a.d[ra + x], vb = b.d[rb + x]; n++; sa += va; sb += vb; saa += va * va; sbb += vb * vb; sab += va * vb; }
+      }
+      if (n < 150) continue;
+      var den = Math.sqrt(Math.max(0, saa - sa * sa / n) * Math.max(0, sbb - sb * sb / n)), r = den > 0 ? (sab - sa * sb / n) / den : 0;
+      if (!best || r > best.r) best = { r: r, ox: ox, oy: oy, s: s };
+    }
+  });
+  if (!best || best.r < 0.42) return null;
+  var k = A.height / 100;
+  return { x: best.ox * k, y: best.oy * k, s: best.s, r: best.r };
+}
+function _csJoin(A, B, m) {
+  var H = A.height, c, x;
+  if (!m) { c = _csCv(A.width + 14 + B.width * H / B.height, H); x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, H); x.drawImage(A, 0, 0); x.drawImage(B, A.width + 14, 0, B.width * H / B.height, H); return c; }
+  var bw = Math.round(B.width * m.s), bh = Math.round(B.height * m.s), bx = Math.round(m.x), by = Math.round(m.y), ov = A.width - bx;
+  c = _csCv(Math.max(A.width, bx + bw), H); x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, H); x.drawImage(A, 0, 0);
+  // B fades in across the middle of the overlap, where the two agree best
+  var t = _csCv(bw, bh), tx = t.getContext('2d'); tx.drawImage(B, 0, 0, bw, bh);
+  tx.globalCompositeOperation = 'destination-in';
+  var gr = tx.createLinearGradient(ov * 0.35, 0, Math.max(ov * 0.35 + 1, ov * 0.65), 0);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); tx.fillStyle = gr; tx.fillRect(0, 0, bw, bh);
+  x.drawImage(t, bx, by);
+  return c;
+}
+function _csStitch(crops) {
+  var H = 600, out = _csToCv(crops[0], H), ok = 0, fail = 0;
+  for (var i = 1; i < crops.length; i++) {
+    var B = _csToCv(crops[i], H), m = null;
+    try { m = _csMatch(out, B); } catch (e) { m = null; }
+    out = _csJoin(out, B, m); if (m) ok++; else fail++;
+  }
+  return { c: out, ok: ok, fail: fail };
+}
+function _csSheet(m) {
+  return _csAll().then(function (all) {
+    var urls = [], keys = Object.keys(all).filter(function (k) { return k.indexOf(m + ':') === 0 && !/:video$/.test(k) && all[k].blob && all[k].label !== 'pdf'; });
+    if (!keys.length) return null;
+    var got = {};
+    var load = function (k) {
+      return new Promise(function (ok) {
+        var u = URL.createObjectURL(all[k].blob), i = new Image(); urls.push(u);
+        i.onload = function () { got[k] = { img: i, r: all[k] }; ok(); }; i.onerror = function () { ok(); }; i.src = u;
+      });
+    };
+    var cov = _csCovMarks(all, m), svg = _csgSvg(cov.marks, null, false).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" ');
+    var diag = new Image(), diagP = new Promise(function (ok) { diag.onload = ok; diag.onerror = function () { diag = null; ok(); }; });
+    diag.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    return Promise.all(keys.map(load).concat([diagP])).then(function () {
+      var hm = function (t) { var d = new Date(t || 0); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+      // the photos of one part: the first, the guided second half, then any more, as taken
+      var keysOf = function (i) { var b = m + ':' + i, ks = []; if (got[b]) ks.push(b); if (got[b + '+g']) ks.push(b + '+g'); _csMore(all, b).forEach(function (x) { if (x !== b + '+g' && got[x]) ks.push(x); }); return ks; };
+      var used = {};
+      var lab = function (i) { return L(CARSHOT_STEPS[i][1], CARSHOT_STEPS[i][2]); };
+      var cell = function (i, asp) {
+        var ks = keysOf(i); if (!ks.length) return { src: null, a: asp, cap: lab(i), miss: true };
+        used[ks[0]] = 1; var o = got[ks[0]], c = _csCropOf(o);
+        return { src: c, a: c.sw / c.sh, cap: lab(i) + ' · ' + hm(o.r.at), warn: !!o.r.warn };
+      };
+      // a side: its photos from the front corner round to the rear (as the
+      // steps ask), turned so the strip reads as the side is seen
+      var side = function (i) {
+        var ks = keysOf(i); if (!ks.length) return { src: null, a: 3.2, cap: lab(i), miss: true };
+        ks.forEach(function (k) { used[k] = 1; });
+        var cs = ks.map(function (k) { return _csCropOf(got[k]); }).reverse(), warn = ks.some(function (k) { return got[k].r.warn; });
+        var t0 = hm(Math.min.apply(null, ks.map(function (k) { return got[k].r.at; })));
+        if (cs.length === 1) return { src: cs[0], a: cs[0].sw / cs[0].sh, cap: lab(i) + ' · ' + t0, warn: warn };
+        var st = _csStitch(cs);
+        return { src: { cv: st.c }, a: st.c.width / st.c.height, warn: warn,
+          cap: lab(i) + ' · ' + t0 + ' · ' + (st.fail ? L(cs.length + ' תמונות, ' + (st.ok ? 'חלקן חוברו' : 'לא נמצאה חפיפה לחבר אותן'), cs.length + ' photos, ' + (st.ok ? 'some joined' : 'no overlap found to join them')) : L(cs.length + ' תמונות מחוברות', cs.length + ' photos joined')) };
+      };
+      var rows = [
+        { h: 420, c: [cell(0, 1.25), diag ? { src: { cv: diag }, a: 2 / 3, cap: L('מה צולם', 'What is covered') } : null, cell(6, 1.25)].filter(Boolean) },
+        { h: 430, c: [side(3)] },
+        { h: 430, c: [side(9)] },
+        { h: 300, c: [cell(11, 2.1), cell(2, 2.1)] },
+        { h: 300, c: [cell(8, 2.1), cell(5, 2.1)] },
+        { h: 260, c: [cell(1, 1.33), cell(12, 1.33), cell(7, 1.33), cell(17, 1.33)] },
+        { h: 260, c: [cell(16, 1), cell(13, 1), cell(14, 1), cell(15, 1)] },
+        { h: 260, c: [cell(4, 1), cell(10, 1), cell(18, 1.33), cell(19, 1.33), cell(20, 1.33)] }
+      ];
+      // anything more: second photos of a part, and the close-ups of a scratch or a dent
+      var extra = Object.keys(got).filter(function (k) { return !used[k]; }).sort(function (a, b) { return got[a].r.at - got[b].r.at; }).map(function (k) {
+        var c = _csCropOf(got[k]), id = k.slice(m.length + 1), i = /^\d+/.exec(id);
+        return { src: c, a: c.sw / c.sh, cap: (i ? lab(+i[0]) : '🔍 ' + L('מקרוב', 'Close-up')) + ' · ' + hm(got[k].r.at), warn: !!got[k].r.warn };
+      });
+      for (var e = 0; e < extra.length; e += 4) rows.push({ h: 280, c: extra.slice(e, e + 4) });
+      var W = 1800, M = 36, G = 16, CAP = 40, CW = W - 2 * M, HEAD = 176, FOOT = 46;
+      rows.forEach(function (r) {
+        var sa = r.c.reduce(function (s, x) { return s + x.a; }, 0);
+        r.H = Math.min(r.h, (CW - G * (r.c.length - 1)) / sa);
+      });
+      var Ht = HEAD + rows.reduce(function (s, r) { return s + r.H + CAP + G; }, 0) + FOOT;
+      var cv = _csCv(W, Ht), x = cv.getContext('2d'), rtl = L('rtl', 'ltr') === 'rtl', font = function (w, z) { return w + ' ' + z + 'px Heebo, Arial, sans-serif'; };
+      x.fillStyle = '#fff'; x.fillRect(0, 0, W, Ht);
+      // the head: what, which car, when
+      var info = _carInfo(), ats = Object.keys(got).map(function (k) { return got[k].r.at; }).filter(Boolean), d0 = new Date(Math.min.apply(null, ats));
+      var dd = ('0' + d0.getDate()).slice(-2) + '.' + ('0' + (d0.getMonth() + 1)).slice(-2) + '.' + d0.getFullYear();
+      x.direction = rtl ? 'rtl' : 'ltr'; x.textAlign = rtl ? 'right' : 'left'; x.textBaseline = 'alphabetic';
+      var tx = rtl ? W - M : M;
+      x.fillStyle = '#0a192f'; x.font = font(700, 46); x.fillText(L('מצב הרכב', 'Condition of the car') + ' · ' + (m === 'ret' ? L('בהחזרה', 'At return') : L('באיסוף', 'At pick-up')), tx, 64);
+      var line = [info.plate ? L('רכב ', 'Car ') + info.plate : '', info.ref ? L('חוזה ', 'Agreement ') + info.ref : '', m === 'pick' && info.km ? info.km + L(' ק"מ', ' km') : '', m === 'pick' && info.fuel ? L('דלק ', 'Fuel ') + info.fuel : ''].filter(Boolean).join('  ·  ');
+      x.fillStyle = '#33465e'; x.font = font(400, 30); x.fillText(L('צולם ', 'Photographed ') + dd + ', ' + hm(Math.min.apply(null, ats)) + '–' + hm(Math.max.apply(null, ats)) + (line ? '  ·  ' + line : ''), tx, 112);
+      x.fillStyle = '#6b7d93'; x.font = font(400, 24); x.fillText(L('על כל תמונה המקורית מוטבעים התאריך והשעה. התמונות המקוריות נשמרות בנפרד.', 'Each original photo carries its date and time. The originals are kept separately.'), tx, 150);
+      var y = HEAD;
+      rows.forEach(function (r) {
+        var tw = r.c.reduce(function (s, c) { return s + c.a * r.H; }, 0) + G * (r.c.length - 1), cx = (W - tw) / 2;
+        r.c.forEach(function (c) {
+          var w = c.a * r.H;
+          if (c.miss) {
+            x.fillStyle = '#f1f4f8'; x.fillRect(cx, y, w, r.H);
+            x.setLineDash([10, 8]); x.strokeStyle = '#b7c2d0'; x.lineWidth = 3; x.strokeRect(cx + 1.5, y + 1.5, w - 3, r.H - 3); x.setLineDash([]);
+            x.fillStyle = '#8a97a8'; x.font = font(700, 28); x.textAlign = 'center'; x.fillText(L('לא צולם', 'Not taken'), cx + w / 2, y + r.H / 2 + 10);
+          } else if (c.src.cv) x.drawImage(c.src.cv, cx, y, w, r.H);
+          else x.drawImage(c.src.img, c.src.sx, c.src.sy, c.src.sw, c.src.sh, cx, y, w, r.H);
+          if (c.warn) { x.strokeStyle = '#f29900'; x.lineWidth = 6; x.strokeRect(cx + 3, y + 3, w - 6, r.H - 6); }
+          x.fillStyle = c.miss ? '#8a97a8' : '#1f2d3d'; x.font = font(c.warn ? 700 : 400, 24); x.textAlign = 'center';
+          var cap = (c.warn ? '⚠ ' : '') + c.cap; while (cap.length > 8 && x.measureText(cap).width > w + G) cap = cap.slice(0, -2);
+          x.fillText(cap, cx + w / 2, y + r.H + 29);
+          cx += w + G;
+        });
+        y += r.H + CAP + G;
+      });
+      x.fillStyle = '#9aa7b8'; x.font = font(400, 22); x.textAlign = 'center'; x.fillText('CerviniaLive · cervinialive.co.il', W / 2, Ht - 16);
+      return new Promise(function (ok) { cv.toBlob(function (b) { urls.forEach(function (u) { URL.revokeObjectURL(u); }); ok(b); }, 'image/jpeg', 0.85); });
+    });
+  });
+}
+function csSheet(m) {
+  _backToast(L('מחבר את התמונות לתמונה אחת…', 'Putting the photos together…'));
+  setTimeout(function () {
+    _csSheet(m).then(function (b) {
+      if (!b) { _backToast(L('עוד אין תמונות', 'No photos yet')); return; }
+      var plate = (_carInfo().plate || '').replace(/[^A-Za-z0-9]/g, '');
+      CARSHOT.sheet = { blob: b, name: 'car-' + (m === 'ret' ? 'return' : 'pickup') + '-all' + (plate ? '-' + plate : '') + '-' + new Date().toISOString().slice(0, 10) + '.jpg' };
+      var u = URL.createObjectURL(b), d = document.createElement('div'); d.id = 'cs-sheetv'; d.setAttribute('dir', L('rtl', 'ltr'));
+      d.innerHTML = '<div class="csv-sc"><img src="' + u + '" alt="' + L('כל הרכב בתמונה אחת', 'The whole car in one picture') + '"></div>'
+        + '<button type="button" class="cam-full-x" aria-label="' + L('סגירה', 'Close') + '" onclick="var e=document.getElementById(\'cs-sheetv\');URL.revokeObjectURL(e.querySelector(\'img\').src);e.remove()">×</button>'
+        + '<div class="csv-bar"><button type="button" class="cs-go cs-bk" onclick="_csSheetShare()">📤 ' + L('לשמור או לשלוח', 'Keep or send') + '</button>'
+        + '<small>' + L('אפשר להגדיל באצבעות. כל צד שחובר מוצג כרצועה אחת; אם לא נמצאה חפיפה, התמונות עומדות זו ליד זו.', 'Pinch to zoom. Each joined side is one strip; where no overlap was found, the photos stand side by side.') + '</small></div>';
+      document.body.appendChild(d);
+    }).catch(function () { _backToast(L('לא הצלחנו לחבר את התמונות', 'Could not put the photos together')); });
+  }, 60);
+}
+function _csSheetShare() {
+  var s = CARSHOT.sheet; if (!s) return;
+  var f = null; try { f = new File([s.blob], s.name, { type: 'image/jpeg' }); } catch (e) {}
+  if (f && navigator.canShare && navigator.share && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: L('מצב הרכב', 'Condition of the car') }).catch(function () {}); return; }
+  var a = document.createElement('a'); a.href = URL.createObjectURL(s.blob); a.download = s.name;
+  document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
 
 // ── the car turned round by a finger ──
@@ -23668,7 +23918,7 @@ function csgRec() {
     var w = document.createElement('div'); w.id = 'cs-guide'; w.setAttribute('dir', L('rtl', 'ltr'));
     w.innerHTML = '<div class="csg-top"><div class="csg-txt"><div class="csg-n">🎥 ' + L('סרטון מודרך', 'Guided video') + '</div><b id="csg-rt">' + L('לעמוד מול חזית הרכב, כ-2 מטרים ממנו, וללחוץ על הכפתור האדום', 'Stand at the front of the car, about 2 metres away, and press the red button') + '</b></div>'
       + '<svg viewBox="0 0 100 100" class="csg-ring"><circle cx="50" cy="50" r="40" fill="none" stroke="#2a3a52" stroke-width="10"/><circle id="csg-arc" cx="50" cy="50" r="40" fill="none" stroke="#34a853" stroke-width="10" stroke-dasharray="0 252" transform="rotate(-90 50 50)"/><text id="csg-deg" x="50" y="56" font-size="18" text-anchor="middle" fill="#fff">0°</text></svg></div>'
-      + '<div class="csg-view"><video id="csg-v" autoplay playsinline muted></video><div class="csg-frame"></div></div>'
+      + '<div class="csg-view"><video id="csg-v" autoplay playsinline muted></video><div class="csg-frame"></div>' + _csgTorchBtn() + '</div>'
       + '<div class="csg-bot"><button type="button" class="csg-b" onclick="csgRecStop(true)">✕ ' + L('ביטול', 'Cancel') + '</button><button type="button" class="csg-shot rec" id="csg-recb" onclick="csgRecGo()"></button><span class="csg-b" id="csg-tm" style="border:none">0:00</span></div>';
     document.body.appendChild(w);
     document.getElementById('csg-v').srcObject = s;
