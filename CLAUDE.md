@@ -90,3 +90,8 @@ chats must know.
   parking, radius or sort parameter (dev.stay22.com/docs/maps/parameters, checked 20.12).
 - Car photos: csSheet() builds "the whole car in one picture"; the guided camera's size guide (CSG_FIT) stores the
   guide's place on the photo (rec.fr) and the sheet cuts to it; sides are joined only where an overlap is found.
+
+## Set up on 20.12.2026 (date picker)
+- flatpickr looks like Trip Finder's calendar (CSS after ".flatpickr-calendar { z-index"): framed arrows centred in their
+  boxes, rounded day cells, chosen dates green. In Hebrew (html[lang=he]) the month arrows and the days run right to left
+  (Sunday on the right); English stays left to right. Trip Finder's own calendar does the same.
