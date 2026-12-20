@@ -84,7 +84,7 @@ chats must know.
 ## Set up on 20.12.2026 (first screen, lodging filters, car photos)
 - Phone first screen: temperature, runs and lifts show; the other six readings are in a fold (#bar-more-btn, barMore(),
   localStorage barMore). The Zermatt light, navigation and the two forecast buttons always stay visible (Yossi).
-  Service-card descriptions are cut at two lines on a phone. The flight price on the trip-planner card is off (Yossi, 20.12).
+  Service cards on a phone show a short description of whole words ("short" beside "sub" in texts.json services.buttons; .ds-l / .ds-s), never cut text. The flight price on the trip-planner card is off (Yossi, 20.12).
 - Lodging list (Stay22, _stayInline): chips for guest score, bedrooms (&bedrooms) and, in Cervinia, "near the lifts"
   (a bounding box round SV_LIFTS); the lift valley stations are always on the map (&poi). Stay22 has no kitchen,
   parking, radius or sort parameter (dev.stay22.com/docs/maps/parameters, checked 20.12).
