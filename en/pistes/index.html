@@ -2253,7 +2253,7 @@ html[data-panel] #pisteModal .panel-share:not(.inline) { top: -40px !important; 
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.255';
+  var v='v19.256';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -21828,7 +21828,13 @@ function _snowFill() {
   var foot = document.getElementById('snow-points-foot');
   if (foot) foot.innerHTML = (_snowLastFall ? L('שלג אחרון: ', 'Last snowfall: ') + '<bdi dir="ltr">' + _snowLastFall + '</bdi> · ' : '')
     + L('מתוך ', 'From the ') + '<a href="https://www.cervinia.it/en/meteo" target="_blank" rel="noopener" style="color:#1a73e8;">' + L('האתר הרשמי', 'official website') + '</a>'
-    + RT('snowFill.1');
+    + RT('snowFill.1')
+    // The top station often reads less than a lower one: at Plateau Rosa the
+    // wind strips fresh snow off the ridge (20.12: 85 cm there, 100 at Plan
+    // Maison - Yossi asked "is that right?"). One quiet line, only then.
+    + (pts.length > 1 && pts.some(function (p) { return (+p.depth || 0) > (+pts[0].depth || 0); })
+      ? '<div style="margin-top:4px;">' + L('בפסגה הרוח מעיפה את השלג, ולכן לפעמים נמדד שם פחות מאשר למטה.', 'At the top the wind blows the snow away, so it sometimes measures less there than lower down.') + '</div>'
+      : '');
 }
 
 function zcAdj(k, d) {
