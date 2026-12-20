@@ -80,3 +80,13 @@ chats must know.
   tfCaptcha() (trip-finder js/11-auth.js). A new auth call without it fails with "no captcha_token found".
   Site key CL_TURNSTILE_KEY / TF_TURNSTILE_KEY (public); the secret is only in Supabase. Google sign-in is not affected.
 - The check starts when the sign-in window opens (clCaptchaWarm / tfCaptchaWarm). Admin > 🔧 מערכת shows its state.
+
+## Set up on 20.12.2026 (first screen, lodging filters, car photos)
+- Phone first screen: temperature, runs and lifts show; the other six readings are in a fold (#bar-more-btn, barMore(),
+  localStorage barMore). The Zermatt light, navigation and the two forecast buttons always stay visible (Yossi).
+  Service-card descriptions are cut at two lines on a phone. The flight price on the trip-planner card is off (Yossi, 20.12).
+- Lodging list (Stay22, _stayInline): chips for guest score, bedrooms (&bedrooms) and, in Cervinia, "near the lifts"
+  (a bounding box round SV_LIFTS); the lift valley stations are always on the map (&poi). Stay22 has no kitchen,
+  parking, radius or sort parameter (dev.stay22.com/docs/maps/parameters, checked 20.12).
+- Car photos: csSheet() builds "the whole car in one picture"; the guided camera's size guide (CSG_FIT) stores the
+  guide's place on the photo (rec.fr) and the sheet cuts to it; sides are joined only where an overlap is found.

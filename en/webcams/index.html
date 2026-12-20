@@ -2060,6 +2060,23 @@ html[dir=rtl] [dir=auto]:placeholder-shown { direction: rtl; text-align: right; 
 
 .tf-newb{font-size:0.64rem;font-weight:bold;background:linear-gradient(90deg,#12a06f,#1d8fd8);color:#fff;border-radius:999px;padding:1px 7px;vertical-align:middle;animation:tfNewP 2.4s ease-in-out 3}
 @keyframes tfNewP{0%,100%{box-shadow:0 0 0 0 rgba(29,143,216,0)}50%{box-shadow:0 0 0 4px rgba(29,143,216,.25)}}
+
+/* the phone's first screen (20.12): temperature, runs and lifts; the other six in a fold. The Zermatt light, navigation and the two forecasts stay as they are */
+#bar-more-btn { display: none; }
+@media (max-width: 768px) {
+  #live-data-bar #bar-temp-cell { order: 1; } #live-data-bar #bar-slopes-cell { order: 2; } #live-data-bar #bar-lifts-cell { order: 3; }
+  #live-data-bar #bar-more-btn { order: 4; } #live-data-bar #bar-top-cell { order: 5; } #live-data-bar #bar-wind-cell { order: 6; }
+  #live-data-bar #bar-gust-wrap { order: 7; } #live-data-bar #bar-snow-cell { order: 8; } #live-data-bar #bar-sky-cell { order: 9; } #live-data-bar #bar-hours-cell { order: 10; }
+  #live-data-bar #bar-more-btn { display: flex; align-items: center; justify-content: center; gap: 5px; grid-column: 1 / -1;
+    background: rgba(9,20,38,0.35); border: 1px solid rgba(255,255,255,0.22); color: #dce8f6; border-radius: 10px; padding: 6px 8px;
+    font: 600 0.72rem inherit; font-family: inherit; cursor: pointer; }
+  #live-data-bar #bar-more-closed { background: #e74c3c; color: #fff; border-radius: 4px; padding: 0 6px; font-weight: 700; }
+  body:not(.bar-more-open) #live-data-bar :is(#bar-top-cell, #bar-wind-cell, #bar-gust-wrap, #bar-snow-cell, #bar-sky-cell, #bar-hours-cell) { display: none !important; }
+  body.bar-more-open #live-data-bar #bar-more-btn .bm-a { transform: rotate(180deg); }
+  body.bar-more-open #live-data-bar #bar-more-btn { order: 11; }
+  /* the service cards: two lines of description at most */
+  .services-grid .svc-txt small:not(:has(.fl-teaser)) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
 </style>
 
   <!-- PWA -->
@@ -2195,7 +2212,7 @@ html[data-panel] #webcamModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.251';
+  var v='v19.252';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2402,6 +2419,8 @@ html[data-panel] #webcamModal .panel-share:not(.inline) { top: -40px !important;
         </div>
 
 
+        <!-- on a phone the first three readings show, the rest in a fold (Rabinovitz: "the first screen is too full", 20.12) -->
+        <button type="button" id="bar-more-btn" onclick="barMore()" aria-expanded="false"><span id="bar-more-closed" style="display:none;" data-en="Closed now ·">סגור עכשיו ·</span> <span class="bm-t" data-en="More readings: top, wind, snow, hours">עוד נתונים: פסגה, רוח, שלג, שעות</span> <span class="bm-a">▾</span></button>
       </div>
 
       <!-- Right: מטרהורן + צרמט + כפתור תחזית -->
@@ -9073,6 +9092,15 @@ function _anyLayerOpen() {
     return m.style.display && m.style.display !== 'none';
   });
 }
+// the phone's fold of six readings, remembered
+function barMore() {
+  var on = !document.body.classList.contains('bar-more-open');
+  document.body.classList.toggle('bar-more-open', on);
+  var b = document.getElementById('bar-more-btn'); if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
+  try { localStorage.setItem('barMore', on ? '1' : ''); } catch (e) {}
+}
+try { if (localStorage.getItem('barMore') === '1') document.documentElement.classList.add('bar-more-pre'); } catch (e) {}
+document.addEventListener('DOMContentLoaded', function () { if (document.documentElement.classList.contains('bar-more-pre')) { document.body.classList.add('bar-more-open'); var b = document.getElementById('bar-more-btn'); if (b) b.setAttribute('aria-expanded', 'true'); } });
 function _backToast(text) {
   var t = document.getElementById('back-toast');
   if (!t) {
@@ -20112,13 +20140,20 @@ function _stayInline(pl, dr, o, which) {
   // ask for (its documented parameters, 6.12), so a score filter stands in.
   var wide = window.innerWidth >= 700;
   var base = _stayMapUrl(pl, dr, Object.assign({}, o, { view: '' })) + '&hidefilters=true';
+  // In Cervinia the lifts' valley stations are on the map, and a chip keeps
+  // only what is near them (Ayala, 20.12). Stations from the OSM lift lines.
+  var cv = /cervinia|breuil/i.test((pl.q || '') + ' ' + (pl.where || ''));
+  if (cv) base += '&poi=' + encodeURIComponent(JSON.stringify(SV_LIFTS.map(function (x) { return { lat: x[1], lng: x[2], name: x[0], desc: L('תחנת רכבל', 'Lift station') }; })));
   var first = wide ? 'all' : 'listview';
   var n = Math.max(1, Math.round((_stayD(dr.co) - _stayD(dr.ci)) / 864e5));
-  var chip = function (k, label) { return '<button type="button" class="sv-chip' + (k ? '' : ' on') + '" data-k="' + k + '" onclick="_svChip(this)">' + label + '</button>'; };
+  var chip = function (k, label, g) { return '<button type="button" class="sv-chip' + (k ? '' : ' on') + '" data-k="' + k + '"' + (g ? ' data-g="' + g + '"' : '') + ' onclick="_svChip(this)">' + label + '</button>'; };
   return '<div class="sv-box" data-base="' + esc(base) + '" data-view="' + first + '" data-score="">'
     + '<div style="font-weight:800;font-size:0.9rem;color:#0f3b66;margin-bottom:7px;">' + which + L('מקומות לינה פנויים · מחיר ל-' + n + ' לילות', 'Places free · price for ' + n + ' nights') + '</div>'
     + '<button type="button" class="sv-mapbtn" onclick="_svMap(this)">🗺️ ' + L('הצג על מפה', 'Show on a map') + '</button>'
     + '<div class="sv-chips"><span>' + L('ציון אורחים:', 'Guest score:') + '</span>' + chip('', L('הכול', 'Any')) + chip('4', '8+') + chip('4.5', '9+') + '</div>'
+    // bedrooms (Stay22's own filter): a group sleeping apart (20.12)
+    + '<div class="sv-chips"><span>' + L('חדרי שינה:', 'Bedrooms:') + '</span>' + chip('', L('הכול', 'Any'), 'bed') + chip('2', '2+', 'bed') + chip('3', '3+', 'bed')
+    + (cv ? '<button type="button" class="sv-chip" data-k="1" data-g="near" onclick="_svChip(this)">🚡 ' + L('רק ליד הרכבלים', 'Near the lifts only') + '</button>' : '') + '</div>'
     // a price range for the whole stay, as on Airbnb (6.12): Stay22's own
     // min / max, in euro
     + '<div class="sv-chips sv-price"><span>' + L('מחיר לכל השהייה:', 'Price for the stay:') + '</span>'
@@ -20139,6 +20174,10 @@ function _svUrl(box, view) {
   var u = box.getAttribute('data-base');
   // our range replaces the form's budget, if one was given
   if (lo || hi) u = u.replace(/&(min|max|currency)=[^&]*/g, '') + (lo ? '&min=' + lo : '') + (hi ? '&max=' + hi : '') + '&currency=' + (box.getAttribute('data-cur') || 'EUR');
+  var bed = box.getAttribute('data-bed');
+  if (bed) u += '&bedrooms=' + bed;
+  // near the lifts: the map held to about 400 m round the three stations
+  if (box.getAttribute('data-near')) u = u.replace(/&zoom=\d+/, '') + '&nelat=45.9407&nelng=7.6390&swlat=45.9257&swlng=7.6261';
   return u + _svView(view || box.getAttribute('data-view')) + (s ? '&minguestrating=' + s : '');
 }
 function _svPrice(btn) {
@@ -20157,10 +20196,14 @@ function _svLoad(box) {
 function _svReset(btn) { var box = btn.closest('.sv-box'); if (box) _svLoad(box); }
 function _svChip(btn) {
   var box = btn.closest('.sv-box'); if (!box) return;
-  box.setAttribute('data-score', btn.getAttribute('data-k'));
-  [].forEach.call(box.querySelectorAll('.sv-chip'), function (c) { c.classList.toggle('on', c === btn); });
+  var g = btn.getAttribute('data-g') || 'score';
+  if (g === 'near') { var on = !btn.classList.contains('on'); btn.classList.toggle('on', on); box.setAttribute('data-near', on ? '1' : ''); _svLoad(box); return; }
+  box.setAttribute('data-' + g, btn.getAttribute('data-k'));
+  [].forEach.call(btn.parentNode.querySelectorAll('.sv-chip'), function (c) { if ((c.getAttribute('data-g') || 'score') === g) c.classList.toggle('on', c === btn); });
   _svLoad(box);
 }
+// the valley stations of the lifts out of Breuil-Cervinia (OSM lift lines, 20.12)
+var SV_LIFTS = [['Plan Maison', 45.93413, 7.63364], ['Cretaz', 45.93713, 7.63137], ['Cieloalto', 45.92934, 7.63326]];
 // the map over the whole window; its header's button is the way back
 function _svMap(btn) {
   var box = btn.closest('.sv-box'); if (!box) return;
@@ -33096,7 +33139,8 @@ async function loadTexts() {
     renderCommunity();
     applyModalIcons();
     addPanelShares();
-    paintTravelTeaser();
+    // the flight price on the trip-planner card is off (Yossi, 20.12: nice but not needed, and the card is shorter);
+    // paintTravelTeaser() stays for the planner's own tests
     // After the texts are in, so a panel arrived at by link is never blank.
     openPanelFromHash();
   } catch(e) {
@@ -34426,6 +34470,7 @@ function renderLiveBar(d) {
   const closedEl = document.getElementById('bar-closed-notice');
   const hoursLbl = document.getElementById('bar-hours-label');
   if (closedEl) closedEl.style.display = mountainOpen ? 'none' : 'inline-block';
+  var bmc = document.getElementById('bar-more-closed'); if (bmc) bmc.style.display = mountainOpen ? 'none' : 'inline';
   if (hoursLbl) hoursLbl.style.display = 'inline';   // the label stays; the badge joins it
 
   // ── Forecast modal: snow points ──
