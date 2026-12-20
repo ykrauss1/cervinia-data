@@ -32,6 +32,7 @@ chats must know.
 - IndexNow (.github/workflows/indexnow.yml, key file 55ac2e09eab0e274a2ac416132896348.txt at the root)
   tells Bing which pages changed after each push. Do not delete the key file.
 - The site is in Bing Webmaster Tools (imported from Search Console).
+- Trip Finder / Kosher Fly moved to https://tripfinder.co.il on 20.12 (KF_HOST, kosherFlyUrl, privacy.html). The old github.io address redirects there.
 
 ## Site rules that keep coming back (Yossi)
 - Write to Yossi in Hebrew. On the site: one reader, singular masculine (validate checks it).
