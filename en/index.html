@@ -749,15 +749,13 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 #svc-g-site { scroll-margin-top: 70px; }
 .services-grid.svc-top { margin-bottom: 12px; }
 .services-grid .service-btn.svc-full { flex: 1 1 100% !important; }
-/* the webcams strip on top (Yossi, 21.12): low, the words in one line across it; the live picture shows a band of the mountain */
-#svc-webcam.svc-full { min-height: 0 !important; padding: 6px 14px !important; }
-#svc-webcam.svc-full .svc-ico { width: 34px; height: 34px; flex: none; }
-#svc-webcam.svc-full .svc-ico-img { width: 20px; height: 20px; }
-#svc-webcam.svc-full .svc-txt { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 12px; row-gap: 0; }
-#svc-webcam.svc-full .svc-txt small { line-height: 1.3; }
-#svc-webcam.svc-full .svc-livedot { margin-top: 0; align-self: center; }
-#svc-webcam.has-live.svc-full .svc-live { background-position: center 38%; }
-@media (max-width: 768px) { #svc-webcam.svc-full { padding: 6px 10px !important; } #svc-webcam.svc-full .svc-txt { column-gap: 8px; } }
+/* the last card of the second group, a full row on a phone: low, the words in one line across it (Yossi, 21.12) */
+@media (max-width: 768px) {
+  .services-grid .service-btn.svc-last-full { min-height: 0 !important; padding: 7px 12px !important; }
+  .services-grid .service-btn.svc-last-full .svc-ico { width: 32px; height: 32px; }
+  .services-grid .service-btn.svc-last-full .svc-ico-img { width: 19px; height: 19px; }
+  .services-grid .service-btn.svc-last-full .svc-txt { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 0; }
+}
 @media (max-width: 768px) { .services-grid .service-btn.svc-last-full { flex: 1 1 100% !important; } }
 @media (max-width: 768px) { .svc-group { padding: 8px 6px 0; } }
 
@@ -1123,6 +1121,13 @@ html[dir="ltr"] #svc-webcam.has-live::after {
   100% { box-shadow: 0 0 0 0 rgba(81,207,102,0); }
 }
 @media (prefers-reduced-motion: reduce) { #svc-webcam .svc-livedot i { animation: none; } }
+/* the webcams card: full width, its normal height, two cameras side by side (Yossi, 21.12) */
+#svc-webcam.has-live .svc-live { width: 50%; inset: 0 auto 0 0; }
+#svc-webcam.has-live .svc-live.svc-live2 { inset: 0 0 0 auto; border-inline-start: 2px solid rgba(255,255,255,0.7); }
+html[dir="ltr"] #svc-webcam.has-live .svc-live { inset: 0 0 0 auto; }
+html[dir="ltr"] #svc-webcam.has-live .svc-live.svc-live2 { inset: 0 auto 0 0; }
+#svc-webcam .svc-cap { position: absolute; bottom: 4px; z-index: 2; font-size: 0.62rem; font-weight: 700; color: #fff;
+  background: rgba(8,22,42,0.55); border-radius: 6px; padding: 1px 6px; text-shadow: none; pointer-events: none; }
 .card { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 25px; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 12px; text-align: center; border-bottom: 1px solid #eee; }
@@ -36458,31 +36463,37 @@ var _svcCamTimer = null;
 function refreshServiceCam() {
   var card = document.getElementById('svc-webcam');
   if (!card) return;
-  var img = new Image();
-  img.onload = function () {
-    var layer = card.querySelector('.svc-live');
-    if (!layer) {
-      layer = document.createElement('span');
-      layer.className = 'svc-live';
-      card.insertBefore(layer, card.firstChild);
-    }
-    layer.style.backgroundImage = 'url("' + img.src + '")';
-    card.classList.add('has-live');
-    // a quiet "live" line under the name, once there is really a picture
-    var txt = card.querySelector('.svc-txt');
-    if (txt && !txt.querySelector('.svc-livedot')) {
-      var dot = document.createElement('span');
-      dot.className = 'svc-livedot';
-      dot.innerHTML = '<i></i>' + RT('img.onload.1');
-      txt.appendChild(dot);
-    }
-  };
-  img.onerror = function () { card.classList.remove('has-live'); };
-  // the cache-buster belongs on a real URL; appending it to a data: URL
-  // would corrupt the picture
-  img.src = /^https?:/i.test(SVC_CAM_URL)
-    ? SVC_CAM_URL + (SVC_CAM_URL.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now()
-    : SVC_CAM_URL;
+  // two cameras side by side (Yossi, 21.12): Plan Maison in the middle of the mountain and Plateau Rosa at the top
+  var cams = [[SVC_CAM_URL, 'svc-live', 'Plan Maison'],
+              [(typeof SVC_CAM_URL2 !== 'undefined' ? SVC_CAM_URL2 : ''), 'svc-live svc-live2', 'Plateau Rosa']];
+  cams.forEach(function (c, k) {
+    if (!c[0]) return;
+    var img = new Image();
+    img.onload = function () {
+      var layer = card.querySelector(k ? '.svc-live2' : '.svc-live:not(.svc-live2)');
+      if (!layer) {
+        layer = document.createElement('span');
+        layer.className = c[1];
+        var cap = document.createElement('span');
+        cap.className = 'svc-cap'; cap.textContent = c[2];
+        layer.appendChild(cap);
+        card.insertBefore(layer, card.firstChild);
+      }
+      layer.style.backgroundImage = 'url("' + img.src + '")';
+      card.classList.add('has-live');
+      // a quiet "live" line under the name, once there is really a picture
+      var txt = card.querySelector('.svc-txt');
+      if (txt && !txt.querySelector('.svc-livedot')) {
+        var dot = document.createElement('span');
+        dot.className = 'svc-livedot';
+        dot.innerHTML = '<i></i>' + RT('img.onload.1');
+        txt.appendChild(dot);
+      }
+    };
+    img.onerror = function () { if (!k) card.classList.remove('has-live'); };
+    // the cache-buster belongs on a real URL; appending it to a data: URL would corrupt the picture
+    img.src = /^https?:/i.test(c[0]) ? c[0] + (c[0].indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now() : c[0];
+  });
 }
 function startServiceCam() {
   refreshServiceCam();

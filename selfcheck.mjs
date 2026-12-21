@@ -2162,8 +2162,8 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
       tallest: Math.max(0, ...picks.map(b => Math.round(b.getBoundingClientRect().height)))
     };
     closeM('mapModal');
-    // the webcams strip on top is low on purpose (Yossi, 21.12), so it is left out of the height test
-    const cards = [...document.querySelectorAll('.services-grid .service-btn:not(.svc-full)')];
+    // the last card of the second group is a low full row on a phone on purpose (Yossi, 21.12), so it is left out
+    const cards = [...document.querySelectorAll('.services-grid .service-btn:not(.svc-last-full)')];
     out.cards = cards.length;
     out.cardHeight = Math.min(...cards.map(c => Math.round(c.getBoundingClientRect().height)));
 
