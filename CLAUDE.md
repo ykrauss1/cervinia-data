@@ -95,3 +95,19 @@ chats must know.
 - flatpickr looks like Trip Finder's calendar (CSS after ".flatpickr-calendar { z-index"): framed arrows centred in their
   boxes, rounded day cells, chosen dates green. In Hebrew (html[lang=he]) the month arrows and the days run right to left
   (Sunday on the right); English stays left to right. Trip Finder's own calendar does the same.
+
+## Private repos, Actions minutes, shared Supabase (21.12.2026, from the dreidel chat)
+- dreidel-online and trip-finder became PRIVATE on 21.12 (GitHub Pro; sites, Pages builds and pushes checked, fine).
+  cervinia-data is still public: do NOT make it private before its Actions minutes are cut (next point).
+- Private repos spend Actions minutes: 3,000 a month, shared by all private repos of the account. When they run out,
+  every automatic job in every repo stops until the month ends. trip-finder + dreidel use about 300 (plus trip-finder's
+  deals job, about 5 min a run, Sun-Fri: about 130 more). That leaves cervinia-data about 2,500 at most, and today it
+  spends an estimated 2,500-3,000 (update.yml every 30 min ~1,440 runs, ~600 pushes a month each rebuilding, daily jobs).
+  To do: read the real figures (Actions > Usage); run update.yml less at night and on days the resort is shut; commit
+  only when the data really changed. Target 1,500-2,000 a month. Only then Yossi himself changes the visibility
+  (Settings > Danger Zone). Every new workflow here must count its minutes.
+- One Supabase project serves CerviniaLive, Trip Finder and the dreidel site (dreidel-online). Turning Turnstile on
+  (20.12) silently broke the dreidel sign-in (fixed in its v255). Any change to Supabase Auth or Storage settings must be
+  checked on all three sites.
+- The dreidel chat will add a private Storage bucket `dreidel-assets` (RLS: approved dreidel users only) with its own SQL.
+  Do not touch it from these chats.
