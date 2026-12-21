@@ -2088,6 +2088,22 @@ html[dir=rtl] [dir=auto]:placeholder-shown { direction: rtl; text-align: right; 
 /* the phone's first screen (20.12): temperature, runs and lifts; the other six in a fold. The Zermatt light, navigation and the two forecasts stay as they are */
 .services-grid .svc-txt small .ds-s { display: none; }
 #bar-more-btn { display: none; }
+/* a small share icon; the words float above it on hover (Yossi, 21.12: it matters to trip groups, not to everyone) */
+#live-data-bar #bar-share { position: relative; align-self: center; justify-self: center; width: 34px; height: 34px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center; background: rgba(9,20,38,0.35);
+  border: 1px solid rgba(255,255,255,0.28); border-radius: 50%; font-size: 0.95rem; line-height: 1; cursor: pointer; }
+#live-data-bar #bar-share:hover { background: rgba(255,255,255,0.14); }
+#live-data-bar #bar-share::after { content: attr(aria-label); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  background: #13233A; color: #fff; font: 600 0.72rem/1.2 inherit; font-family: inherit; padding: 5px 9px; border-radius: 7px;
+  white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .15s; z-index: 5; }
+#live-data-bar #bar-share:hover::after, #live-data-bar #bar-share:focus-visible::after { opacity: 1; }
+@media (min-width: 769px) { #live-data-bar #bar-share { order: 10; } }
+/* on a phone: inside the row of the "more readings" button, at its far end */
+@media (max-width: 768px) {
+  #live-data-bar #bar-more-btn { grid-row: 2; padding-inline-end: 44px; }
+  #live-data-bar #bar-share { order: 4; grid-row: 2; grid-column: 1 / -1; justify-self: end; align-self: center; width: 30px; height: 30px; margin-inline-end: 4px; z-index: 1; font-size: 0.85rem; }
+  body.bar-more-open #live-data-bar #bar-more-btn, body.bar-more-open #live-data-bar #bar-share { grid-row: 4; }
+}
 @media (max-width: 768px) {
   #live-data-bar #bar-temp-cell { order: 1; } #live-data-bar #bar-slopes-cell { order: 2; } #live-data-bar #bar-lifts-cell { order: 3; }
   #live-data-bar #bar-more-btn { order: 4; } #live-data-bar #bar-top-cell { order: 5; } #live-data-bar #bar-wind-cell { order: 6; }
@@ -2252,7 +2268,7 @@ html[data-panel] #rentalModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.256';
+  var v='v19.257';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2461,6 +2477,8 @@ html[data-panel] #rentalModal .panel-share:not(.inline) { top: -40px !important;
 
         <!-- on a phone the first three readings show, the rest in a fold (Rabinovitz: "the first screen is too full", 20.12) -->
         <button type="button" id="bar-more-btn" onclick="barMore()" aria-expanded="false"><span id="bar-more-closed" style="display:none;" data-en="Closed now ·">סגור עכשיו ·</span> <span class="bm-t" data-en="More readings: top, wind, snow, hours">עוד נתונים: פסגה, רוח, שלג, שעות</span> <span class="bm-a">▾</span></button>
+        <!-- today's status to the trip group (Yossi, 21.12; wording approved) -->
+        <button type="button" id="bar-share" onclick="barShare()" aria-label="שלח לקבוצת הנסיעה" data-en-aria-label="Send to your trip group">📤</button>
       </div>
 
       <!-- Right: מטרהורן + צרמט + כפתור תחזית -->
@@ -9138,6 +9156,35 @@ function barMore() {
   document.body.classList.toggle('bar-more-open', on);
   var b = document.getElementById('bar-more-btn'); if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
   try { localStorage.setItem('barMore', on ? '1' : ''); } catch (e) {}
+}
+// Today's status, ready for the trip group's WhatsApp (Yossi, 21.12). The link
+// carries ?utm_source=share so GoatCounter shows how many came through it.
+function barShare() {
+  var d = window._liveData || {};
+  var en = window.LANG === 'en';
+  var now = new Date(), dm = now.getDate() + '.' + (now.getMonth() + 1);
+  var parts = [];
+  var so = parseInt(d.slopes_open_local, 10), st = parseInt(d.slopes_total_local, 10);
+  var lo = parseInt(d.lifts_open_local, 10), lt = parseInt(d.lifts_total_local, 10);
+  if (!isNaN(so)) parts.push(so + (st ? '/' + st : '') + L(' מסלולים', ' runs'));
+  if (!isNaN(lo)) parts.push(lo + (lt ? '/' + lt : '') + L(' רכבלים', ' lifts'));
+  if (d.temperature != null && d.temperature !== '') parts.push(Math.round(+d.temperature) + L('° בכפר', '° in the village'));
+  var pts = (Array.isArray(d.snow_points) ? d.snow_points : []).map(function (p) { return +p.depth || 0; }).filter(Boolean);
+  if (pts.length) { var a = Math.min.apply(null, pts), b = Math.max.apply(null, pts); parts.push(L('שלג ', 'snow ') + (a === b ? b : a + '–' + b) + L(' ס"מ', ' cm')); }
+  var z = '';
+  try {
+    var zn = _zermattNow(d);
+    z = zn === 'OPEN' ? (_zermattSkiable(d) ? L('פתוח', 'open') : L('פתוח ברכבל, בלי גלישה', 'open by cable car, no skiing'))
+      : zn === 'CLOSED' ? L('סגור', 'closed') : zn === 'BEFORE' ? L('עוד לא נפתח היום', 'not open yet today')
+      : zn === 'AFTER' ? L('נסגר להיום', 'closed for today') : '';
+  } catch (e) {}
+  var url = 'https://cervinialive.co.il/' + (en ? 'en/' : '') + '?utm_source=share';
+  var text = L("❄️ צ'רוויניה היום (", '❄️ Cervinia today (') + dm + '): ' + (parts.join(' · ') || L('מצב חי באתר', 'live status on the site'))
+    + (z ? '\n' + L('המעבר לצרמט: ', 'The link to Zermatt: ') + z : '')
+    + '\n' + L('מצב חי, ניווט ומצלמות: ', 'Live status, navigation and webcams: ') + url;
+  try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'share/trip-group', title: 'share', event: true }); } catch (e) {}
+  if (navigator.share) { navigator.share({ text: text }).catch(function () {}); return; }
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
 }
 try { if (localStorage.getItem('barMore') === '1') document.documentElement.classList.add('bar-more-pre'); } catch (e) {}
 document.addEventListener('DOMContentLoaded', function () { if (document.documentElement.classList.contains('bar-more-pre')) { document.body.classList.add('bar-more-open'); var b = document.getElementById('bar-more-btn'); if (b) b.setAttribute('aria-expanded', 'true'); } });
@@ -21828,6 +21875,7 @@ function _snowFill() {
   if (foot) foot.innerHTML = (_snowLastFall ? L('שלג אחרון: ', 'Last snowfall: ') + '<bdi dir="ltr">' + _snowLastFall + '</bdi> · ' : '')
     + L('מתוך ', 'From the ') + '<a href="https://www.cervinia.it/en/meteo" target="_blank" rel="noopener" style="color:#1a73e8;">' + L('האתר הרשמי', 'official website') + '</a>'
     + RT('snowFill.1')
+    + ' · <a href="' + L('/snow/', '/en/snow-report/') + '" style="color:#1a73e8;">' + L('דף מצב השלג היום', 'Snow report page') + '</a>'
     // The top station often reads less than a lower one: at Plateau Rosa the
     // wind strips fresh snow off the ridge (20.12: 85 cm there, 100 at Plan
     // Maison - Yossi asked "is that right?"). One quiet line, only then.
