@@ -2103,6 +2103,8 @@ html[dir=rtl] [dir=auto]:placeholder-shown { direction: rtl; text-align: right; 
   #live-data-bar #bar-more-btn { grid-row: 2; padding-inline-end: 44px; }
   #live-data-bar #bar-share { order: 4; grid-row: 2; grid-column: 1 / -1; justify-self: end; align-self: center; width: 30px; height: 30px; margin-inline-end: 4px; z-index: 1; font-size: 0.85rem; }
   body.bar-more-open #live-data-bar #bar-more-btn, body.bar-more-open #live-data-bar #bar-share { grid-row: 4; }
+  /* the icon sits at the left edge here, so its label opens inward, to the right, not off the screen (Yossi, 21.12) */
+  #live-data-bar #bar-share::after { left: 0; right: auto; transform: none; }
 }
 @media (max-width: 768px) {
   #live-data-bar #bar-temp-cell { order: 1; } #live-data-bar #bar-slopes-cell { order: 2; } #live-data-bar #bar-lifts-cell { order: 3; }
@@ -2268,7 +2270,7 @@ html[data-panel] #hotelModal .panel-share:not(.inline) { top: -40px !important; 
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.257';
+  var v='v19.258';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2798,6 +2800,7 @@ html[data-panel] #hotelModal .panel-share:not(.inline) { top: -40px !important; 
     <a href="kosher/" data-guide="kosher" data-en="Kosher food and Shabbat" class="fg-chip">אוכל כשר ושבת</a>
     <a href="shabbat/" data-guide="shabbat" data-en="Shabbat in Cervinia" class="fg-chip">שבת בצ'רוויניה</a>
     <a href="lodging/" data-guide="lodging" data-en="Where to stay" class="fg-chip">לינה</a>
+    <a href="snow/" data-guide="snow-report" data-en="Snow report today" class="fg-chip">מצב השלג היום</a>
     <a href="flights/" data-guide="flights" data-en="Flights" class="fg-chip">טיסות</a>
     <a href="getting-there/" data-guide="getting-there" data-en="Getting there" class="fg-chip">איך מגיעים</a>
     <a href="cost/" data-guide="cost" data-en="What it costs" class="fg-chip fg-more">כמה זה עולה</a>
@@ -8969,6 +8972,11 @@ HELPC.go = {
   push:      function () { SIDE_MENU_ACTIONS.push(); },
   vote:      function () { VOTE.open(); },
   location:  function () { geoDiag(); },
+  snowpage:  function () { location.href = L('/snow/', '/en/snow-report/'); },
+  sf:        function () { sfOpen(); },
+  lodging:   function () { openM('lodgingModal'); },
+  cars:      function () { openCarShots(); },
+  lifepass:  function () { openM('kidsModal'); setTimeout(function () { var d = document.getElementById('lifepass'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, 200); },
   install:   function () { var el = document.getElementById('help-install'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 };
 HELPC.inNav = function (then) {
@@ -21183,6 +21191,7 @@ var GUIDES = [
     ['⛷️', 'המסלולים', 'The runs', function () { openM('pisteModal'); }],
     ['📅', 'תחזית', 'Forecast', function () { openM('forecastModal'); }],
     ['❄️', 'שלג', 'Snow', function () { openM('snowModal'); }],
+    ['📰', 'מצב השלג היום · דף יומי', 'Snow report today · a daily page', function () { location.href = L('/snow/', '/en/snow-report/'); }],
     ['📷', 'מצלמות', 'Webcams', function () { openM('webcamModal'); }],
     ['🏔️', 'תחזית לינק צרמט', 'Zermatt link forecast', function () { openZermattForecast(); }],
     ['🗻', 'אתרי סקי נוספים באזור', 'Other ski areas nearby', function () { openM('skiAreasModal'); }],
