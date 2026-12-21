@@ -114,7 +114,7 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'The ski resorts of northern Italy: which airport serves which · Cervinia Live',
+            'title': 'Ski Resorts in Northern Italy: Every Area and the Nearest Airport',
             'h1': 'The ski resorts of northern Italy',
             'desc': 'The ski resorts of northern Italy by region: the Aosta Valley, Piedmont, Lombardy and the '
                     'Dolomites; which airport serves each resort, driving distances, the big names and the alternatives.',
@@ -329,7 +329,7 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'Cervinia webcams: live pictures from the mountain, panoramas and live video · Cervinia Live',
+            'title': 'Cervinia Webcams Live: Mountain Pictures and Video Today',
             'h1': 'Cervinia webcams',
             'desc': 'The webcams of Cervinia, Valtournenche and Zermatt in one place: pictures refreshed every few minutes from the official website, 360° panoramas from the lift stations, and a link to live video of the runs.',
             'full': 'The full site',

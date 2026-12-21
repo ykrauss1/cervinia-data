@@ -24,7 +24,7 @@ SRC = ROOT / 'index.html'
 OUT = ROOT / 'en' / 'index.html'
 
 SITE = 'https://cervinialive.co.il'
-TITLE = 'Cervinia Live · the live ski guide'
+TITLE = 'Cervinia Live: Ski Pass Prices, Lifts Open Today, Snow and Webcams'
 DESC = ('Everything for a ski holiday in Cervinia: lifts and runs live, a piste guide with huts, '
         'navigation on the mountain, getting there from the airport, ski passes, equipment rental and costs.')
 OG_TITLE = 'Cervinia Live — the live ski guide to Cervinia'
