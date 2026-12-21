@@ -202,6 +202,32 @@ FAQ = {
              "Relatively, yes: a whole ski holiday in Switzerland costs far more than in Italy, and this way you pay for one or two nights only. Cheaper still is to sleep in Täsch, 12 minutes by train from Zermatt."),
         ],
     },
+    'snow-walks': {
+        'he': [
+            ("אפשר ליהנות מהשלג בצ'רוויניה בלי לגלוש?",
+             "כן. יש סקי מישור על מסלולים מוכנים, הליכה בנעלי שלג (ciaspole) בשלג עמוק, ושבילים מהודקים שאפשר ללכת בהם בנעלי חורף רגילות."),
+            ("איפה עושים סקי מישור ליד צ'רוויניה?",
+             "בכניסה לכפר יש לולאה של כ-3 ק\"מ בגובה 2,050 מ', שמתאימה גם למתחילים. מעל ולטורננש, בשמפלב, יש שלוש לולאות, ובטורגנון נמצא מרכז הסקי מישור הגדול בסביבה, עם כ-20 ק\"מ והשכרת ציוד."),
+            ("איפה שוכרים נעלי שלג?",
+             "בצ'רוויניה עצמה משכירים נעלי שלג ב-Uainot, שמציעים גם טיולים מודרכים. בטורגנון משכירים אותן במרכז הסקי מישור."),
+            ("יש מסלול נעלי שלג שלא תלוי ברכבלים?",
+             "כן. הלולאה של אגם Loz בוולטורננש, 3.7 ק\"מ ו-227 מ' טיפוס, יוצאת מהכפרון Losanche או מחניון הרכבל, ועובדת גם ביום שהמעליות סגורות."),
+            ("מה צריך לדעת על בטיחות?",
+             "לא הולכים על מסלולי הסקי, ולגולשים זכות קדימה במדרון. במסלול שמחוץ לשטח המבוקר, כמו Tour di Mande, האתר הרשמי מחייב משדר-מקלט מפולות, את חפירה ומוט גישוש. בחירום: 112."),
+        ],
+        'en': [
+            ("Can I enjoy the snow in Cervinia without skiing?",
+             "Yes. There is cross-country skiing on prepared tracks, snowshoeing (ciaspole) in deep snow, and packed paths you can walk in ordinary winter boots."),
+            ("Where is cross-country skiing near Cervinia?",
+             "At the entrance to the village there is a loop of about 3 km at 2,050 m, fine for beginners too. Above Valtournenche, at Champlève, there are three loops, and Torgnon has the biggest cross-country centre around, with about 20 km and gear hire."),
+            ("Where can I hire snowshoes?",
+             "In Cervinia itself, at Uainot, who also offer guided outings. In Torgnon the cross-country centre hires them."),
+            ("Is there a snowshoe route that does not need the lifts?",
+             "Yes. The Lago di Loz loop in Valtournenche, 3.7 km and 227 m of climb, starts from the hamlet of Losanche or the gondola car park, and works even on a day the lifts are shut."),
+            ("What should I know about safety?",
+             "Do not walk on the ski runs, and skiers have right of way on the slopes. On a route outside the patrolled area, such as Tour di Mande, the official site requires an avalanche transceiver, shovel and probe. Emergency: 112."),
+        ],
+    },
     'shabbat': {
         'he': [
             ("מתי נכנסת השבת בצ'רוויניה?",

@@ -1911,7 +1911,8 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     await until(() => card.classList.contains('has-live'), 6000);
     out.live = card.classList.contains('has-live');
     out.layer = !!card.querySelector('.svc-live');
-    out.dot = !!card.querySelector('.svc-livedot');
+    // the live mark is now a red dot blinking on the camera's lens (21.12), drawn by CSS
+    out.dot = getComputedStyle(card.querySelector('.svc-ico'), '::after').content !== 'none';
     out.painted = /url\(/.test((card.querySelector('.svc-live') || {}).style?.backgroundImage || '');
     // the rule that lifts the card's children above the picture also catches
     // the picture itself, and then the darkening overlay ends up underneath
@@ -10119,7 +10120,8 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     if (r.dir !== 'ltr' || r.lang !== 'en') fail(T1, `dir=${r.dir} lang=${r.lang}`); else ok();
     if (!r.logo) fail(T1, 'the Hebrew logo is shown'); else ok();
     if (!r.switch) fail(T1, 'no way back to Hebrew in the corner'); else ok();
-    if (r.card !== 'Webcams') fail(T1, `the webcam card reads "${r.card}"`); else ok();
+    // "Live webcams" since 21.12 (Yossi: the title says the cameras are live)
+    if (r.card !== 'Live webcams') fail(T1, `the webcam card reads "${r.card}"`); else ok();
     if (r.left.length) fail(T1, 'Hebrew left on screen: ' + r.left.slice(0, 6).join(' | ')); else ok();
     if (!r.overlay) fail(T1, 'texts.en.json is not laid over by id'); else ok();
     const real = errs.filter(e => !NOISE.test(e));

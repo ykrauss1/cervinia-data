@@ -356,6 +356,26 @@ TOPICS = {
             'other': 'עברית',
         },
     },
+    # Snow walks and cross-country skiing (Yossi, 21.12): one guide over three ways out into the snow.
+    'snow-walks': {
+        'modal': 'snowWalkModal',
+        'he': {
+            'title': "הליכה בשלג וסקי מישור בצ'רוויניה: נעלי שלג, סקי עממי ושבילים מהודקים · צ׳רוויניה לייב",
+            'h1': "הליכה וסקי מישור בשלג ליד צ'רוויניה (Cervinia)",
+            'desc': "שלוש דרכים לצאת לשלג בלי מגלשי סקי רגילים: סקי מישור בצ'רוויניה, בשמפלב ובטורגנון, הליכה בנעלי שלג (ciaspole) באגם Loz ומ-Salette, ושבילים מהודקים מ-Plan Maison ובשאמואה. מרחק, טיפוס, מחיר, השכרת ציוד וכללי בטיחות.",
+            'full': 'לאתר המלא',
+            'full_long': 'לאתר המלא: מצב רכבלים ומסלולים, ניווט על ההר, שלג ותכנון טיול',
+            'other': 'English',
+        },
+        'en': {
+            'title': 'Snowshoeing and cross-country skiing in Cervinia: tracks, trails and winter walks · Cervinia Live',
+            'h1': 'Snow walks and cross-country skiing near Cervinia',
+            'desc': 'Three ways out into the snow without ordinary skis: cross-country skiing in Cervinia, Champlève and Torgnon, snowshoeing at Lago di Loz and from Salette, and packed paths from Plan Maison and in Chamois. Distance, climb, price, gear hire and safety.',
+            'full': 'The full site',
+            'full_long': 'The full site: live lifts and runs, navigation on the mountain, snow and trip planning',
+            'other': 'עברית',
+        },
+    },
 }
 
 esc = build_en.esc

@@ -423,7 +423,6 @@ RESORT.text = {
   "scope.1": ["צ׳רוויניה", "Cervinia"],
   "countTip.1": ["בצ׳רוויניה עצמה", "in Cervinia itself"],
   "tip.1": ["צ׳רוויניה ", "Cervinia "],
-  "img.onload.1": ["עכשיו", "now"],
   "maybeOfferPush.1": ["המעבר לצרמט נפתח, יורד שלג, רכבל נעצר — נודיע לך בטלפון, גם כשהאפליקציה סגורה.", "The crossing to Zermatt opens, it's snowing, a lift stops — we'll tell you on your phone, even when the app is closed."],
   "PUSH_TOPICS.1": ["המעבר לצרמט", "The crossing to Zermatt"],
   "box.onclick.2": ["אייקון במסך הבית, מסך מלא, עובד גם בלי קליטה, ובאייפון רק כך אפשר לקבל התראות על המעבר לצרמט ועל שלג.", "An icon on the home screen, full screen, works without signal too - and on iPhone only this way can you get alerts about the Zermatt link and snow."],

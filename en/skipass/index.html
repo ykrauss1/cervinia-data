@@ -1128,6 +1128,14 @@ html[dir="ltr"] #svc-webcam.has-live .svc-live { inset: 0 0 0 auto; }
 html[dir="ltr"] #svc-webcam.has-live .svc-live.svc-live2 { inset: 0 auto 0 0; }
 #svc-webcam .svc-cap { position: absolute; bottom: 4px; z-index: 2; font-size: 0.62rem; font-weight: 700; color: #fff;
   background: rgba(8,22,42,0.55); border-radius: 6px; padding: 1px 6px; text-shadow: none; pointer-events: none; }
+/* the title says the cameras are live (Yossi, 21.12): a red dot blinks on the camera's lens */
+#svc-webcam .svc-ico { position: relative; }
+#svc-webcam .svc-ico::after { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%; background: #ff3b30; box-shadow: 0 0 6px 2px rgba(255,59,48,0.6); animation: camBlink 1.4s ease-in-out infinite; }
+@keyframes camBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+@media (prefers-reduced-motion: reduce) { #svc-webcam .svc-ico::after { animation: none; } }
+#svc-webcam.has-live .svc-live.svc-live2 { border-inline-start: 3px solid rgba(255,255,255,0.85); box-shadow: inset 6px 0 10px -6px rgba(0,0,0,0.55); }
+html[dir="ltr"] #svc-webcam.has-live .svc-live.svc-live2 { box-shadow: inset -6px 0 10px -6px rgba(0,0,0,0.55); }
 .card { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 25px; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 12px; text-align: center; border-bottom: 1px solid #eee; }
@@ -2297,7 +2305,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.261';
+  var v='v19.262';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2607,7 +2615,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
   <div class="services-grid svc-top">
     <div id="svc-webcam" class="service-btn svc-full" onclick="openM('webcamModal')">
       <span class="svc-ico"><svg class="svc-ico-img" viewBox="0 0 48 48" aria-hidden="true"><use href="#ico-camera"/></svg></span>
-      <span class="svc-txt"><b>מצלמות</b>
+      <span class="svc-txt"><b>מצלמות אונליין</b>
         <small>לראות את ההר עכשיו, לפני שיוצאים</small></span>
     </div>
   </div>
@@ -2849,6 +2857,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
     <a href="rental/" data-guide="rental" data-en="Ski hire" class="fg-chip fg-more">השכרת ציוד</a>
     <a href="weather/" data-guide="weather" data-en="Weather and snow" class="fg-chip fg-more">מזג אוויר ושלג</a>
     <a href="pistes/" data-guide="pistes" data-en="Ski runs" class="fg-chip fg-more">מסלולים</a>
+    <a href="snow-walks/" data-guide="snow-walks" data-en="Snow walks and cross-country" class="fg-chip fg-more">הליכה וסקי מישור</a>
     <a href="zermatt-night/" data-guide="zermatt-night" data-en="A night in Zermatt" class="fg-chip fg-more">לילה בצרמט</a>
     <a href="kids/" data-guide="kids" data-en="With children" class="fg-chip fg-more">עם ילדים</a>
     <a href="ski-italy/" data-guide="ski-italy" data-en="Ski resorts of northern Italy" class="fg-chip fg-more">אתרי סקי בצפון איטליה</a>
@@ -5828,6 +5837,21 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
   </div>
 </div>
 
+<!-- Snow walks and cross-country skiing (Yossi, 21.12): one guide over three ways out into the snow. The words are
+     texts.json snow_walk; the place cards are the "things to do" ones (around.places), picked by name. -->
+<div id="snowWalkModal" class="modal" onclick="if(event.target===this)closeM('snowWalkModal')">
+  <div class="modal-content" style="max-width:600px;max-height:92vh;overflow-y:auto;">
+    <span class="close-btn" onclick="closeM('snowWalkModal')">×</span>
+    <h3 id="sw-title" style="margin:0 0 4px;font-size:1.1rem;"></h3>
+    <div id="sw-sub" style="font-size:0.8rem;color:#888;margin-bottom:12px;"></div>
+    <div id="sw-intro" style="font-size:0.84rem;color:#555;line-height:1.85;margin-bottom:12px;"></div>
+    <div id="sw-body"></div>
+    <div id="sw-safety-title" style="font-weight:bold;font-size:0.95rem;color:#8a4b08;margin:14px 0 8px;"></div>
+    <div id="sw-safety" style="font-size:0.82rem;color:#444;line-height:1.8;background:#fffaf0;border:1px solid #f0e0bc;border-radius:11px;padding:10px 14px;"></div>
+    <div id="sw-footer" style="font-size:0.74rem;color:#888;line-height:1.7;margin-top:12px;"></div>
+  </div>
+</div>
+
 <div id="aroundModal" class="modal" onclick="if(event.target===this)closeM('aroundModal')">
   <div class="modal-content" style="max-width:600px;max-height:92vh;overflow-y:auto;padding:0 24px 24px;">
     <span class="close-btn" onclick="closeM('aroundModal')">×</span>
@@ -5837,6 +5861,8 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
       <div id="around-sub" style="font-size:0.8rem;color:#888;margin-bottom:12px;"></div>
       <div id="around-intro" style="font-size:0.84rem;color:#555;line-height:1.85;margin-bottom:13px;"></div>
 
+      <!-- the snow-walk guide (21.12) -->
+      <button type="button" onclick="openFrom('aroundModal','snowWalkModal')" style="display:block;width:100%;margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1.5px solid #c5d8ee;background:#f3f8fe;color:#1a4f85;font-weight:700;font-size:0.84rem;cursor:pointer;font-family:inherit;text-align:start;" data-en="🥾 Snow walks and cross-country skiing: the guide →">🥾 הליכה וסקי מישור בשלג: המדריך ←</button>
       <!-- the two reference panels are folded away: useful once, not on every scroll -->
       <div style="display:flex;gap:8px;margin-bottom:10px;">
         <button id="around-rules-btn" onclick="toggleAroundBox('rules')" aria-expanded="false" style="flex:1;min-width:0;padding:11px 8px;border-radius:10px;border:1.5px solid #d8e0ea;background:#f6f9fc;color:#33455c;cursor:pointer;font-size:0.8rem;font-weight:bold;text-align:center;line-height:1.4;font-family:inherit;">
@@ -7628,6 +7654,7 @@ var PANEL_LINKS = {
   'ski-areas': 'skiAreasModal',
   'ski-italy': 'skiItalyModal',
   'ski-finder': 'skiFinderModal',
+  'snow-walks': 'snowWalkModal',
   why:      'placeModal',      about:   'aboutModal',
   sources:  'sourcesModal',  contact: 'contactModal',
   forecast: 'forecastModal', alerts:  'alertModal',
@@ -9016,6 +9043,7 @@ HELPC.go = {
   vote:      function () { VOTE.open(); },
   location:  function () { geoDiag(); },
   snowpage:  function () { location.href = L('/snow/', '/en/snow-report/'); },
+  snowwalk:  function () { openM('snowWalkModal'); },
   sf:        function () { sfOpen(); },
   lodging:   function () { openM('lodgingModal'); },
   cars:      function () { openCarShots(); },
@@ -21234,6 +21262,7 @@ var GUIDES = [
     ['⛷️', 'המסלולים', 'The runs', function () { openM('pisteModal'); }],
     ['📅', 'תחזית', 'Forecast', function () { openM('forecastModal'); }],
     ['❄️', 'שלג', 'Snow', function () { openM('snowModal'); }],
+    ['🥾', 'הליכה וסקי מישור בשלג', 'Snow walks and cross-country skiing', function () { openM('snowWalkModal'); }],
     ['📰', 'מצב השלג היום · דף יומי', 'Snow report today · a daily page', function () { location.href = L('/snow/', '/en/snow-report/'); }],
     ['📷', 'מצלמות', 'Webcams', function () { openM('webcamModal'); }],
     ['🏔️', 'תחזית לינק צרמט', 'Zermatt link forecast', function () { openZermattForecast(); }],
@@ -31996,6 +32025,26 @@ function openSkiAreas(from) {
   if (from) openFrom(from, 'skiAreasModal'); else openM('skiAreasModal');
 }
 
+// The snow-walk guide (21.12): three kinds, each with the place cards of the "things to do" list, by name.
+function renderSnowWalk(w) {
+  if (!w) return;
+  function put(id, v) { var e = document.getElementById(id); if (e && v !== undefined) e.innerHTML = v; }
+  put('sw-title', w.title); put('sw-sub', w.sub); put('sw-intro', w.intro);
+  put('sw-safety-title', w.safety_title); put('sw-footer', w.footer);
+  put('sw-safety', (w.safety || []).map(function (r) { return '<div style="margin:3px 0;">• ' + r + '</div>'; }).join(''));
+  var places = (_aroundData && _aroundData.places) || [];
+  put('sw-body', (w.sections || []).map(function (sec) {
+    var cards = (sec.names || []).map(function (n) {
+      for (var i = 0; i < places.length; i++) if (places[i].name === n) return _aroundCardHtml(places[i]);
+      return '';
+    }).join('');
+    return '<div style="font-weight:bold;font-size:0.98rem;color:#1a3a6c;margin:14px 0 6px;">' + sec.title + '</div>'
+      + '<div style="font-size:0.83rem;color:#555;line-height:1.8;margin-bottom:9px;">' + sec.text + '</div>'
+      + (sec.rent ? '<div style="font-size:0.8rem;color:#1a4f85;background:#eef4fb;border-radius:9px;padding:8px 11px;margin-bottom:9px;line-height:1.7;">🛒 ' + sec.rent + '</div>' : '')
+      + cards;
+  }).join(''));
+}
+
 function renderAround(a) {
   if (!a) return;
   _aroundData = a;
@@ -32386,6 +32435,7 @@ function _applyTexts(t) {
   // ── מה לעשות באזור ──
   if (t.around) renderAround(t.around);
   if (t.ski_areas) renderSkiAreas(t.ski_areas);
+  if (t.snow_walk) renderSnowWalk(t.snow_walk);
 
   // ── כשרות ושבת: כותרות וטיפים ──
   if (t.kosher) {
@@ -32724,6 +32774,7 @@ var MODAL_ICONS = {
   skipassModal: 'ico-ticket',   rentalModal:  'ico-skis',
   lessonsModal: 'ico-school',   kosherModal:  'ico-candle',
   mapModal:     'ico-world-map', aroundModal: 'ico-signpost',
+  snowWalkModal: 'ico-signpost',
   skiAreasModal: 'ico-mountain-range',
   skiItalyModal: 'ico-mountain-range',
   lodgingModal: 'ico-house'
@@ -36523,14 +36574,6 @@ function refreshServiceCam() {
       }
       layer.style.backgroundImage = 'url("' + img.src + '")';
       card.classList.add('has-live');
-      // a quiet "live" line under the name, once there is really a picture
-      var txt = card.querySelector('.svc-txt');
-      if (txt && !txt.querySelector('.svc-livedot')) {
-        var dot = document.createElement('span');
-        dot.className = 'svc-livedot';
-        dot.innerHTML = '<i></i>' + RT('img.onload.1');
-        txt.appendChild(dot);
-      }
     };
     img.onerror = function () { if (!k) card.classList.remove('has-live'); };
     // the cache-buster belongs on a real URL; appending it to a data: URL would corrupt the picture

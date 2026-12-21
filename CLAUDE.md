@@ -132,3 +132,13 @@ chats must know.
 - Renamed (Yossi): "תכנון והזמנה" (was "תכנון טיול": prices and booking) and "הגעה, כביש וחירום" (was "תחבורה, חניה
   וחירום": the way there, winter driving, road, parking, emergency) - "car hire" is said only on the booking card.
 - openM counts every panel opened, once a visit: GoatCounter event open/<panelId>. Reorder the cards by it later.
+- The webcams card title is "מצלמות אונליין" / "Live webcams" (Yossi); the live mark is a red dot blinking on the camera's
+  lens (#svc-webcam .svc-ico::after), not a text line. The two pictures are parted by a white seam, each with its name.
+
+## Set up on 21.12.2026 (snow-walk guide)
+- snowWalkModal "🥾 הליכה וסקי מישור בשלג" (Yossi): texts.json snow_walk (three sections: cross-country, snowshoes, packed
+  paths; safety; sources), rendered by renderSnowWalk(); the place cards are around.places picked by name, so a place is
+  edited once, in around.places. Topic page /snow-walks/ and /en/snow-walks/ (build_topics.py, FAQ in topic_faq.py,
+  sitemap), a door in aroundModal, GUIDES, the footer guides and a help entry (go 'snowwalk').
+- Sources: cervinia.it (ciaspole, sci di fondo) and lovevda.it (incl. snowshoe hire "Uainot" in Breuil-Cervinia).
+  The official site says Tour di Mande is off-piste: ARTVA, shovel and probe required (the Mande card says so since 21.12).
