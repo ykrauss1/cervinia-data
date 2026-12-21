@@ -123,9 +123,10 @@ chats must know.
   cell. Phone: the far end of the "עוד נתונים" row (grid-row 2, or 4 when the fold is open).
 
 ## Set up on 21.12.2026 (home cards in two groups)
-- The service cards are two framed groups (Yossi): #svc-g-prep "🧳 הכנה ונסיעה" (planning and booking, lodging, ski pass,
-  gear, lessons, getting there) and #svc-g-site "⛷️ במקום: על ההר ובכפר" (webcams, slopes, maps, kosher and Shabbat,
-  things to do, other ski areas), six each, no wide cards. ".svc-jump" at the top scrolls to the second group.
+- The webcams card is first, full width, above everything (Yossi: the first thing people want to see). Then two framed
+  groups (Yossi): #svc-g-prep "🧳 הכנה ונסיעה" (planning and booking, lodging, getting there, ski pass, gear, lessons)
+  and #svc-g-site "⛷️ במקום: על ההר ובכפר" (slopes, maps, kosher and Shabbat, things to do, other ski areas - the last
+  one a full row on a phone). ".svc-jump" at the top scrolls to the second group.
 - Renamed (Yossi): "תכנון והזמנה" (was "תכנון טיול": prices and booking) and "הגעה, כביש וחירום" (was "תחבורה, חניה
   וחירום": the way there, winter driving, road, parking, emergency) - "car hire" is said only on the booking card.
 - openM counts every panel opened, once a visit: GoatCounter event open/<panelId>. Reorder the cards by it later.
