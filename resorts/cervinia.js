@@ -138,6 +138,23 @@ var RENT_SHOPS = [
   ['Pellissier Sport', 'Valtournenche', '', [45.87520, 7.62260], 1]
 ];
 
+// each shop's own website, checked on the shop's site itself (21.12.2026).
+// No own site found for Uainot, Edelweiss, Sport Center, Ivo del Brallo,
+// White Rent, Pellissier; Valle Ski Service's site did not answer.
+var RENT_SITES = {
+  'Genzianella Sport': 'https://www.genzianellasport.it/',
+  'Ski 2.0': 'https://nolski.it/20skirental',
+  'Cervinia 2001': 'https://www.cervinia2001.com/',
+  'Top One': 'https://www.skirentalcervinia.com/',
+  'Nol-Ski': 'https://nolski.it/',
+  'Cervinia Ski Service': 'https://www.cerviniaskiservice.it/',
+  'Noleggio Cretaz': 'https://www.genzianellasport.it/it/noleggio/cretaz.html',
+  'Scuola di Sci del Cervino': 'https://scuolacervino.com/noleggio-sci-snowboard-cervinia/',
+  'Corradi Nicola': 'https://www.cerviniaski.com/',
+  'Adriano Sport': 'https://www.adrianosport.it/',
+  'GalSport': 'https://www.galsport.com/ski-rent'
+};
+
 // opening hours, short, for the shops the site knows them for (Yossi, 27.11:
 // hours only, no description) - from each shop's card above, and Uainot's
 // midday break from its Google listing
