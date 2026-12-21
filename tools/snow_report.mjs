@@ -28,10 +28,13 @@ const runs = Math.max(...todays.map(x => x.slopes_open_local || 0));
 const lifts = Math.max(...todays.map(x => x.lifts_open_local || 0));
 const runsT = last.slopes_total_local || Math.max(...todays.map(x => x.slopes_total_local || 0)) || null;
 const liftsT = last.lifts_total_local || Math.max(...todays.map(x => x.lifts_total_local || 0)) || null;
-const shut = !runs && !lifts;
+const romeH = +new Date(last.created_at).toLocaleString('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false });
+// nothing open before 10:00 is not news yet: the lifts open between 08:30 and 09:30 (CH.load reads the day the same way)
+const early = !runs && !lifts && romeH < 10;
+const shut = !runs && !lifts && !early;
 // the feed's OPEN for the crossing is believed only when Cervinia itself runs (see _zermattState in index.html)
 const zl = String(last.zermatt_link || '').toUpperCase();
-const zermatt = zl === 'OPEN' && !shut ? 'open' : (zl === 'CLOSED' || zl === 'OPEN' ? 'closed' : 'unknown');
+const zermatt = early ? 'unknown' : zl === 'OPEN' && !shut ? 'open' : (zl === 'CLOSED' || zl === 'OPEN' ? 'closed' : 'unknown');
 const pts = (last.snow_points || []).filter(p => p && p.name).sort((a, b) => (+b.altitude || 0) - (+a.altitude || 0));
 const lastFall = (String(last.last_snowfall || '').match(/^(\d\d)\/(\d\d)\/(\d{4})$/) || []).slice(1);
 
@@ -67,8 +70,8 @@ function page(en) {
   const url = SITE + (en ? '/en/snow-report/' : '/snow/');
   const title = L("מצב השלג בצ'רוויניה היום: מסלולים, רכבלים ועומק השלג · צ׳רוויניה לייב",
     'Cervinia Snow Report Today: open runs, lifts and snow depth · CerviniaLive');
-  const desc = L(`מצב השלג בצ'רוויניה ל-${dmy(today)}: ${shut ? 'האתר סגור היום' : `${runs}${runsT ? '/' + runsT : ''} מסלולים ו-${lifts}${liftsT ? '/' + liftsT : ''} רכבלים פתוחים`}, עומק השלג לפי תחנות, המעבר לצרמט ותחזית. מתעדכן כל בוקר.`,
-    `Cervinia snow report for ${dmy(today)}: ${shut ? 'the resort is closed today' : `${runs}${runsT ? '/' + runsT : ''} runs and ${lifts}${liftsT ? '/' + liftsT : ''} lifts open`}, snow depth by station, the Zermatt link and the forecast. Updated every morning.`);
+  const desc = L(`מצב השלג בצ'רוויניה ל-${dmy(today)}: ${early ? 'הרכבלים עוד לא נפתחו בשעת העדכון' : shut ? 'האתר סגור היום' : `${runs}${runsT ? '/' + runsT : ''} מסלולים ו-${lifts}${liftsT ? '/' + liftsT : ''} רכבלים פתוחים`}, עומק השלג לפי תחנות, המעבר לצרמט ותחזית. מתעדכן כל בוקר.`,
+    `Cervinia snow report for ${dmy(today)}: ${early ? 'the lifts had not opened yet at the update' : shut ? 'the resort is closed today' : `${runs}${runsT ? '/' + runsT : ''} runs and ${lifts}${liftsT ? '/' + liftsT : ''} lifts open`}, snow depth by station, the Zermatt link and the forecast. Updated every morning.`);
   const zTxt = { open: L('פתוח', 'open'), closed: L('סגור', 'closed'), unknown: L('אין מידע', 'no information') }[zermatt];
   const zCol = { open: '#0E7A5A', closed: '#B42318', unknown: '#5A6B7F' }[zermatt];
   const live = `${SITE}/${en ? 'en/' : ''}?utm_source=snowpage`;
@@ -117,7 +120,7 @@ footer{color:#5A6B7F;font-size:.8rem;margin-top:18px}footer a{color:#5A6B7F}
 <div class="up">${L(`יום ${DOW_HE[dow]}, <bdi>${dmy(today)}</bdi> · נכון לשעה <bdi>${hm}</bdi> (שעון צ'רוויניה)`, `${DOW_EN[dow]}, ${dmy(today)} · as at ${hm} (Cervinia time)`)}</div>
 
 <div class="card"><h2>${L('מה פתוח', 'What is open')}</h2>
-${shut ? `<p style="margin:0;font-weight:700">${L('נכון לשעת העדכון, האתר סגור היום (לרוב בגלל רוח או מזג אוויר).', 'At the time of this update the resort is closed today (usually wind or weather).')}</p>` : `<div class="grid">
+${early ? `<p style="margin:0;font-weight:700">${L('בשעת העדכון הרכבלים עוד לא נפתחו להיום. המצב החי באתר.', 'At the time of this update the lifts had not opened yet. The live state is on the site.')}</p>` : shut ? `<p style="margin:0;font-weight:700">${L('נכון לשעת העדכון, האתר סגור היום (לרוב בגלל רוח או מזג אוויר).', 'At the time of this update the resort is closed today (usually wind or weather).')}</p>` : `<div class="grid">
 ${stat(L('מסלולים פתוחים', 'Runs open'), `<bdi>${runs}${runsT ? ' / ' + runsT : ''}</bdi>`)}
 ${stat(L('רכבלים פתוחים', 'Lifts open'), `<bdi>${lifts}${liftsT ? ' / ' + liftsT : ''}</bdi>`)}
 ${last.temperature != null ? stat(L('טמפרטורה בכפר', 'Temperature, village'), `<bdi>${Math.round(last.temperature)}°</bdi>`) : ''}
