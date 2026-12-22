@@ -142,3 +142,8 @@ chats must know.
   sitemap), a door in aroundModal, GUIDES, the footer guides and a help entry (go 'snowwalk').
 - Sources: cervinia.it (ciaspole, sci di fondo) and lovevda.it (incl. snowshoe hire "Uainot" in Breuil-Cervinia).
   The official site says Tour di Mande is off-piste: ARTVA, shovel and probe required (the Mande card says so since 21.12).
+
+## Set up on 22.12.2026 (websites of places)
+- Rental shops: RENT_SITES (resorts/cervinia.js) gives each shop's own site; the all-shops list shows "🌐 אתר" from it.
+- Huts and après-ski (texts.json pistes.restaurants / apres_ski): field "site" = the place's own website, shown as "🌐 אתר"
+  when "map" is not already a website. Add a site only after checking it on the place's own site; add it to verified_urls.json.
