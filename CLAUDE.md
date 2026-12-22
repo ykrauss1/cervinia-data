@@ -129,7 +129,7 @@ chats must know.
   ("על ההר" = slopes, huts and après-ski; maps; kosher and Shabbat; things to do; other ski areas - the last one a low full
   row on a phone, its words in one line). ".svc-jump" "⛷️ בזמן החופשה ↓" at the top scrolls to the second group.
 - "מה לעשות באזור" has its own drawing, ico-signpost (card, texts.json icon and MODAL_ICONS must agree - selfcheck).
-- Renamed (Yossi): "תכנון והזמנה" (was "תכנון טיול": prices and booking) and "הגעה, כביש וחירום" (was "תחבורה, חניה
+- Renamed (Yossi): "תכנון והזמנה" (was "תכנון טיול": prices and booking) and "הגעה" (22.12; before that "הגעה, כביש וחירום", and first "תחבורה, חניה
   וחירום": the way there, winter driving, road, parking, emergency) - "car hire" is said only on the booking card.
 - openM counts every panel opened, once a visit: GoatCounter event open/<panelId>. Reorder the cards by it later.
 - The webcams card title is "מצלמות אונליין" / "Live webcams" (Yossi); the live mark is a red dot blinking on the camera's
