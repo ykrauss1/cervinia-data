@@ -17333,7 +17333,8 @@ function playDemo(k) {
   w.id = 'demo-film'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', L(d.he, d.en));
   w.style.cssText = 'position:fixed;inset:0;z-index:200000;background:rgba(5,12,25,0.88);display:flex;align-items:center;justify-content:center;padding:14px;';
   var base = '/';   // the films sit at the site root, also for /en/
-  w.innerHTML = '<div style="position:relative;height:min(88vh,760px);aspect-ratio:' + (d.ar || '780/1688') + ';max-width:94vw;">'
+  var ar = d.ar || '780/1688', arP = ar.split('/'), arN = +arP[0] / +arP[1];   // a fixed shape, as wide as the screen allows (no black bands)
+  w.innerHTML = '<div style="position:relative;aspect-ratio:' + ar + ';width:min(94vw, calc(min(88vh,760px) * ' + arN.toFixed(4) + '));">'
     + '<video src="' + base + d.src + '" poster="' + base + d.poster + '" controls autoplay muted playsinline style="width:100%;height:100%;border-radius:16px;background:#000;object-fit:contain;"></video>'
     + '<button type="button" aria-label="' + L('סגירה', 'Close') + '" onclick="this.closest(\'#demo-film\').remove()" style="position:absolute;top:-10px;inset-inline-end:-10px;width:34px;height:34px;border-radius:50%;border:none;background:#fff;color:#16314f;font-size:1.1rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);">✕</button></div>';
   w.addEventListener('click', function (e) { if (e.target === w) w.remove(); });
