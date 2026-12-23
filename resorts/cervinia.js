@@ -190,7 +190,9 @@ var WCAM_PANOS = [
 ];
 
 var SVC_CAM_URL = 'https://cervinia-api.devtherocks.it/api/webcam/CEWC_AREA_PLANMAISON.jpg';
-var SVC_CAM_URL2 = 'https://cervinia-api.devtherocks.it/api/webcam/CEWC_AREA_PLATEAUROSA.jpg';
+// the village (Cretaz) instead of Plateau Rosa (Yossi, 23.12: the top is almost always in cloud or fog; Cretaz is in colour and lit at night)
+var SVC_CAM_URL2 = 'https://cervinia-api.devtherocks.it/api/webcam/CEWC_AREA_CRETAZ.jpg';
+var SVC_CAM_NAME2 = 'Cretaz';
 
 var MAP_PDFS = ['slopesmap.pdf', 'cerviniaslopesmap.pdf', 'valtournencheslopesmap.pdf', 'swissslopesmap.pdf'];
 

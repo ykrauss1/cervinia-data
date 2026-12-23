@@ -124,7 +124,7 @@ chats must know.
 
 ## Set up on 21.12.2026 (home cards in two groups)
 - The webcams card is first, full width at its normal height (.svc-full), above everything (Yossi: the first thing people
-  want to see), with two live cameras side by side: SVC_CAM_URL (Plan Maison) and SVC_CAM_URL2 (Plateau Rosa), resorts/cervinia.js. Then two framed groups (Yossi): #svc-g-prep "🧳 לפני הנסיעה"
+  want to see), with two live cameras side by side: SVC_CAM_URL (Plan Maison) and SVC_CAM_URL2 / SVC_CAM_NAME2 (Cretaz since 23.12: Plateau Rosa was nearly always in cloud, Yossi), resorts/cervinia.js. Then two framed groups (Yossi): #svc-g-prep "🧳 לפני הנסיעה"
   (planning and booking, lodging, getting there, ski pass, gear, lessons) and #svc-g-site "⛷️ בזמן החופשה: על ההר ובכפר"
   ("על ההר" = slopes, huts and après-ski; maps; kosher and Shabbat; things to do; other ski areas - the last one a low full
   row on a phone, its words in one line). ".svc-jump" "⛷️ בזמן החופשה ↓" at the top scrolls to the second group.
