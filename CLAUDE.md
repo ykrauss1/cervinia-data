@@ -158,3 +158,10 @@ chats must know.
 - Snow-walk guide (23.12, Yossi): "🎒 איפה שוכרים את הציוד" = texts.json snow_walk.rentals (name, place, what, note, tel/tel2/
   mail/url/prices/map), rendered by _swRentals(); English by position in texts.en.json. Sources: the shops' own sites,
   cervinia.it, lovevda.it rental database. Prices for snowshoes / cross-country are rarely published: check each season.
+
+## Set up on 23.12.2026 (Shabbat preparations, daf yomi)
+- _dafYomi(date) / _dafLine() in index.html work out today's daf yomi locally (cycle 14 from 5.1.2020, 2,711 dafim,
+  DAF_T; checked against the published schedule). Shown in the Shabbat-in-the-apartment text (.daf-now), the packing
+  list and the new checklist "✨ ערב שבת בדירה" (CHECKLISTS k 'erev': fridge light, hot water, wine/grapes, Havdalah).
+- The kosher panel has "יודע על משהו?" -> shabTip() opens the contact form with the subject "שבת וכשרות" (Yossi:
+  readers' Shabbat and kashrut arrangements get published). Fish tip (skin with scales) is in kosher.cervinia_tips.
