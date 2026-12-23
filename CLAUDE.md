@@ -220,6 +220,6 @@ chats must know.
   what, the assistant by voice, sending today to the trip group and the Erev Shabbat list. A new feature gets a line there
   and in WHATS_NEW.
 - Friends panel (map): a "🤝 מי מביא מה" button under the group row opens the group's shared list.
-- 23.12 (Yossi): the timeline / next-step button says "פתח" (not "לפתוח"). The insurance step is "ביטוח נסיעות: סקי ורכב שכור"
+- 23.12 (Yossi): the timeline / next-step button says "פתח" (not "לפתוח"). The insurance step is "ביטוח נסיעות, סקי ורכב שכור"
   with a fold (TL_STEPS row field 10): add excess-waiver cover for a hire car, and both extensions can be bought for chosen
   dates only. The same is said in the insurance fold (#ins-body, "רק לימים שצריך") and in #car-musts.
