@@ -171,3 +171,9 @@ chats must know.
   "strada per cervinia oggi" (Yossi). tools/snow_report.mjs rewrites the text between <!--OGGI--> and <!--/OGGI--> each
   morning (so Google reads it), sets /it/'s sitemap lastmod and pings IndexNow; the page's own script refreshes the
   figures from the latest reading. Title and description carry "oggi" and "strada". Edit the box in snow_report.mjs.
+
+## Set up on 23.12.2026 ("who brings what", shared with a friends group)
+- The lists' tabs end with "🤝 מי מביא מה" (CK.cur 'group', _gpHtml / _gpLoad / GP in index.html): one list per friends group
+  (the map's groups), each line with the member who brings it; any member adds, takes, marks packed, deletes. A deleted line
+  stays crossed out with who deleted it and can be brought back (Yossi). SQL: supabase/sql/cl_group_pack.sql (functions only,
+  the table is closed; Yossi runs it). Until it runs, the tab says the list is not active yet.

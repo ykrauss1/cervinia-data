@@ -691,6 +691,21 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .pk-top { display:flex; align-items:center; gap:8px; font-size:0.78rem; color:#4b5d70; margin:0 0 8px; }
 .pk-bar { flex:1; height:7px; background:#e3eaf3; border-radius:4px; overflow:hidden; }
 .pk-bar i { display:block; height:100%; background:#34a853; border-radius:4px; transition:width .25s; }
+.gp-groups { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
+.gp-gname { font-size:0.8rem; font-weight:700; color:#4a2a99; margin-bottom:6px; }
+.gp-row { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid #eef2f6; font-size:0.8rem; }
+.gp-row .gp-t { flex:1; min-width:0; }
+.gp-row.on .gp-t { color:#8a97a5; }
+.gp-who { color:#0b5d2e; font-weight:700; white-space:nowrap; }
+.gp-mine { color:#0b5d2e; font-weight:700; white-space:nowrap; display:flex; gap:4px; align-items:center; }
+.gp-mine input { accent-color:#34a853; }
+.gp-take { padding:3px 10px; border-radius:12px; border:1px solid #b9d7c3; background:#eef8f1; color:#0b5d2e; font-family:inherit; font-size:0.75rem; font-weight:700; cursor:pointer; white-space:nowrap; }
+.gp-del { border:none; background:none; color:#a0a8b2; cursor:pointer; font-size:0.85rem; padding:0 2px; }
+.gp-gone .gp-t { color:#8a97a5; }
+.gp-gone small { color:#8a97a5; }
+.gp-add { display:flex; gap:6px; margin-top:8px; }
+.gp-add input { flex:1; min-width:0; padding:7px 10px; border:1px solid #d6e2ef; border-radius:8px; font-family:inherit; font-size:0.82rem; }
+.gp-btn { padding:7px 13px; border-radius:8px; border:none; background:#16314f; color:#fff; font-family:inherit; font-size:0.8rem; font-weight:700; cursor:pointer; }
 .pk-reset { border:none; background:none; color:#1a73e8; cursor:pointer; font-family:inherit; font-size:0.76rem; padding:0; }
 .pk-cat { background:#fff; border:1px solid #dde6f2; border-radius:9px; margin-bottom:6px; }
 .pk-cat summary { padding:8px 11px; font-size:0.84rem; color:#16314f; cursor:pointer; display:flex; align-items:center; gap:6px; }
@@ -2311,7 +2326,7 @@ html[data-panel] #snowWalkModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.275';
+  var v='v19.276';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -19659,7 +19674,7 @@ var CHECKLISTS = [
 var CK = { cur: 'pack' };
 function _ckList() { return CHECKLISTS.filter(function (x) { return x.k === CK.cur; })[0] || CHECKLISTS[0]; }
 // the packing list keeps its old keys ("c:i"); the others are "list|c:i"
-function _packKey(c, i) { return (CK.cur === 'pack' ? '' : CK.cur + '|') + c + ':' + i; }
+function _packKey(c, i) { return (CK.cur === 'pack' || CK.cur === 'group' ? '' : CK.cur + '|') + c + ':' + i; }
 function _packState() {
   var st = {};
   try { st = JSON.parse(localStorage.getItem('packChk') || '{}') || {}; } catch (e) {}
@@ -19703,7 +19718,8 @@ function packRender() {
   var st = _packState(), all = 0, done = 0, cl = _ckList(), cats = cl.cats();
   var tabs = '<div class="ck-tabs" role="tablist">' + CHECKLISTS.map(function (x) {
     return '<button type="button" role="tab" aria-selected="' + (x.k === CK.cur) + '" class="ck-tab' + (x.k === CK.cur ? ' on' : '') + '" onclick="ckPick(\'' + x.k + '\')">' + x.ico + ' ' + L(x.he, x.en) + '</button>';
-  }).join('') + '</div>';
+  }).join('') + '<button type="button" role="tab" aria-selected="' + (CK.cur === 'group') + '" class="ck-tab' + (CK.cur === 'group' ? ' on' : '') + '" onclick="ckPick(\'group\')">🤝 ' + L('מי מביא מה', 'Who brings what') + '</button></div>';
+  if (CK.cur === 'group') { host.innerHTML = tabs + _gpHtml(); _gpLoad(); return; }
   var h = cats.map(function (cat, c) {
     var n = 0;
     var rows = cat[1].map(function (it, i) {
@@ -19723,6 +19739,109 @@ function packRender() {
   // the chosen tab in sight, within its own row only (not the page)
   var row = host.querySelector('.ck-tabs'), on = host.querySelector('.ck-tab.on');
   if (row && on) { var rr = row.getBoundingClientRect(), ro = on.getBoundingClientRect(); if (ro.left < rr.left || ro.right > rr.right) row.scrollLeft += (ro.left + ro.width / 2) - (rr.left + rr.width / 2); }
+}
+// ── "Who brings what" (Yossi, 23.12): one list shared by a friends group (the groups of the map). The things the
+// group needs once, each with the member who brings it; everyone adds, takes, marks packed and deletes. A deleted
+// line stays crossed out with who deleted it, and can be brought back. SQL: supabase/sql/cl_group_pack.sql.
+// Each member's own lists stay on his phone, as before.
+var GP = { items: null, err: '', gid: '', busy: false, at: 0 };
+var GP_SUGGEST = [
+  ['פלטה חשמלית', 'Hot plate'], ['מיחם', 'Urn'], ['שעון שבת', 'Shabbat timer'], ['יין או מיץ ענבים לקידוש', 'Wine or grape juice for Kiddush'],
+  ['נר הבדלה ובשמים', 'Havdalah candle and spices'], ['חלות', 'Challot'], ['פמוטים ומגש מתכת', 'Candlesticks and a metal tray'],
+  ['כלים חד-פעמיים', 'Disposable dishes'], ['סיר ומחבת', 'A pot and a pan'], ['נייר אלומיניום וקופסאות', 'Foil and boxes'],
+  ['נייר טואלט חתוך', 'Pre-cut toilet paper'], ['סרט נייר למתגים ולמקרר', 'Paper tape for switches and the fridge'],
+  ['מפצל חשמל ומתאם לשקע איטלקי', 'Power strip and an Italian socket adapter'], ['ערכת עזרה ראשונה', 'First-aid kit'],
+  ['מייבש מגפיים', 'Boot dryer'], ['משחקי קופסה לערב', 'Board games for the evening']
+];
+function _gpGroups() { return (typeof FR !== 'undefined' && FR.groups) || null; }
+function _gpGid() {
+  var g = _gpGroups() || [];
+  if (!GP.gid) { try { GP.gid = localStorage.getItem('frGroup') || ''; } catch (e) {} }
+  if (!g.some(function (x) { return x.id === GP.gid; })) GP.gid = g.length ? g[0].id : '';
+  return GP.gid;
+}
+async function _gpLoad(force) {
+  if (!_frSignedIn() || GP.busy) return;
+  if (!force && GP.items && Date.now() - GP.at < 20000) return;
+  GP.busy = true;
+  try {
+    if (!_gpGroups()) FR.groups = await _frRpc('cl_my_groups');
+    var gid = _gpGid();
+    GP.items = gid ? (await _frRpc('cl_pack_list', { p_group: gid }) || []) : [];
+    GP.err = ''; GP.at = Date.now();
+  } catch (e) {
+    GP.err = /cl_pack_list|function|schema cache/i.test(String(e.message || e)) ? 'notready' : String(e.message || e);
+  }
+  GP.busy = false;
+  if (CK.cur === 'group') packRender();
+}
+async function _gpDo(fn, args) {
+  try { await _frRpc(fn, args); GP.err = ''; } catch (e) { GP.err = String(e.message || e); }
+  GP.at = 0; _gpLoad(true);
+}
+function gpPick(gid) { GP.gid = gid; GP.items = null; try { localStorage.setItem('frGroup', gid); } catch (e) {} if (typeof FR !== 'undefined') FR.gid = gid; packRender(); }
+function gpAdd() {
+  var i = document.getElementById('gp-new'); var v = i ? i.value.trim() : '';
+  if (!v) return;
+  _gpDo('cl_pack_add', { p_group: _gpGid(), p_items: v.split(/\s*[,\n]\s*/).filter(Boolean) });
+}
+function gpSuggest() {
+  var have = (GP.items || []).map(function (x) { return x.text.toLowerCase(); });
+  var add = GP_SUGGEST.map(function (x) { return L(x[0], x[1]); }).filter(function (t) { return have.indexOf(t.toLowerCase()) < 0; });
+  if (add.length) _gpDo('cl_pack_add', { p_group: _gpGid(), p_items: add });
+}
+function gpTake(id, on) { _gpDo('cl_pack_take', { p_id: id, p_take: on }); }
+function gpPacked(id, on) { _gpDo('cl_pack_packed', { p_id: id, p_packed: on }); }
+function gpDel(id, back) { _gpDo('cl_pack_del', { p_id: id, p_back: !!back }); }
+function gpShare() {
+  var g = (_gpGroups() || []).filter(function (x) { return x.id === _gpGid(); })[0];
+  var t = [L('מי מביא מה', 'Who brings what') + (g ? ' — ' + g.name : '')].concat((GP.items || []).filter(function (x) { return !x.deleted; }).map(function (x) {
+    return (x.packed ? '✓ ' : '• ') + x.text + ' — ' + (x.who || L('עוד אין מי שמביא', 'nobody yet'));
+  })).join('\n') + '\n\nhttps://cervinialive.co.il/' + (window.LANG === 'en' ? 'en/' : '');
+  if (navigator.share) navigator.share({ text: t }).catch(function () {});
+  else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
+}
+function _gpHtml() {
+  var box = function (h) { return '<div class="gp">' + h + '</div>'; };
+  var intro = '<div class="pk-small" style="margin:0 0 8px;">' + L('רשימה אחת לכל קבוצת החברים: מה שהקבוצה צריכה פעם אחת, ומי מביא מה. כל אחד בקבוצה רואה, מוסיף, לוקח על עצמו ומוחק.',
+    'One list for the whole friends group: what the group needs once, and who brings what. Everyone in the group sees it, adds, takes things on and deletes.') + '</div>';
+  if (!_frSignedIn()) return box(intro + '<button type="button" class="gp-btn" onclick="openM(\'authModal\')">' + L('להתחברות או הרשמה', 'Sign in or register') + '</button>');
+  if (GP.err === 'notready') return box(intro + '<div class="pk-small">' + L('הרשימה המשותפת עוד לא פעילה. נסה שוב מאוחר יותר.', 'The shared list is not active yet. Try again later.') + '</div>');
+  var groups = _gpGroups();
+  if (!groups || GP.items === null) return box(intro + '<div class="pk-small">' + L('טוען…', 'Loading…') + '</div>');
+  if (!groups.length) return box(intro + '<div class="pk-small" style="margin-bottom:6px;">' + L('עוד אין לך קבוצת חברים. פותחים קבוצה במפה, בכפתור "👥 חברים", ומזמינים אליה את החברים לנסיעה.', 'You have no friends group yet. Open one on the map, with the "👥 Friends" button, and invite your trip friends.') + '</div>'
+    + '<button type="button" class="gp-btn" onclick="HELPC.go.friends()">👥 ' + L('לפתיחת קבוצה', 'Open a group') + '</button>');
+  var gid = _gpGid();
+  var pick = groups.length > 1 ? '<div class="gp-groups">' + groups.map(function (g) {
+    return '<button type="button" class="ck-tab' + (g.id === gid ? ' on' : '') + '" onclick="gpPick(\'' + g.id + '\')">' + esc(g.name) + '</button>';
+  }).join('') + '</div>' : '<div class="gp-gname">👥 ' + esc(groups[0].name) + '</div>';
+  var live = (GP.items || []).filter(function (x) { return !x.deleted; }), gone = (GP.items || []).filter(function (x) { return x.deleted; });
+  var taken = live.filter(function (x) { return x.who; }).length;
+  var rows = live.map(function (x) {
+    var who = x.mine
+      ? '<label class="gp-mine"><input type="checkbox"' + (x.packed ? ' checked' : '') + ' onchange="gpPacked(\'' + x.id + '\',this.checked)"> ' + L('אני מביא · ארוז', 'Me · packed') + '</label>'
+        + '<button type="button" class="pk-reset" onclick="gpTake(\'' + x.id + '\',false)">' + L('לא אני', 'Not me') + '</button>'
+      : x.who ? '<span class="gp-who">' + (x.packed ? '✓ ' : '') + esc(x.who) + '</span>'
+      : '<button type="button" class="gp-take" onclick="gpTake(\'' + x.id + '\',true)">' + L('אני מביא', 'I\'ll bring it') + '</button>';
+    return '<div class="gp-row' + (x.packed ? ' on' : '') + '"><span class="gp-t">' + esc(x.text) + '</span>' + who
+      + '<button type="button" class="gp-del" onclick="gpDel(\'' + x.id + '\')" aria-label="' + L('מחיקה', 'Delete') + '" title="' + L('מחיקה', 'Delete') + '">✕</button></div>';
+  }).join('');
+  var del = gone.length ? '<details class="pk-cat"><summary><b>' + L('נמחקו', 'Deleted') + '</b> <span class="pk-n">' + gone.length + '</span></summary><div class="pk-body">'
+    + gone.map(function (x) {
+      return '<div class="gp-row gp-gone"><span class="gp-t"><s>' + esc(x.text) + '</s> <small>' + L('נמחק על ידי ', 'deleted by ') + esc(x.del_who || '?') + '</small></span>'
+        + '<button type="button" class="pk-reset" onclick="gpDel(\'' + x.id + '\',true)">' + L('להחזיר', 'Bring back') + '</button></div>';
+    }).join('') + '</div></details>' : '';
+  return box(intro + pick
+    + '<div class="pk-top"><span>' + L('ל-' + taken + ' מתוך ' + live.length + ' כבר יש מי שמביא', taken + ' of ' + live.length + ' already have someone bringing them') + '</span>'
+    + ' <button type="button" class="pk-reset" onclick="_gpLoad(true)">' + L('רענון', 'Refresh') + '</button>'
+    + (live.length ? ' · <button type="button" class="pk-reset" onclick="gpShare()">' + L('שליחה לקבוצה', 'Send to the group') + '</button>' : '') + '</div>'
+    + (rows || '<div class="pk-small">' + L('הרשימה ריקה.', 'The list is empty.') + '</div>')
+    + '<div class="gp-add"><input id="gp-new" type="text" maxlength="80" dir="auto" placeholder="' + L('להוסיף פריט…', 'Add an item…') + '" onkeydown="if(event.key===\'Enter\')gpAdd()">'
+    + '<button type="button" class="gp-btn" onclick="gpAdd()">' + L('הוספה', 'Add') + '</button></div>'
+    + '<button type="button" class="pk-reset" style="margin-top:6px;" onclick="gpSuggest()">＋ ' + L('להוסיף פריטים מוצעים (פלטה, מיחם, יין לקידוש ועוד)', 'Add suggested items (hot plate, urn, Kiddush wine and more)') + '</button>'
+    + del
+    + (GP.err ? '<div class="pk-small" style="color:#c5221f;">' + esc(GP.err) + '</div>' : '')
+    + '<div class="pk-small">' + L('הרשימה הזו משותפת לחברי הקבוצה בלבד. הרשימות האחרות נשמרות רק במכשיר שלך.', 'This list is shared with the group\'s members only. The other lists stay on your device.') + '</div>');
 }
 function packTick(k, on) {
   var st = _packState(); if (on) st[k] = 1; else delete st[k];
