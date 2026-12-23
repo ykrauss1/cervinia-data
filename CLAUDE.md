@@ -226,7 +226,7 @@ chats must know.
 
 ## Set up on 23.12.2026 (demo films on the site, Yossi: "a picture is worth a thousand words")
 - DEMOS / playDemo / _demoBtn (index.html): short Hebrew films in media/<k>-demo.mp4 (+ .jpg poster, 720x1280, ~0.4-1.2 MB):
-  timeline, group (who brings what), car (photographing the hire car, with the pick-up/return comparison), ask, road;
+  nav (navigation on the mountain, filmed on the live site with ?sim=1 in an iframe; the night closures hidden for the film; button in geoHelp), timeline, group (who brings what), car (photographing the hire car, with the pick-up/return comparison), ask, road;
   friends (10.12) is the older one. "▶ סרטון הדגמה · X שניות" sits in the timeline tab, the "מי מביא מה" tab, the car-photo
   sheet, askModal (#ask-demo) and under the road board; guidesModal has a section "🎬 סרטוני הדגמה". Hebrew site only
   (none on the English site). The films are made in the chat (Playwright shots + ffmpeg); a feature change that shows in a
