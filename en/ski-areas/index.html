@@ -2311,7 +2311,7 @@ html[data-panel] #skiAreasModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.271';
+  var v='v19.272';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -32164,7 +32164,30 @@ function renderSnowWalk(w) {
       + '<div style="font-size:0.83rem;color:#555;line-height:1.8;margin-bottom:9px;">' + sec.text + '</div>'
       + (sec.rent ? '<div style="font-size:0.8rem;color:#1a4f85;background:#eef4fb;border-radius:9px;padding:8px 11px;margin-bottom:9px;line-height:1.7;">🛒 ' + sec.rent + '</div>' : '')
       + cards;
-  }).join(''));
+  }).join('') + _swRentals(w));
+}
+// Where to hire snowshoes and cross-country skis (Yossi, 23.12): each place from its own site,
+// cervinia.it or the region's tourist database (lovevda.it).
+function _swRentals(w) {
+  if (!w.rentals || !w.rentals.length) return '';
+  var ch = 'display:inline-block;padding:4px 10px;border-radius:14px;border:1px solid #cfe0f2;background:#fff;color:#1a5fb4;text-decoration:none;font-size:0.76rem;font-weight:700;margin:4px 6px 0 0;';
+  return '<div style="font-weight:bold;font-size:0.98rem;color:#1a3a6c;margin:16px 0 4px;">' + (w.rentals_title || '') + '</div>'
+    + (w.rentals_note ? '<div style="font-size:0.8rem;color:#777;line-height:1.7;margin-bottom:8px;">' + w.rentals_note + '</div>' : '')
+    + w.rentals.map(function (r) {
+      var links = '';
+      if (r.tel)  links += '<a href="tel:' + r.tel + '" style="' + ch + '">📞 <bdi dir="ltr">' + r.tel_txt + '</bdi></a>';
+      if (r.tel2) links += '<a href="tel:' + r.tel2 + '" style="' + ch + '">📞 <bdi dir="ltr">' + r.tel2_txt + '</bdi></a>';
+      if (r.mail) links += '<a href="mailto:' + r.mail + '" style="' + ch + '">✉️ <bdi dir="ltr">' + r.mail + '</bdi></a>';
+      if (r.url)  links += '<a href="' + r.url + '" target="_blank" rel="noopener" style="' + ch + '">🌐 ' + L('אתר', 'Website') + '</a>';
+      if (r.prices) links += '<a href="' + r.prices + '" target="_blank" rel="noopener" style="' + ch + '">💶 ' + L('מחירון', 'Price list') + '</a>';
+      if (r.map)  links += '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.map) + '" target="_blank" rel="noopener" style="' + ch + '">📍 ' + L('מפה', 'Map') + '</a>';
+      return '<div style="border:1px solid #e3ebf4;border-radius:10px;padding:9px 12px;margin-bottom:7px;background:#fbfdff;">'
+        + '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;">'
+        + '<b style="font-size:0.9rem;">' + r.name + '</b><span style="font-size:0.74rem;color:#1a6a3a;background:#eaf6ee;border-radius:10px;padding:2px 8px;">' + r.what + '</span></div>'
+        + '<div style="font-size:0.8rem;color:#555;margin-top:2px;">' + r.place + '</div>'
+        + (r.note ? '<div style="font-size:0.78rem;color:#666;line-height:1.65;margin-top:3px;">' + r.note + '</div>' : '')
+        + (links ? '<div>' + links + '</div>' : '') + '</div>';
+    }).join('');
 }
 
 function renderAround(a) {

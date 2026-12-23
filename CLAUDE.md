@@ -155,3 +155,6 @@ chats must know.
   site or on lovevda.it (the region's tourist site) when they have none.
 - The enquiry has "איפה": צ'רוויניה / ולטורננש והעיירות הסמוכות. The letter names the place (placeIt/En/He in
   buildLocalStayMail) and the send buttons follow LS_AREA (resorts/cervinia.js: 'cervinia' by default, 'valley', 'both').
+- Snow-walk guide (23.12, Yossi): "🎒 איפה שוכרים את הציוד" = texts.json snow_walk.rentals (name, place, what, note, tel/tel2/
+  mail/url/prices/map), rendered by _swRentals(); English by position in texts.en.json. Sources: the shops' own sites,
+  cervinia.it, lovevda.it rental database. Prices for snowshoes / cross-country are rarely published: check each season.
