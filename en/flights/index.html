@@ -1460,6 +1460,21 @@ th { background: #f8f9fa; font-size: 0.9rem; color: #555; }
 .wz-pick .wz-ans-k { font-size: 0.7rem; color: #2e7d4f; font-weight: 700; }
 .wz-pick .wz-ans-v { font-size: 0.95rem; font-weight: 800; color: #17324c; }
 .wz-pick .wz-ans-w { color: #4b5d70; font-size: 0.77rem; }
+/* tables of the "getting there" panel (_trTableHtml) */
+.tr-wrap { overflow-x: auto; max-width: 100%; margin-bottom: 12px; }
+.tr-tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.79rem; border: 1px solid #e1eaf3; border-radius: 10px; overflow: hidden; background: #fff; }
+.tr-tbl th { background: #f1f5fa; color: #4b5d70; font-weight: 600; font-size: 0.73rem; padding: 7px 8px; text-align: center; border-bottom: 1px solid #e1eaf3; }
+.tr-tbl td { padding: 7px 8px; text-align: center; border-bottom: 1px solid #f0f3f7; color: #445; }
+.tr-tbl th:first-child, .tr-tbl td:first-child { text-align: start; }
+.tr-tbl tbody tr:last-child td { border-bottom: none; }
+.tr-tbl.fancy th { background: #17324c; color: #fff; font-weight: 800; font-size: 0.78rem; }
+.tr-tbl.fancy td:first-child { font-weight: 700; color: #17324c; }
+.tr-tbl.fancy tbody tr:nth-child(even) td { background: #f7fafd; }
+.tr-tbl.fancy th.hi { background: #2e7d4f; }
+.tr-tbl.fancy td.hi { background: #eafaf0 !important; color: #17324c; font-weight: 800; }
+.tr-tbl td.b { font-weight: 700; color: #17324c; }
+.tr-tbl .tr-yes { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #e3f6ea; color: #2e7d4f; font-weight: 900; font-size: 0.78rem; }
+.tr-tbl .tr-no { color: #c2ccd6; }
 .preview-banner { background: #fff3cd; border: 1px solid #ffc107; padding: 10px 20px; text-align: center; font-size: 0.85rem; color: #856404; }
 .flatpickr-calendar { z-index:99999 !important; }
 /* in Hebrew the month arrows read right to left (Yossi, 20.12): "back" on the right pointing right, "next" on
@@ -2378,7 +2393,7 @@ html[data-panel] #hotelModal .panel-share:not(.inline) { top: -40px !important; 
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.280';
+  var v='v19.281';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -31930,39 +31945,34 @@ function _aEsc(v) {
 }
 
 function _trTableHtml(t) {
-  var h = '';
-  var cols = t.cols || [];
-  // A comparison table (fancy) reads as one (Yossi, 15.11): a tinted
-  // header with the names in bold, the first column in bold, light
-  // stripes, and the column that holds the answer (hi) picked out.
-  var fz = !!t.fancy, hi = t.hi, bold = t.bold || [];
-  // In a box of its own that scrolls sideways: a five-column comparison
-  // does not fit a 320px phone, and without the box it widened the whole
-  // dialog, so every line in the panel slid under the edge with it.
-  h += '<div style="overflow-x:auto;max-width:100%;">';
-  h += '<table style="width:100%;border-collapse:' + (fz ? 'separate;border-spacing:0;border:1px solid #dbe4f0;border-radius:9px;overflow:hidden' : 'collapse')
-     + ';font-size:0.79rem;margin-bottom:' + (fz ? '12px' : '9px') + ';">';
+  // Every table in the "getting there" panel, styled by CSS (.tr-tbl, 23.12 -
+  // Yossi: the Wizz comparison "is not designed"). A comparison (fancy) gets a
+  // dark header, stripes and its answer column (hi) in green; ✓ and — become
+  // a green tick and a faint dash, so a yes/no grid reads at a glance. In a
+  // box that scrolls sideways: a five-column table does not fit a 320px phone.
+  var cols = t.cols || [], fz = !!t.fancy, hi = t.hi, bold = t.bold || [];
+  var cell = function (c) {
+    var v = String(c).trim();
+    if (v === '✓' || v === '✔') return '<span class="tr-yes" aria-label="' + L('כן', 'Yes') + '">✓</span>';
+    if (v === '—' || v === '-' || v === '–') return '<span class="tr-no" aria-label="' + L('לא', 'No') + '">—</span>';
+    return _fixNums(_aEsc(v));
+  };
+  var h = '<div class="tr-wrap"><table class="tr-tbl' + (fz ? ' fancy' : '') + '">';
   if (cols.length) {
-    h += '<thead><tr style="' + (fz ? 'background:#eaf1fb;color:#1a3a6c;font-size:0.77rem;' : 'border-bottom:1px solid #dde3ea;color:#667;font-size:0.73rem;') + '">';
-    cols.forEach(function (c, i) {
-      h += '<th style="text-align:' + (i ? 'center' : 'start') + ';padding:' + (fz ? '7px 6px' : '4px 6px') + ';'
-         + 'font-weight:' + (fz ? 'bold' : 'normal') + ';' + (fz && i === hi ? 'background:#dcebff;' : '') + '">' + _aEsc(c) + '</th>';
-    });
+    h += '<thead><tr>';
+    cols.forEach(function (c, i) { h += '<th' + (fz && i === hi ? ' class="hi"' : '') + '>' + _aEsc(c) + '</th>'; });
     h += '</tr></thead>';
   }
   h += '<tbody>';
-  t.rows.forEach(function (r, ri) {
+  t.rows.forEach(function (r) {
     var cells = Array.isArray(r) ? r : [r.a, r.b, r.c];
-    h += '<tr' + (fz && ri % 2 ? ' style="background:#f8fafd;"' : '') + '>';
+    h += '<tr>';
     cells.forEach(function (c, i) {
       if (c === undefined || c === null) return;
-      var st = 'padding:' + (fz ? '6px 6px' : '4px 6px') + ';text-align:' + (i ? 'center' : 'start')
-             + ';border-bottom:1px solid #f0f3f7;';
-      if (fz && i === 0) st += 'font-weight:bold;color:#333;';
-      if (fz && i === hi) st += 'font-weight:bold;color:#1a4b8c;background:#eef5ff;';
-      if (fz && bold.indexOf(i) >= 0) st += 'font-weight:bold;';
-      if (fz && i && i !== hi && bold.indexOf(i) < 0) st += 'color:#555;';
-      h += '<td style="' + st + '">' + _fixNums(_aEsc(String(c))) + '</td>';
+      var cls = [];
+      if (fz && i === hi) cls.push('hi');
+      if (fz && bold.indexOf(i) >= 0) cls.push('b');
+      h += '<td' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + '>' + cell(c) + '</td>';
     });
     h += '</tr>';
   });

@@ -201,5 +201,6 @@ chats must know.
 - The ski-pass calculator (#zc-fold, zcPlans) now counts the group: ZC.g per age band (ZC_BANDS, zcAdjG, _zcGroupRow).
   Every price is the group's sum (_zcGroupPrice); Baby/Over 80 ski free; the Zermatt supplement is the tariff's Adult
   price, or Junior for anyone under 16 (Baby too). A toddler with no paying adult gets a note (75% off, not in the sum).
-- The calculator and the Wizz/Israeli-airline fare picker (.wz-pick, .wz-opt, .wz-ans) are styled by CSS classes after
+- The calculator, the Wizz/Israeli-airline fare picker (.wz-pick, .wz-opt, .wz-ans) and every table of the "getting there"
+  panel (_trTableHtml -> .tr-tbl, ✓ / — drawn as a green tick / faint dash) are styled by CSS classes after
   ".c-btn {" (Yossi: "not designed"), not inline styles.
