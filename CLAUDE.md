@@ -231,3 +231,9 @@ chats must know.
   sheet, askModal (#ask-demo) and under the road board; guidesModal has a section "🎬 סרטוני הדגמה". Hebrew site only
   (none on the English site). The films are made in the chat (Playwright shots + ffmpeg); a feature change that shows in a
   film means a new film. The same films go to the Facebook page as Reels.
+- Car photos, differences (23.12, Yossi: "not a verdict, for attention"): in the compare tab _csDiffAll compares each
+  pick-up photo of a part with the return photo of the same place (first with first, second half with second): crops by
+  _csCropOf, 160 px grey, light and dirt evened out (_csDfDetail), lined up by a shift of up to 8 px, change divided by
+  how busy the place was (a smooth panel counts, snow/background less), blobs over mean+5 SD. Up to 3 red circles on the
+  return photo, a line per part ("מקום אחד לבדיקה" / "לא נמצא הבדל בולט. זה לא אומר שאין.") and a lead text saying it is a
+  hint. Tuned on the Gemini test car (vid/car: front/front_ret, lside/lside_ret) and on a re-shot with no damage (no mark).
