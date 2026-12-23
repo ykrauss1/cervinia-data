@@ -179,3 +179,13 @@ chats must know.
   the table is closed; Yossi runs it). Until it runs, the tab says the list is not active yet.
 - Assistant by voice (23.12, Yossi): 🎤 #ask-mic in askModal, askMic() with the browser's SpeechRecognition (he-IL / en-US),
   shown only where the browser has it; the question goes when the speaker stops. GoatCounter event ask/voice.
+
+## Set up on 23.12.2026 (timeline, observant switch)
+- The lists' first tab "🗺️ ציר זמן" (CK.cur 'time', TL_STEPS / _tlHtml in index.html): the trip in order by the dates of
+  "תאריכים ותזכורות" (_td: go/back/ski) - flights, lodging, car, insurance, ski pass, gear, kosher food, who brings what,
+  the lists of each day - each step with its date, a tick (localStorage tlDone) and a button opening the site's tool.
+  A booking entered under free cancellation (_cx) ticks lodging/car. Yossi asked for this "timeline".
+- "אני שומר שבת וכשרות" switch (localStorage ckRel, OFF by default - Yossi: most visitors don't keep mitzvot). Off hides
+  the Shabbat, kosher-kitchen and prayer categories, the Erev Shabbat tab, REL_ITEMS lines of the other lists and the
+  Shabbat/kosher timeline steps; REL_SWAP gives a plain wording. Hidden, not removed: the tick keys keep their places,
+  so new list items go at the END of a category (and new categories at the end of PACK).

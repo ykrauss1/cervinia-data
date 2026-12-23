@@ -6330,7 +6330,8 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     const pl = document.getElementById('gear-packlist');
     out.inPlanner   = !!pl && plan.contains(pl);
     out.packLen     = pl ? pl.textContent.length : 0;
-    out.packShabbat = pl ? /שעון שבת/.test(pl.textContent) && /פלטה/.test(pl.textContent) : false;
+    // Shabbat items are behind the 'I keep Shabbat and kosher' switch (off by default, Yossi 23.12): in the data
+    out.packShabbat = /שעון שבת/.test(JSON.stringify(PACK)) && /פלטה/.test(JSON.stringify(PACK)) && typeof relToggle === 'function';
     out.packLaw     = pl ? /CE/.test(pl.textContent) && /צד שלישי/.test(pl.textContent) : false;
     out.packPlugs   = pl ? /מתאמים/.test(pl.textContent) : false;
 
