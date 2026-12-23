@@ -165,3 +165,9 @@ chats must know.
   list and the new checklist "✨ ערב שבת בדירה" (CHECKLISTS k 'erev': fridge light, hot water, wine/grapes, Havdalah).
 - The kosher panel has "יודע על משהו?" -> shabTip() opens the contact form with the subject "שבת וכשרות" (Yossi:
   readers' Shabbat and kashrut arrangements get published). Fish tip (skin with scales) is in kosher.cervinia_tips.
+
+## Set up on 23.12.2026 (Italian page: "Cervinia oggi")
+- /it/ has a "Cervinia oggi" box (road SR46, lifts, runs, Zermatt, temperature) for the searches "cervinia oggi" /
+  "strada per cervinia oggi" (Yossi). tools/snow_report.mjs rewrites the text between <!--OGGI--> and <!--/OGGI--> each
+  morning (so Google reads it), sets /it/'s sitemap lastmod and pings IndexNow; the page's own script refreshes the
+  figures from the latest reading. Title and description carry "oggi" and "strada". Edit the box in snow_report.mjs.

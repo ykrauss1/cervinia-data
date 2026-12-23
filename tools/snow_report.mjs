@@ -14,7 +14,7 @@ const SITE = 'https://cervinialive.co.il';
 const TZ = 'Europe/Rome';
 
 const since = new Date(Date.now() - 20 * 3600e3).toISOString();
-const q = `${URL_}/rest/v1/ski_status_history?select=created_at,temperature,zermatt_link,lifts_open_local,lifts_total_local,slopes_open_local,slopes_total_local,snow_points,last_snowfall,wind_speed,weather_description,forecast_next_days&created_at=gte.${since}&order=created_at.asc&limit=200`;
+const q = `${URL_}/rest/v1/ski_status_history?select=created_at,temperature,zermatt_link,lifts_open_local,lifts_total_local,slopes_open_local,slopes_total_local,snow_points,last_snowfall,wind_speed,weather_description,forecast_next_days,lifts_detail&created_at=gte.${since}&order=created_at.asc&limit=200`;
 const r = await fetch(q, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } });
 if (!r.ok) { console.log('read failed', r.status, await r.text()); process.exit(1); }
 const rows = await r.json();
@@ -153,6 +153,44 @@ fs.mkdirSync('en/snow-report', { recursive: true });
 fs.writeFileSync('snow/index.html', page(false));
 fs.writeFileSync('en/snow-report/index.html', page(true));
 
+// The Italian page's "Cervinia oggi" (Yossi, 23.12: Google brings "cervinia oggi" and "strada per cervinia oggi"
+// to /it/). Written between <!--OGGI--> and <!--/OGGI--> so Google reads today's figures; the page's own script
+// then refreshes them from the latest reading while someone is looking.
+{
+  const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  const GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+  const [y, m, d] = today.split('-').map(Number);
+  const roads = last.lifts_detail && last.lifts_detail.roads;
+  const fresh = roads && roads.at && Math.abs(at - Date.parse(roads.at)) < 3 * 3600e3;
+  const sr = fresh && roads.sr46;
+  const road = !sr ? 'nessuna lettura recente: vedi il sito ufficiale della Regione'
+    : sr.state === 'closed' ? '<b>chiusa</b> in un tratto'
+    : sr.state === 'issue' ? '<b>aperta, con segnalazioni</b> sul percorso'
+    : '<b>aperta</b>, nessuna segnalazione';
+  const cond = sr && sr.cond ? ' · neve, ghiaccio o nebbia nella valle: possono servire gomme invernali o catene' : '';
+  const num = (a, b) => `<b>${a}</b>${b ? ' su ' + b : ''}`;
+  const zIt = { open: '<b>aperto</b>', closed: '<b>chiuso</b>', unknown: 'non ancora noto' }[zermatt];
+  const temp = last.temperature != null && last.temperature !== '' ? `<li>🌡️ Temperatura in paese: <b data-o="temp">${Math.round(last.temperature)}°C</b></li>` : '';
+  const html = `<!--OGGI-->
+  <section class="oggi" id="oggi">
+    <h2>Cervinia oggi, ${GIORNI[dow]} ${d} ${MESI[m - 1]} ${y}</h2>
+    <ul>
+      <li>🛣️ Strada per Cervinia (SR46, Châtillon – Breuil-Cervinia): <span data-o="road">${road}${cond}</span></li>
+      <li>🚡 Impianti aperti: <span data-o="lifts">${shut ? '<b>nessuno</b>' : early ? 'in apertura' : num(lifts, liftsT)}</span></li>
+      <li>⛷️ Piste aperte: <span data-o="runs">${shut ? '<b>nessuna</b>' : early ? 'in apertura' : num(runs, runsT)}</span></li>
+      <li>↔️ Collegamento con Zermatt: <span data-o="zermatt">${zIt}</span></li>
+      ${temp}
+    </ul>
+    <p class="upd">Dati delle <span data-o="at">${hm}</span> (ora italiana), dai dati ufficiali del comprensorio e da TomTom per la strada. Si aggiornano da soli su questa pagina.</p>
+  </section>
+  <!--/OGGI-->`;
+  let it = fs.readFileSync('it/index.html', 'utf8');
+  if (/<!--OGGI-->[\s\S]*?<!--\/OGGI-->/.test(it)) {
+    it = it.replace(/<!--OGGI-->[\s\S]*?<!--\/OGGI-->/, () => html);
+    fs.writeFileSync('it/index.html', it);
+  }
+}
+
 // sitemap: the two pages, with today's date
 let sm = fs.readFileSync('sitemap.xml', 'utf8');
 for (const [loc, he, en] of [[SITE + '/snow/', SITE + '/snow/', SITE + '/en/snow-report/'], [SITE + '/en/snow-report/', SITE + '/snow/', SITE + '/en/snow-report/']]) {
@@ -167,5 +205,6 @@ for (const [loc, he, en] of [[SITE + '/snow/', SITE + '/snow/', SITE + '/en/snow
   </url>
 </urlset>`);
 }
+{ const re = /(<loc>https:\/\/cervinialive\.co\.il\/it\/<\/loc>[\s\S]*?<lastmod>)[^<]*(<\/lastmod>)/; if (re.test(sm)) sm = sm.replace(re, `$1${today}$2`); }
 fs.writeFileSync('sitemap.xml', sm);
 console.log(`snow report ${today} ${hm}: runs ${runs}/${runsT} lifts ${lifts}/${liftsT} zermatt ${zermatt} points ${pts.length} forecast ${fc.length}`);
