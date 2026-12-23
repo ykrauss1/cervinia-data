@@ -92,7 +92,7 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'Nearest Airports to Cervinia: Milan, Turin, Bergamo · Getting There',
+            'title': 'Milan to Cervinia: Bus, Transfer or Car · Nearest Airports',
             'h1': 'Getting to Cervinia: arrival, parking and the road',
             'desc': 'The nearest airports to Cervinia - Turin, Milan Malpensa and Linate, Bergamo - and the way from each: '
                     'transfers, buses and hire cars, worked out from your landing and return times; parking in the '
@@ -348,7 +348,7 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'Ski areas near Cervinia: Torgnon, Chamois, Pila, Monterosa, Courmayeur and La Thuile · Cervinia Live',
+            'title': 'Ski Resorts Near Cervinia: Day Trips and Which Is Worth It (Pila, Courmayeur, Monterosa…)',
             'h1': 'Other ski areas near Cervinia',
             'desc': 'The ski areas around Cervinia in the Aosta Valley: how far each is from Cervinia and from Malpensa, how high it goes, how many kilometres of runs, and which is worth a day or a whole holiday.',
             'full': 'The full site',
