@@ -224,8 +224,12 @@ var LS_AGENCIES = {
   'ls-send-monte':   'info@immobiliaremontecervino.it',
   'ls-send-sangrato': 'immobiliare@sangratocervinia.it,valtournenche@sangratocervinia.it',
   'ls-send-blue':    'bluemoonmaisons@gmail.com',
-  'ls-send-cons':    'info@breuil-cervinia.it'
+  'ls-send-cons':    'info@breuil-cervinia.it',
+  'ls-send-hello':   'info@hellochalet.com'
 };
+// which area each send button serves (Yossi, 23.12): 'cervinia', 'valley' (Valtournenche and the
+// villages up to about half an hour away) or 'both'. San Grato has an office in each.
+var LS_AREA = { 'ls-send-sangrato': 'both', 'ls-send-hello': 'valley' };
 var STAY_PLACES = {
   // ll: the middle of the place, for the lodging map (Stay22, 2.12)
   cervinia:      { he: "צ'רוויניה", q: 'Breuil-Cervinia', ab: 'Breuil-Cervinia--Italy', local: true, ll: [45.9345, 7.6315] },

@@ -147,3 +147,11 @@ chats must know.
 - Rental shops: RENT_SITES (resorts/cervinia.js) gives each shop's own site; the all-shops list shows "🌐 אתר" from it.
 - Huts and après-ski (texts.json pistes.restaurants / apres_ski): field "site" = the place's own website, shown as "🌐 אתר"
   when "map" is not already a website. Add a site only after checking it on the place's own site; add it to verified_urls.json.
+
+## Set up on 23.12.2026 (apartments around the valley)
+- localStayModal has a fold "🏔️ ולטורננש והעיירות הסמוכות" (Yossi: up to about half an hour from Cervinia, Saint-Vincent
+  included): Hello Chalet, San Grato's Valtournenche office, La Tour 2 and Immobiliare Valle del Cervino (Antey), La Casa
+  (Torgnon), and the lovevda.it list of registered private holiday flats for those villages. Agencies checked on their own
+  site or on lovevda.it (the region's tourist site) when they have none.
+- The enquiry has "איפה": צ'רוויניה / ולטורננש והעיירות הסמוכות. The letter names the place (placeIt/En/He in
+  buildLocalStayMail) and the send buttons follow LS_AREA (resorts/cervinia.js: 'cervinia' by default, 'valley', 'both').
