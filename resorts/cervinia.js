@@ -409,7 +409,7 @@ RESORT.text = {
   "localStays.1": ["חברה מקומית מוולטורננש · בקתות, דירות וחדרים · אנגלית", "Local company from Valtournenche · chalets, apartments and rooms · English spoken"],
   "localStays.2": ["מדריך האירוח הרשמי של צ'רוויניה", "Cervinia's official accommodation guide"],
   "snowFill.1": [". בוולטורננש המפעיל לא מפרסם מדידה נפרדת.", ". The operator publishes no separate reading for Valtournenche."],
-  "zcRender.1": ["למבוגר, לפי המחירון הרשמי. תוספת היום לצרמט נמכרת רק למי שיש לו פס לכמה ימים, ותקפה ביום הקנייה בלבד.", "For an adult, by the official price list. The Zermatt day supplement is sold only to holders of a multi-day pass, and is valid on the day of purchase only."],
+  "zcRender.1": ["לכל הקבוצה יחד, לפי המחירון הרשמי. תוספת היום לצרמט נמכרת רק למי שיש לו פס לכמה ימים, ותקפה ביום הקנייה בלבד.", "For the whole group, by the official price list. The Zermatt day supplement is sold only to holders of a multi-day pass, and is valid on the day of purchase only."],
   "zcRender.2": [" כרטיס חצי יום קיים רק לצד של צ'רוויניה — אין חצי יום בינלאומי. ולפי הפס של כמה ימים: הימים ברצף.", " A half-day ticket exists for the Cervinia side only — there is no international half day. And a multi-day pass runs on consecutive days."],
   "costSkipass.1": ["פס בינלאומי עם צרמט", "International pass with Zermatt"],
   "costSkipass.2": ["פס צ'רוויניה", "Cervinia pass"],

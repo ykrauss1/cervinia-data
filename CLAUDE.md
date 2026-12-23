@@ -196,3 +196,10 @@ chats must know.
   incidents in Hebrew only (English from the category, CAT_EN), every 30 min 05-22 Italian time and every 3 h at night,
   drive times on the same rhythm, the 12 hours ahead every 6 h by day; after a 403/429 it waits an hour (failAt).
   About 2,300 incident and 14,000 routing calls a month. The page shows a road reading up to 200 minutes old.
+
+## Set up on 23.12.2026 (ski-pass calculator for a group, fare picker look)
+- The ski-pass calculator (#zc-fold, zcPlans) now counts the group: ZC.g per age band (ZC_BANDS, zcAdjG, _zcGroupRow).
+  Every price is the group's sum (_zcGroupPrice); Baby/Over 80 ski free; the Zermatt supplement is the tariff's Adult
+  price, or Junior for anyone under 16 (Baby too). A toddler with no paying adult gets a note (75% off, not in the sum).
+- The calculator and the Wizz/Israeli-airline fare picker (.wz-pick, .wz-opt, .wz-ans) are styled by CSS classes after
+  ".c-btn {" (Yossi: "not designed"), not inline styles.

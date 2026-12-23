@@ -1426,6 +1426,40 @@ th { background: #f8f9fa; font-size: 0.9rem; color: #555; }
 
 .counter-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; background: #f8f9fa; padding: 10px; border-radius: 8px; }
 .c-btn { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--accent); background: white; cursor: pointer; color: var(--accent); font-weight: bold; }
+/* ski-pass calculator (23.12, Yossi: "not designed enough"): who skis, which days, then the plans */
+#zc-box { background: #f7fafd; border: 1px solid #e1eaf3; border-radius: 12px; padding: 12px 12px 8px; }
+#zc-box .zc-sec { font-size: 0.74rem; font-weight: 800; color: #17324c; letter-spacing: .2px; margin: 2px 2px 6px; }
+#zc-box .zc-bands { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 6px; margin-bottom: 12px; }
+#zc-box .zc-band, #zc-box .zc-day { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff;
+  border: 1px solid #dfe8f1; border-radius: 10px; padding: 6px 8px 6px 6px; min-height: 40px; }
+#zc-box .zc-band.on { border-color: #4cc9f0; box-shadow: 0 0 0 2px rgba(76,201,240,.15); }
+#zc-box .zc-band-l { font-size: 0.76rem; color: #33455c; line-height: 1.35; }
+#zc-box .zc-band-c, #zc-box .zc-day-c { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+#zc-box .zc-band-c b, #zc-box .zc-day-c b { min-width: 1.3em; text-align: center; font-size: 0.95rem; color: #17324c; }
+#zc-box .c-btn { width: 28px; height: 28px; line-height: 1; padding: 0; font-size: 1rem; }
+#zc-box .zc-days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+#zc-box .zc-day .zc-band-l { white-space: nowrap; }
+@media (max-width: 520px) {
+  #zc-box .zc-bands { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #zc-box .zc-days { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #zc-box .zc-band, #zc-box .zc-day { flex-direction: column; gap: 4px; padding: 6px 4px; text-align: center; }
+  #zc-box .zc-day .zc-band-l { white-space: normal; }
+}
+#zc-box .zc-plan { background: #fff !important; }
+#zc-box .zc-plan.top { background: #eafaf0 !important; }
+/* the Wizz / Israeli-airline fare picker, same family as the ski-pass calculator (23.12) */
+.wz-pick { background: #f7fafd; border: 1px solid #e1eaf3; border-radius: 12px; padding: 12px; margin: 4px 0 12px; }
+.wz-pick .wz-q { font-size: 0.82rem; font-weight: 800; color: #17324c; }
+.wz-pick .wz-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.wz-pick .wz-opt { padding: 8px 10px; border-radius: 10px; border: 1px solid #dfe8f1; background: #fff; color: #234;
+  font-size: 0.78rem; cursor: pointer; font-family: inherit; text-align: start; line-height: 1.35; }
+.wz-pick .wz-opt[aria-pressed="true"] { border-color: #1a73e8; background: #e8f1fe; color: #0d47a1; font-weight: 700;
+  box-shadow: 0 0 0 2px rgba(26,115,232,.12); }
+.wz-pick .wz-out { margin-top: 10px; font-size: 0.79rem; color: #333; line-height: 1.75; }
+.wz-pick .wz-ans { background: #eafaf0; border: 1.5px solid #a9dfbf; border-radius: 10px; padding: 9px 12px; }
+.wz-pick .wz-ans-k { font-size: 0.7rem; color: #2e7d4f; font-weight: 700; }
+.wz-pick .wz-ans-v { font-size: 0.95rem; font-weight: 800; color: #17324c; }
+.wz-pick .wz-ans-w { color: #4b5d70; font-size: 0.77rem; }
 .preview-banner { background: #fff3cd; border: 1px solid #ffc107; padding: 10px 20px; text-align: center; font-size: 0.85rem; color: #856404; }
 .flatpickr-calendar { z-index:99999 !important; }
 /* in Hebrew the month arrows read right to left (Yossi, 20.12): "back" on the right pointing right, "next" on
@@ -2344,7 +2378,7 @@ html[data-panel] #rentalModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.279';
+  var v='v19.280';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -22329,7 +22363,7 @@ function _costBandHe(k, withAges) {
 //  daily      - a ticket each morning: Cervinia, or international on a Zermatt day
 //  forecast   - short passes of up to 4 days, as far as a forecast reaches
 // The cheapest is marked, and so is how many days are paid before they are seen.
-var ZC = { n: 5, z: 2, h: 0 };
+var ZC = { n: 5, z: 2, h: 0, g: { Adult: 1 } };
 // ── the site's own dialogs ───────────────────────────────────────────────
 // The browser's confirm() and alert() put up a box headed with the address
 // ("האתר cervinialive.co.il אומר") in the browser's own colours, and block
@@ -22417,6 +22451,22 @@ function _snowFill() {
       : '');
 }
 
+function zcAdjG(k, d) {
+  var n = Math.max(0, Math.min(9, (ZC.g[k] || 0) + d));
+  ZC.g[k] = n;
+  var total = 0; ZC_BANDS.forEach(function (b) { total += ZC.g[b] || 0; });
+  if (!total) ZC.g[k] = 1; // at least one skier
+  zcRender();
+}
+function _zcGroupRow() {
+  var info = _costBandInfo();
+  return ZC_BANDS.filter(function (k) { return k !== 'Over 80'; }).map(function (k) {
+    var n = ZC.g[k] || 0;
+    return '<span class="zc-band' + (n ? ' on' : '') + '"><span class="zc-band-l">' + (info[k] && info[k].icon ? info[k].icon + ' ' : '') + _costBandHe(k, true) + '</span>'
+      + '<span class="zc-band-c"><button class="c-btn" type="button" onclick="zcAdjG(\'' + k + '\',-1)" aria-label="' + L('פחות', 'Fewer') + '">-</button>'
+      + '<b>' + n + '</b><button class="c-btn" type="button" onclick="zcAdjG(\'' + k + '\',1)" aria-label="' + L('עוד', 'More') + '">+</button></span></span>';
+  }).join('');
+}
 function zcAdj(k, d) {
   // full days may drop to none when there are half days: a beginner's week
   // can be half days only
@@ -22445,13 +22495,31 @@ function _zSupNote() {
   return '<br><span style="color:#4b5d70;font-size:0.74rem;">🎫 ' + L('יש לך פס צ\'רוויניה לכמה ימים? אפשר להוסיף לו את צרמט ליום אחד' + (a ? ' (€' + a + ' למבוגר)' : '') + ', בקופה עם קופאי, לפני שעולים. תקף רק באותו יום.',
     'Holding a multi-day Cervinia pass? You can add Zermatt for one day' + (a ? ' (€' + a + ' for an adult)' : '') + ' at a staffed ticket office, before you go up. Valid that day only.') + '</span>';
 }
+// The whole group buys the same plan, so every price below is the group's:
+// the sum over the age bands of (people x that band's price). Toddlers under
+// 8 and over-80s ski free with a paying adult on the same pass; the Zermatt
+// day supplement is the tariff's Adult price, or its Junior price for anyone
+// under 16 (Yossi, 23.12: a child with an adult has its own price).
+var ZC_BANDS = ['Adult', 'Young', 'Junior', 'Baby', 'Senior', 'Over 80'];
+function _zcGroupPrice(f) {
+  var t = 0, any = false;
+  for (var i = 0; i < ZC_BANDS.length; i++) {
+    var k = ZC_BANDS[i], n = ZC.g[k] || 0;
+    if (!n) continue;
+    var v = f(k);
+    if (v == null) return null;
+    t += n * v; any = true;
+  }
+  return any ? t : null;
+}
 function zcPlans(N, Z, H) {
   H = H || 0;
-  var C = function (d) { return _costPassPrice('cervinia', 'Adult', d); };
-  var I = function (d) { return _costPassPrice('zermatt', 'Adult', d); };
+  var C = function (d) { return _zcGroupPrice(function (k) { return _costPassPrice('cervinia', k, d); }); };
+  var I = function (d) { return _zcGroupPrice(function (k) { return _costPassPrice('zermatt', k, d); }); };
   var p = window._texts && window._texts.skipass && window._texts.skipass.prices;
-  var sup = p && p.zermatt && p.zermatt.day_supplement && p.zermatt.day_supplement.Adult;
-  var half = _halfPrice('Adult');
+  var ds = p && p.zermatt && p.zermatt.day_supplement;
+  var sup = ds && ds.Adult ? _zcGroupPrice(function (k) { return (k === 'Junior' || k === 'Baby') ? (ds.Junior || ds.Adult) : ds.Adult; }) : null;
+  var half = _zcGroupPrice(function (k) { return _halfPrice(k); });
   if (C(1) == null || I(1) == null || !sup) return null;
   if (H && half == null) return null;
   var en = window.LANG === 'en';
@@ -22475,9 +22543,9 @@ function zcPlans(N, Z, H) {
   // the supplement is sold to holders of a multi-day pass only
   var lp = onePass(C, true);
   if (lp && lp.len >= 2) plans.push({ id: 'local', cost: lp.cost, ahead: lp.len,
-    label: L('פס צ\'רוויניה ל-' + lp.len + ' ימים' + (Z ? ', ועוד תוספת יום לצרמט (€' + sup + ') בבוקר שהמעבר פתוח' : '')
+    label: L('פס צ\'רוויניה ל-' + lp.len + ' ימים' + (Z ? ', ועוד תוספת יום לצרמט בכל בוקר שהמעבר פתוח' : '')
                + (H ? (lp.apart ? ', ועוד ' + nHalf(lp.apart) : ' — חצאי הימים בתוכו, כימים מלאים') : ''),
-             _anDays(lp.len) + lp.len + '-day Cervinia pass' + (Z ? ', plus a Zermatt day supplement (€' + sup + ') on each morning the crossing is open' : '')
+             _anDays(lp.len) + lp.len + '-day Cervinia pass' + (Z ? ', plus a Zermatt day supplement on each morning the crossing is open' : '')
                + (H ? (lp.apart ? ', plus ' + nHalf(lp.apart) : ' — the half days inside it, as full days') : '')) });
   var ip = Z ? onePass(I, false) : null;
   if (ip) plans.push({ id: 'intl', cost: ip.cost, ahead: ip.len,
@@ -22567,18 +22635,20 @@ function zcRender() {
   document.getElementById('zc-n').textContent = ZC.n;
   document.getElementById('zc-z').textContent = ZC.z;
   var hEl = document.getElementById('zc-h'); if (hEl) hEl.textContent = ZC.h;
+  var gEl = document.getElementById('zc-g'); if (gEl) gEl.innerHTML = _zcGroupRow();
   var plans = zcPlans(ZC.n, ZC.z, ZC.h);
   if (!plans) { out.innerHTML = '<span style="color:#888;">' + L('המחירון לא נטען', 'The price list did not load') + '</span>'; return; }
   var min = plans[0].cost;
   var eur = function (v) { return '<bdi dir="ltr">€' + (Math.round(v * 2) / 2).toLocaleString('en-US') + '</bdi>'; };
   out.innerHTML = plans.map(function (pl, i) {
     var top = pl.cost === min;
-    return '<div class="zc-plan" data-plan="' + pl.id + '" style="display:flex;gap:10px;align-items:flex-start;padding:7px 9px;margin-bottom:5px;border-radius:9px;'
+    return '<div class="zc-plan' + (top ? ' top' : '') + '" data-plan="' + pl.id + '" style="display:flex;gap:10px;align-items:flex-start;padding:7px 9px;margin-bottom:5px;border-radius:9px;'
       + (top ? 'background:#eafaf0;border:1.5px solid #a9dfbf;' : 'background:#f8fafc;border:1px solid #e6edf3;') + '">'
       + '<div style="flex:1;">' + (top ? '🏆 ' : '') + pl.label
       + '<div style="font-size:0.72rem;color:#7a8794;">' + (pl.ahead ? L('משלמים מראש על ' + pl.ahead + ' ימים — יום סגור לא מוחזר', 'Paid in advance for ' + pl.ahead + ' days — a closed day is not refunded') : L('לא משלמים מראש: ביום סגור פשוט לא קונים', 'Nothing paid in advance: on a closed day you simply do not buy')) + '</div></div>'
       + '<div style="font-weight:bold;white-space:nowrap;">' + eur(pl.cost) + (top ? '' : '<div style="font-size:0.7rem;font-weight:normal;color:#8a5a00;">+' + eur(pl.cost - min) + '</div>') + '</div></div>';
   }).join('')
+  + ((ZC.g.Baby || ZC.g['Over 80']) && !(ZC.g.Adult || ZC.g.Young || ZC.g.Senior) ? '<div style="font-size:0.74rem;color:#8a5a00;margin-top:4px;">' + L('פעוט עד גיל 8 גולש חינם רק עם מבוגר מלווה שקונה פס לאותם ימים. בלי מבוגר מלווה יש לו הנחה של 75%, וזה לא בחישוב.', 'A child under 8 skis free only with an accompanying adult buying a pass for the same days. Without one the child gets 75% off, which is not in this sum.') + '</div>' : '')
   + '<div style="font-size:0.72rem;color:#7a8794;margin-top:4px;">' + RT('zcRender.1')
   + (ZC.h ? RT('zcRender.2') : '') + '</div>';
 }
@@ -31706,26 +31776,23 @@ function _spTable(sp, s) {
 // prices: they change by flight and date, the choice does not.
 function _wzPickerHtml(g) {
   var p = g.picker || g.calc;
-  var h = '<div class="wz-pick" data-gid="' + _aEsc(g.id) + '" style="border:1px solid #dbe4f0;'
-        + 'border-radius:9px;background:#fff;padding:10px 11px;margin:2px 0 10px;">'
+  var h = '<div class="wz-pick" data-gid="' + _aEsc(g.id) + '">'
         + '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:7px;">'
-        + '<div style="font-size:0.8rem;font-weight:bold;color:#1a3a6c;">' + _aEsc(p.q) + '</div>'
+        + '<div class="wz-q">🧮 ' + _aEsc(p.q) + '</div>'
         + '<button type="button" onclick="_wzReset(this)" style="background:none;border:none;padding:0;'
         + 'color:#1a4b8c;font-size:0.74rem;cursor:pointer;font-family:inherit;text-decoration:underline;white-space:nowrap;">'
         + _aEsc(p.reset || L('↺ איפוס', '↺ Reset')) + '</button></div>'
-        + '<div style="display:flex;flex-wrap:wrap;gap:6px;">';
+        + '<div class="wz-opts">';
   // "small bag only" is a choice of its own and the one that starts pressed
   // (Yossi, 15.11): with nothing pressed nobody could tell what the answer
   // was an answer to.
   (p.opts || []).forEach(function (o) {
     var on = o[0] === 'small';
     h += '<button type="button" class="wz-opt" data-k="' + _aEsc(o[0]) + '" aria-pressed="' + on + '" '
-       + 'onclick="_wzToggle(this)" style="padding:5px 10px;border-radius:16px;border:1.5px solid ' + (on ? '#1a73e8' : '#c9d6e8') + ';'
-       + 'background:' + (on ? '#1a73e8' : '#f5f8fc') + ';color:' + (on ? '#fff' : '#234') + ';font-size:0.76rem;cursor:pointer;font-family:inherit;">'
+       + 'onclick="_wzToggle(this)">'
        + _aEsc(o[1]) + '</button>';
   });
-  h += '</div><div class="wz-out" aria-live="polite" style="font-size:0.79rem;color:#333;'
-     + 'line-height:1.8;margin-top:9px;">' + (g.calc ? _ilAnswer(p, {}) : _wzAnswer(p, {})) + '</div></div>';
+  h += '</div><div class="wz-out" aria-live="polite">' + (g.calc ? _ilAnswer(p, {}) : _wzAnswer(p, {})) + '</div></div>';
   return h;
 }
 // One answer for what is ticked: the bundle (or bundle and add-ons) that came
@@ -31742,14 +31809,12 @@ function _wzAnswer(p, s) {
   else if (s.seat) out = r.seat;
   else out = r.none;
   if (!out) return '';
-  return '<div style="font-size:0.86rem;font-weight:bold;color:#1a3a6c;">👉 ' + _aEsc(out[0]) + '</div>'
-       + (out[1] ? '<div style="color:#555;">' + _fixNums(_aEsc(out[1])) + '</div>' : '');
+  return '<div class="wz-ans"><div class="wz-ans-k">' + L('מה לקנות', 'What to buy') + '</div>'
+       + '<div class="wz-ans-v">' + _aEsc(out[0]) + '</div>'
+       + (out[1] ? '<div class="wz-ans-w">' + _fixNums(_aEsc(out[1])) + '</div>' : '') + '</div>';
 }
 function _wzPaint(btn, on) {
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-  btn.style.background = on ? '#1a73e8' : '#f5f8fc';
-  btn.style.color = on ? '#fff' : '#234';
-  btn.style.borderColor = on ? '#1a73e8' : '#c9d6e8';
 }
 function _wzRefresh(box) {
   var g = ((window._texts && window._texts.transport && window._texts.transport.groups) || [])
@@ -37828,19 +37893,22 @@ async function _admRenderUsers() {
     <details class="fold" id="zc-fold" style="margin-bottom:14px;">
     <summary data-en="🧮 Calculator: full days, Zermatt days, half days — what is the cheapest way to buy?">🧮 מחשבון: ימים מלאים, ימים בצרמט, חצאי ימים — איך הכי משתלם לקנות?</summary>
     <div id="zc-box" class="fold-body" style="font-size:0.8rem;color:#334;line-height:1.7;">
-      <div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:10px;">
-        <span style="display:inline-flex;align-items:center;gap:6px;"><span data-en="Full days">ימים מלאים</span>
+      <div class="zc-sec" data-en="Who is skiing">מי גולש</div>
+      <div id="zc-g" class="zc-bands"></div>
+      <div class="zc-sec" data-en="How many days">כמה ימים</div>
+      <div class="zc-days">
+        <span class="zc-day"><span class="zc-band-l" data-en="⛷️ Full days">⛷️ ימים מלאים</span><span class="zc-day-c">
           <button class="c-btn" type="button" onclick="zcAdj('n',-1)">-</button>
-          <b id="zc-n" style="min-width:1.4em;text-align:center;">5</b>
-          <button class="c-btn" type="button" onclick="zcAdj('n',1)">+</button></span>
-        <span style="display:inline-flex;align-items:center;gap:6px;"><span data-en="Of them in Zermatt">מהם בצרמט</span>
+          <b id="zc-n">5</b>
+          <button class="c-btn" type="button" onclick="zcAdj('n',1)">+</button></span></span>
+        <span class="zc-day"><span class="zc-band-l" data-en="🏔️ Of them in Zermatt">🏔️ מהם בצרמט</span><span class="zc-day-c">
           <button class="c-btn" type="button" onclick="zcAdj('z',-1)">-</button>
-          <b id="zc-z" style="min-width:1.4em;text-align:center;">2</b>
-          <button class="c-btn" type="button" onclick="zcAdj('z',1)">+</button></span>
-        <span style="display:inline-flex;align-items:center;gap:6px;"><span data-en="Half days">חצאי ימים</span>
+          <b id="zc-z">2</b>
+          <button class="c-btn" type="button" onclick="zcAdj('z',1)">+</button></span></span>
+        <span class="zc-day"><span class="zc-band-l" data-en="🌗 Half days">🌗 חצאי ימים</span><span class="zc-day-c">
           <button class="c-btn" type="button" onclick="zcAdj('h',-1)">-</button>
-          <b id="zc-h" style="min-width:1.4em;text-align:center;">0</b>
-          <button class="c-btn" type="button" onclick="zcAdj('h',1)">+</button></span>
+          <b id="zc-h">0</b>
+          <button class="c-btn" type="button" onclick="zcAdj('h',1)">+</button></span></span>
       </div>
       <div style="font-size:0.72rem;color:#7a8794;margin:-4px 0 8px;" data-en="Half a day — on the arrival or departure day, or for a beginner. A morning ticket runs until 13:00, an afternoon one from 12:00, on the Cervinia side only.">חצי יום — ביום ההגעה או העזיבה, או למתחיל. כרטיס בוקר תקף עד 13:00, ואחר הצהריים מ-12:00, בצד של צ'רוויניה בלבד.</div>
       <div id="zc-out"></div>
