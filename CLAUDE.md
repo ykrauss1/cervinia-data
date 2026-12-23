@@ -210,3 +210,13 @@ chats must know.
   the flow alone, so the board stays up when the incidents quota runs out.
 - Panel chip strips on a computer (23.12): once scrolled past, the two-column strip folds into one sideways row
   (.toc-slim, a capture 'scroll' listener before scrollToSection); its bottom margin keeps the old height so nothing jumps.
+
+## Set up on 23.12.2026 (finding the features, Yossi: "others don't know what the site can do")
+- Home: #next-step under #whats-new, drawn by _nsRender: with trip dates, the timeline step that is due (TL_STEPS, same rules
+  as the timeline tab) with "לפתוח", "כל הציר" and "🧰 כל מה שהאתר יודע לעשות"; without dates, "מתי אתה נוסע?" to the timeline.
+  ✕ hides it for the day (localStorage nsOff). Timeline actions open from anywhere (openLists / openPlanner), and openLists
+  takes 'time' and 'group' too.
+- guidesModal is now "🧰 כל מה שהאתר יודע לעשות" (the old "כל המדריכים"): GUIDES gained the timeline, the lists, who brings
+  what, the assistant by voice, sending today to the trip group and the Erev Shabbat list. A new feature gets a line there
+  and in WHATS_NEW.
+- Friends panel (map): a "🤝 מי מביא מה" button under the group row opens the group's shared list.

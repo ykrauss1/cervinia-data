@@ -709,6 +709,16 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .gp-add { display:flex; gap:6px; margin-top:8px; }
 .gp-add input { flex:1; min-width:0; padding:7px 10px; border:1px solid #d6e2ef; border-radius:8px; font-family:inherit; font-size:0.82rem; }
 .gp-btn { padding:7px 13px; border-radius:8px; border:none; background:#16314f; color:#fff; font-family:inherit; font-size:0.8rem; font-weight:700; cursor:pointer; }
+.ns-x, .ns-all { flex:none; }
+#next-step { align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 12px; padding:9px 12px; border-radius:14px; background:linear-gradient(135deg,#eef6ff,#f6fbff); border:1.5px solid #c9ddf5; }
+#next-step .ns-main { flex:1 1 260px; min-width:0; display:flex; align-items:center; gap:10px; cursor:pointer; }
+#next-step .ns-ic { font-size:1.5rem; line-height:1; }
+#next-step .ns-t { flex:1; min-width:0; font-size:0.82rem; color:#2c3e52; line-height:1.55; }
+#next-step .ns-t b { color:#0b2a4a; }
+#next-step .ns-k { display:block; font-size:0.72rem; font-weight:700; color:#1a73e8; }
+#next-step .ns-go { flex:none; padding:5px 12px; border-radius:14px; background:#1a73e8; color:#fff; font-size:0.78rem; font-weight:700; }
+#next-step .ns-all { padding:5px 10px; border-radius:14px; border:1px solid #c9d6e3; background:#fff; color:#16314f; font-family:inherit; font-size:0.74rem; font-weight:700; cursor:pointer; }
+#next-step .ns-x { border:none; background:none; color:#8a97a5; cursor:pointer; font-size:0.9rem; padding:2px 4px; }
 .tl-s { display:flex; align-items:flex-start; gap:8px; padding:8px 4px; border-bottom:1px solid #eef2f6; border-inline-start:3px solid #d6e2ef; padding-inline-start:8px; margin-bottom:2px; }
 .tl-s.on { border-inline-start-color:#34a853; opacity:.7; }
 .tl-s.now { border-inline-start-color:#1a73e8; background:#f2f8ff; }
@@ -2407,7 +2417,7 @@ html[data-panel] #skiAreasModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.283';
+  var v='v19.284';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2497,7 +2507,7 @@ html[data-panel] #skiAreasModal .panel-share:not(.inline) { top: -40px !importan
     <!-- Yossi's order (11.11): what the site does for you first, then what
          backs it, and who we are last - the usual order of a menu. -->
     <!-- the six questions first (Yossi, 19.11) -->
-    <button onclick="smGo('guides')" data-en="&lt;span&gt;📚&lt;/span&gt;&lt;b&gt;All the guides&lt;/b&gt;"><span>📚</span><b>כל המדריכים</b></button>
+    <button onclick="smGo('guides')" data-en="&lt;span&gt;🧰&lt;/span&gt;&lt;b&gt;Everything the site can do&lt;/b&gt;"><span>🧰</span><b>כל מה שהאתר יודע לעשות</b></button>
     <button onclick="smGo('guide')" data-en=""&lt;span&gt;🧭&lt;/span&gt;What's right for me? · 6 questions"><span>🧭</span>מה מתאים לי? · 6 שאלות</button>
     <button onclick="smGo('why')" data-en="&lt;span&gt;🏔️&lt;/span&gt;Getting to know Cervinia · map and photos"><span>🏔️</span>היכרות עם צ'רוויניה · מפה ותמונות</button>
     <button onclick="smGo('cost')" data-en="&lt;span&gt;💶&lt;/span&gt;So, what will it cost us?"><span>💶</span>תכל'ס, כמה יעלה לנו?</button>
@@ -2709,6 +2719,9 @@ html[data-panel] #skiAreasModal .panel-share:not(.inline) { top: -40px !importan
   <!-- New on the site (Yossi, 8.12): one thing at a time, until it is opened
        or dismissed - WHATS_NEW -->
   <div id="whats-new" style="display:none;"></div>
+  <!-- The next step of the trip (Yossi, 23.12: "people don't know what the site can do"): one line from the
+       timeline, the step that is due; with no trip dates, an invitation to enter them. _nsRender -->
+  <div id="next-step" style="display:none;"></div>
 
   <!-- Two groups (Yossi, 21.12): getting ready and travelling first, then what is used there;
        a light frame round each, and a link at the top straight to the second. Order inside is a
@@ -2945,7 +2958,7 @@ html[data-panel] #skiAreasModal .panel-share:not(.inline) { top: -40px !importan
     footer { padding-bottom:84px !important; }
   </style>
   <nav id="foot-guides" aria-label="מדריכים" data-en-aria-label="Guides">
-    <span class="fg-head" role="button" tabindex="0" onclick="openGuides()" onkeydown="if(event.key==='Enter')openGuides()" data-en="📚 All the guides →">📚 כל המדריכים ←</span>
+    <span class="fg-head" role="button" tabindex="0" onclick="openGuides()" onkeydown="if(event.key==='Enter')openGuides()" data-en="🧰 Everything the site can do →">🧰 כל מה שהאתר יודע לעשות ←</span>
     <div class="fg-list">
     <a href="skipass/" data-guide="skipass" data-en="Ski pass and prices" class="fg-chip">סקי פס ומחירים</a>
     <a href="kosher/" data-guide="kosher" data-en="Kosher food and Shabbat" class="fg-chip">אוכל כשר ושבת</a>
@@ -4643,8 +4656,8 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
 <div id="guidesModal" class="modal" onclick="if(event.target===this)closeM('guidesModal')">
   <div class="modal-content" style="max-width:560px;max-height:92vh;overflow-y:auto;padding:24px 22px;">
     <span class="close-btn" onclick="closeM('guidesModal')">×</span>
-    <h3 style="margin:0 0 4px;font-size:1.15rem;" data-en="📚 All the guides">📚 כל המדריכים</h3>
-    <p style="color:#888;font-size:0.82rem;margin:0 0 14px;" data-en="Everything on the site, by subject">כל מה שיש באתר, לפי נושא</p>
+    <h3 style="margin:0 0 4px;font-size:1.15rem;" data-en="🧰 Everything the site can do">🧰 כל מה שהאתר יודע לעשות</h3>
+    <p style="color:#888;font-size:0.82rem;margin:0 0 14px;" data-en="By stage of the trip. Every button opens the place on the site.">לפי שלבי הנסיעה. כל כפתור פותח את המקום באתר.</p>
     <div id="guides-body"></div>
   </div>
 </div>
@@ -17379,7 +17392,9 @@ function _frPaintBody() {
     + '</select>'
     + '<button type="button" onclick="FR.inviting=!FR.inviting;FR.found=[];_frPaint()" style="' + _frBtn(FR.inviting) + '">➕👤 ' + L('הזמן', 'Invite') + '</button>'
     + '<button type="button" onclick="FR.creating=true;_frPaint()" style="' + _frBtn() + '" title="' + L('קבוצה חדשה', 'New group') + '">➕</button>'
-    + '</div>';
+    + '</div>'
+    // the group's shared packing list, where the group is (23.12: features found where they are used)
+    + '<div style="margin-top:5px;"><button type="button" onclick="GP.gid=FR.gid;GP.items=null;openLists(\'group\')" style="' + _frBtn() + '">🤝 ' + L('מי מביא מה — רשימה משותפת לקבוצה', 'Who brings what — the group\'s shared list') + '</button></div>';
   if (FR.inviting) {
     // inviting: a registered user by his name on the site, or a link to
     // send any way at all - not everybody has WhatsApp (Yossi, 18.11)
@@ -19891,28 +19906,28 @@ var PACK_LIST = packText();
 // ticks lodging / car by itself. Shabbat and kosher steps only with "I keep Shabbat and kosher".
 var TL_STEPS = [
   // id, base ('go'|'ski'|'back'|'fri'), days from it, icon, he, en, he note, en note, action, rel-only
-  ['flight', 'go', -90, '✈️', 'טיסות', 'Flights', 'כמה שיותר מוקדם: המחירים לחגים ולחופשות עולים מהר.', 'As early as you can: holiday prices climb fast.', "planGo('flight')"],
-  ['lodge', 'go', -90, '🏨', 'לינה', 'Lodging', 'דירה או מלון. בדירה לבדוק מפתח מכני ומטבח.', 'An apartment or a hotel. In an apartment, check the key and the kitchen.', "planGo('hotel')"],
-  ['car', 'go', -60, '🚗', 'רכב', 'Car', 'עם צמיגי חורף או שרשראות, ולבדוק ביטול חינם.', 'With winter tyres or chains, and check free cancellation.', "planGo('car')"],
+  ['flight', 'go', -90, '✈️', 'טיסות', 'Flights', 'כמה שיותר מוקדם: המחירים לחגים ולחופשות עולים מהר.', 'As early as you can: holiday prices climb fast.', "openPlanner('flight')"],
+  ['lodge', 'go', -90, '🏨', 'לינה', 'Lodging', 'דירה או מלון. בדירה לבדוק מפתח מכני ומטבח.', 'An apartment or a hotel. In an apartment, check the key and the kitchen.', "openPlanner('hotel')"],
+  ['car', 'go', -60, '🚗', 'רכב', 'Car', 'עם צמיגי חורף או שרשראות, ולבדוק ביטול חינם.', 'With winter tyres or chains, and check free cancellation.', "openPlanner('car')"],
   ['insure', 'go', -30, '🛡️', 'ביטוח נסיעות עם הרחבת סקי', 'Travel insurance with winter sports', 'בלי הרחבה לספורט חורף פציעה על המסלול לא מכוסה.', 'Without the winter-sports extension an injury on the slopes is not covered.', "tlGo('insure')"],
   ['skipass', 'go', -21, '🎟️', 'סקי פס', 'Ski pass', 'לכמה ימים, ואם לכלול את צרמט.', 'For how many days, and whether to include Zermatt.', "openM('skipassModal')"],
   ['gear', 'go', -21, '🎿', 'השכרת ציוד ושיעורים', 'Gear hire and lessons', 'בעונה העמוסה כדאי להזמין מראש.', 'In the busy season, book ahead.', "openM('rentalModal')"],
   ['kosher', 'go', -14, '🥘', 'אוכל כשר וחגורת שבת', 'Kosher food and a Shabbat belt', 'משלוח או קנייה במילאנו בדרך; החגורה בדואר לוקחת זמן.', 'A delivery or shopping in Milan on the way; the belt by post takes time.', "openM('kosherModal')", 1],
-  ['friends', 'go', -14, '🤝', 'מי מביא מה', 'Who brings what', 'רשימה משותפת עם החברים לנסיעה.', 'A list shared with your trip friends.', "ckPick('group')"],
-  ['before', 'go', -7, '🗓️', 'רשימת "לפני הנסיעה"', 'The "Before the trip" list', 'כסף, גלישה בחו"ל, מסמכים.', 'Money, mobile data, documents.', "ckPick('before')"],
-  ['pack', 'go', -3, '🧳', 'אריזה', 'Packing', 'הרשימה המלאה, עם סימון.', 'The full list, to tick off.', "ckPick('pack')"],
-  ['go', 'go', 0, '🛬', 'יום הנסיעה', 'Travel day', 'הדרך לצ\'רוויניה והרשימה לנחיתה.', 'The way to Cervinia and the landing list.', "ckPick('arrive')"],
-  ['ski', 'ski', 0, '⛷️', 'ימי הסקי', 'Ski days', 'כל בוקר: מה פתוח, ורשימת היציאה לגלוש.', 'Every morning: what is open, and the list for going out to ski.', "ckPick('ski')"],
-  ['erev', 'fri', 0, '✨', 'ערב שבת בדירה', 'Erev Shabbat', 'מקרר, מים חמים, פלטה ושעון שבת.', 'Fridge, hot water, hot plate and timer.', "ckPick('erev')", 1],
-  ['leave', 'back', -1, '🏠', 'עזיבת הדירה', 'Leaving the apartment', 'הרשימה ליום האחרון.', 'The list for the last day.', "ckPick('leave')"]
+  ['friends', 'go', -14, '🤝', 'מי מביא מה', 'Who brings what', 'רשימה משותפת עם החברים לנסיעה.', 'A list shared with your trip friends.', "openLists('group')"],
+  ['before', 'go', -7, '🗓️', 'רשימת "לפני הנסיעה"', 'The "Before the trip" list', 'כסף, גלישה בחו"ל, מסמכים.', 'Money, mobile data, documents.', "openLists('before')"],
+  ['pack', 'go', -3, '🧳', 'אריזה', 'Packing', 'הרשימה המלאה, עם סימון.', 'The full list, to tick off.', "openLists('pack')"],
+  ['go', 'go', 0, '🛬', 'יום הנסיעה', 'Travel day', 'הדרך לצ\'רוויניה והרשימה לנחיתה.', 'The way to Cervinia and the landing list.', "openLists('arrive')"],
+  ['ski', 'ski', 0, '⛷️', 'ימי הסקי', 'Ski days', 'כל בוקר: מה פתוח, ורשימת היציאה לגלוש.', 'Every morning: what is open, and the list for going out to ski.', "openLists('ski')"],
+  ['erev', 'fri', 0, '✨', 'ערב שבת בדירה', 'Erev Shabbat', 'מקרר, מים חמים, פלטה ושעון שבת.', 'Fridge, hot water, hot plate and timer.', "openLists('erev')", 1],
+  ['leave', 'back', -1, '🏠', 'עזיבת הדירה', 'Leaving the apartment', 'הרשימה ליום האחרון.', 'The list for the last day.', "openLists('leave')"]
 ];
 function _tlDone() { try { return JSON.parse(localStorage.getItem('tlDone') || '{}') || {}; } catch (e) { return {}; } }
-function tlTick(id, on) { var d = _tlDone(); if (on) d[id] = 1; else delete d[id]; try { localStorage.setItem('tlDone', JSON.stringify(d)); } catch (e) {} packRender(); }
+function tlTick(id, on) { var d = _tlDone(); if (on) d[id] = 1; else delete d[id]; try { localStorage.setItem('tlDone', JSON.stringify(d)); } catch (e) {} packRender(); _nsRender(); }
 function tlGo(k) {
   if (k === 'insure') {
-    planGo('prep');
+    openPlanner('prep');
     var s = document.getElementById('ins-sum'), d = s && s.closest('details');
-    if (d) { d.open = true; setTimeout(function () { try { s.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }, 60); }
+    if (d) { d.open = true; setTimeout(function () { try { s.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }, 400); }
   }
 }
 function _tlFri(d) {   // the first Friday inside the trip, or ''
@@ -19947,6 +19962,40 @@ function _tlHtml() {
       : '<div class="pk-small" style="margin:0 0 6px;">' + L('מכניסים תאריך יציאה בתיבה "תאריכים ותזכורות" למעלה, וכל שלב מקבל תאריך.', 'Enter the flying-out date in "Dates and reminders" above, and every step gets a date.') + '</div>')
     + rows + '<div class="pk-small">' + L('הסימונים נשמרים רק במכשיר הזה. התזכורות לטלפון מופעלות בתיבה "תאריכים ותזכורות".', 'The ticks stay on this device only. Phone reminders are switched on in "Dates and reminders".') + '</div></div>';
 }
+// ── "Your next step" on the home page (23.12) ──
+function _nsOff() { try { return localStorage.getItem('nsOff') === new Date().toISOString().slice(0, 10); } catch (e) { return false; } }
+function nsClose() { try { localStorage.setItem('nsOff', new Date().toISOString().slice(0, 10)); } catch (e) {} _nsRender(); }
+function _nsRender() {
+  var el = document.getElementById('next-step');
+  if (!el) return;
+  var d = _td(), today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+  if (_nsOff() || (d.back && d.back < today)) { el.style.display = 'none'; return; }
+  var x = '<button type="button" class="ns-x" aria-label="' + L('סגירה להיום', 'Close for today') + '" title="' + L('סגירה להיום', 'Close for today') + '" onclick="event.stopPropagation();nsClose()">✕</button>';
+  var all = '<button type="button" class="ns-all" onclick="event.stopPropagation();openGuides()">🧰 ' + L('כל מה שהאתר יודע לעשות', 'Everything the site can do') + '</button>';
+  if (!d.go) {
+    el.innerHTML = '<div class="ns-main" onclick="openLists(\'time\')"><span class="ns-ic">🗺️</span><span class="ns-t"><b>' + L('מתי אתה נוסע?', 'When are you going?') + '</b> '
+      + L('מכניסים תאריכים, ומקבלים את כל ההכנות לפי הסדר: טיסה, לינה, רכב, ביטוח, סקי פס ורשימות.', 'Enter the dates and get every step in order: flights, lodging, car, insurance, ski pass and lists.') + '</span></div>' + all + x;
+    el.style.display = 'flex'; return;
+  }
+  var done = _tlDone(), cx = _cx(), booked = { lodge: cx.some(function (b) { return b.t !== 'c'; }), car: cx.some(function (b) { return b.t === 'c'; }) };
+  var fri = _tlFri(d), ski = d.ski || _tdAddDays(d.go, 1);
+  var steps = TL_STEPS.filter(function (r) { return (!r[9] || _rel()) && !(r[1] === 'fri' && !fri) && !(r[1] === 'back' && !d.back); }).map(function (r) {
+    var base = r[1] === 'go' ? d.go : r[1] === 'ski' ? ski : r[1] === 'back' ? d.back : fri;
+    return { r: r, at: _tdAddDays(base, r[2]), on: !!done[r[0]] || !!booked[r[0]] };
+  }).filter(function (s) { return !s.on; });
+  // a booking step that is due, else today's day step, else the next one coming
+  var due = steps.filter(function (s) { return s.at <= _tdAddDays(today, 14) && (s.r[1] === 'go' && s.r[2] < 0 ? true : s.at >= today); })[0]
+    || steps.filter(function (s) { return s.at >= today; })[0];
+  if (!due) { el.style.display = 'none'; return; }
+  var r = due.r, dl = r[1] === 'go' && r[2] < 0;
+  var fmt = new Date(due.at + 'T12:00:00Z').toLocaleDateString(L('he-IL', 'en-GB'), { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
+  var when = dl && due.at <= today ? L('עכשיו', 'now') : (dl ? L('עד ', 'by ') : '') + fmt;
+  el.innerHTML = '<div class="ns-main" onclick="' + r[8].replace(/"/g, '&quot;') + '"><span class="ns-ic">' + r[3] + '</span><span class="ns-t"><span class="ns-k">' + L('הצעד הבא שלך', 'Your next step') + ' · <bdi>' + when + '</bdi></span><b>'
+    + L(r[4], r[5]) + '</b> ' + L(r[6], r[7]) + '</span><span class="ns-go">' + L('לפתוח', 'Open') + '</span></div>'
+    + '<button type="button" class="ns-all" onclick="event.stopPropagation();openLists(\'time\')">🗺️ ' + L('כל הציר', 'The whole timeline') + '</button>' + all + x;
+  el.style.display = 'flex';
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(_nsRender, 0); }); else setTimeout(_nsRender, 0);
 function packRender() {
   var host = document.getElementById('gear-packlist');
   if (!host) return;
@@ -20170,6 +20219,7 @@ function tdSet(k, v) {
   if (d.go && d.back && d.back < d.go) delete d.back;
   if (d.go && d.ski && d.ski < d.go) delete d.ski;
   try { localStorage.setItem('tripDates', JSON.stringify(d)); } catch (e) {}
+  try { _nsRender(); } catch (e) {}
   if (k === 'go' && CK._auto !== false) CK.cur = _tdListNow() || CK.cur;
   packRender();
   if (_tdOn()) tdSync();
@@ -20372,7 +20422,7 @@ function openLists(k) {
   setTimeout(function () {
     var host = document.getElementById('gear-packlist'); if (!host) return;
     for (var f = host.parentNode; f && f !== document.body; f = f.parentNode) if (f.tagName === 'DETAILS') f.open = true;
-    if (k && CHECKLISTS.some(function (x) { return x.k === k; })) { CK._auto = false; ckPick(k); } else packRender();
+    if (k && (k === 'time' || k === 'group' || CHECKLISTS.some(function (x) { return x.k === k; }))) { CK._auto = false; ckPick(k); } else packRender();
     host.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }, 350);
 }
@@ -21799,6 +21849,9 @@ var GUIDES = [
     ['🏔️', "היכרות עם צ'רוויניה", 'Getting to know Cervinia', function () { openM('whyModal'); }],
     ['💶', 'כמה זה יעלה', 'What it will cost', function () { openCost('free'); }],
     ['🗺️', 'תכנון הטיול', 'Plan the trip', function () { openM('hotelModal'); }],
+    ['📅', 'ציר הזמן: כל ההכנות לפי תאריכים', 'The timeline: every step by date', function () { openLists('time'); }],
+    ['📋', 'רשימות: אריזה, לפני הנסיעה, נחיתה, יום סקי', 'Lists: packing, before the trip, landing, ski day', function () { openLists('pack'); }],
+    ['🤝', 'מי מביא מה: רשימה משותפת לחברים', 'Who brings what: a list shared with friends', function () { openLists('group'); }],
     ['✈️', 'טיסות', 'Flights', function () { openM('hotelModal'); try { planGo('flight'); } catch (e) {} }],
     ['🏨', 'לינה', 'Lodging', function () { openM('lodgingModal'); }],
     ['🚗', 'איך מגיעים', 'Getting there', function () { openM('parkingModal'); }],
@@ -21810,6 +21863,8 @@ var GUIDES = [
   ]],
   [['על ההר', 'On the mountain'], [
     ['🧭', 'ניווט על ההר', 'Navigation on the mountain', function () { PANEL_ACTIONS.navigate(); }],
+    ['🎤', 'לשאול את העוזר, גם בדיבור', 'Ask the assistant, by voice too', function () { askOpen(); }],
+    ['📤', 'לשלוח את מצב היום לקבוצת הנסיעה', 'Send today\'s state to the trip group', function () { barShare(); }],
     ['👥', 'חברים על המפה', 'Friends on the map', function () { openFriendsPanel(); }],
     ['🗺️', 'מפות', 'Maps', function () { openM('mapModal'); }],
     ['⛷️', 'המסלולים', 'The runs', function () { openM('pisteModal'); }],
@@ -21826,6 +21881,7 @@ var GUIDES = [
   [['כשרות ושבת', 'Kosher and Shabbat'], [
     ['🍽️', 'כשרות', 'Kosher food', function () { openM('kosherModal'); try { switchKoshMain('kosher'); } catch (e) {} }],
     [_candles(), 'שבת', 'Shabbat', function () { openM('kosherModal'); try { switchKoshMain('shabbat'); } catch (e) {} }],
+    ['✨', 'ערב שבת בדירה: רשימה לסימון', 'Erev Shabbat in the apartment: a list to tick', function () { try { localStorage.setItem('ckRel', '1'); } catch (e) {} openLists('erev'); }],
     ['🛒', 'מוצרים כשרים בשוויץ', 'Kosher products in Switzerland', function () { kosherSwiss(true); }]
   ]],
   [['מיוחדים', 'Special'], [
@@ -21864,6 +21920,14 @@ function _guideGo(i, j) {
 
 // New on the site: the first one not yet opened or dismissed, while it is new
 var WHATS_NEW = [
+  { k: 'timeline', from: '2026-12-23', to: '2027-02-28',
+    he: 'ציר זמן לנסיעה: מכניסים תאריכים ומקבלים את כל ההכנות לפי הסדר, ו"מי מביא מה" משותף עם החברים',
+    en: 'A trip timeline: enter the dates and get every step in order, plus "who brings what" shared with friends',
+    go: function () { openLists('time'); } },
+  { k: 'ask-voice', from: '2026-12-23', to: '2027-02-15',
+    he: 'אפשר לשאול את העוזר גם בדיבור: לוחצים על 🎤 ומדברים',
+    en: 'You can ask the assistant by voice too: tap 🎤 and speak',
+    go: function () { askOpen(); } },
   { k: 'tripfinder-new', from: '2026-12-18', to: '2027-01-31',
     he: 'Trip Finder, מנוע הטיסות שלנו, בעיצוב חדש: הטיסה הטובה לכל תאריך, בדיקות השבת בקצרה, ועכשיו גם באנגלית',
     en: 'Trip Finder, our flight engine, has a new look: the best flight for each date, the Shabbat checks at a glance, and now in English too',
@@ -21925,7 +21989,7 @@ function gsSuggest() {
     + '<span>' + L('למשל: איפה קונים אוכל כשר בכפר? העוזר עונה ממה שכתוב באתר.', 'For example: where can I buy kosher food in the village? The assistant answers from the site.') + '</span></button>'
     + L('אפשר לחפש למשל:', 'Or search, for example:') + '<br>'
     + GS_SUGGEST.map(function (x) { var w = L(x[0], x[1]); return '<button type="button" onmousedown="event.preventDefault();gsPick(\'' + escJs(w) + '\')">' + esc(w) + '</button>'; }).join('')
-    + '<br><button type="button" onmousedown="event.preventDefault();closeGlobalSearch();openGuides()" style="margin-top:8px;">📚 ' + L('כל המדריכים', 'All the guides') + '</button></div>';
+    + '<br><button type="button" onmousedown="event.preventDefault();closeGlobalSearch();openGuides()" style="margin-top:8px;">🧰 ' + L('כל מה שהאתר יודע לעשות', 'Everything the site can do') + '</button></div>';
   box.style.display = 'block';
   _gsFit(box);
 }
@@ -21966,7 +22030,7 @@ function gsPick(w) {
 var SEE_ALSO = {
   kids: ['kidsModal', "👨‍👩‍👧 צ'רוויניה עם ילדים", '👨‍👩‍👧 Cervinia with children'],
   zn:   ['zermattStayModal', '🌙 לילה בצרמט, בסוף החופשה', '🌙 A night in Zermatt, at the end of the holiday'],
-  all:  ['', '📚 כל המדריכים', '📚 All the guides']
+  all:  ['', '🧰 כל מה שהאתר יודע לעשות', '🧰 Everything the site can do']
 };
 function seeAlsoHtml(from, keys) {
   return '<div class="see-also">' + L('גם כדאי:', 'Also worth a look:') + ' ' + keys.map(function (k) {
