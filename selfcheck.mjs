@@ -8681,8 +8681,8 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     if (missing.length) fail('the standing links are reachable without scrolling',
       `the menu lost ${missing.join(', ')}: ${JSON.stringify(r.items)}`); else ok();
     // 10 since 26.11 (the ski-resort vote), 11 since 8.12 (all the guides, first);
-    // the last still ends above the fold on a 360x640 phone
-    if (r.items.length < 4 || r.items.length > 11)
+    // 12 since 23.12 (the demo films, Yossi); the last still ends above the fold on a 360x640 phone
+    if (r.items.length < 4 || r.items.length > 12)
       fail('the standing links are reachable without scrolling',
         `the menu holds ${r.items.length} items`); else ok();
   }
@@ -9294,7 +9294,7 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     // and the six-question guide first (Yossi, 19.11: "add the guide to the side menu too")
     // the language switch stays hidden in Hebrew until the English is ready
     const order = [...document.querySelectorAll('#side-menu-links button')].map(b => (b.getAttribute('onclick') || '').replace(/.*smGo\('([a-z]+)'\).*/, '$1')).join(',');
-    out.menuOrder = order === 'guides,guide,why,cost,install,push,sources,help,vote,contact,about' ? 'ok' : order;   // all the guides first (8.12)
+    out.menuOrder = order === 'guides,demos,guide,why,cost,install,push,sources,help,vote,contact,about' ? 'ok' : order;   // all the guides first (8.12), the films next (23.12)
     out.pushLabel = /התראות — הפעלה וביטול/.test(document.getElementById('sm-push').textContent);
     SIDE_MENU_ACTIONS.cost();
     await new Promise(res => setTimeout(res, 60));

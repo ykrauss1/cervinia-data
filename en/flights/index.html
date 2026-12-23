@@ -2424,7 +2424,7 @@ html[data-panel] #hotelModal .panel-share:not(.inline) { top: -40px !important; 
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.287';
+  var v='v19.288';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2515,6 +2515,7 @@ html[data-panel] #hotelModal .panel-share:not(.inline) { top: -40px !important; 
          backs it, and who we are last - the usual order of a menu. -->
     <!-- the six questions first (Yossi, 19.11) -->
     <button onclick="smGo('guides')" data-en="&lt;span&gt;🧰&lt;/span&gt;&lt;b&gt;Everything the site can do&lt;/b&gt;"><span>🧰</span><b>כל מה שהאתר יודע לעשות</b></button>
+    <button class="he-only" onclick="smGo('demos')"><span>🎬</span>סרטוני הדגמה</button>
     <button onclick="smGo('guide')" data-en=""&lt;span&gt;🧭&lt;/span&gt;What's right for me? · 6 questions"><span>🧭</span>מה מתאים לי? · 6 שאלות</button>
     <button onclick="smGo('why')" data-en="&lt;span&gt;🏔️&lt;/span&gt;Getting to know Cervinia · map and photos"><span>🏔️</span>היכרות עם צ'רוויניה · מפה ותמונות</button>
     <button onclick="smGo('cost')" data-en="&lt;span&gt;💶&lt;/span&gt;So, what will it cost us?"><span>💶</span>תכל'ס, כמה יעלה לנו?</button>
@@ -9334,6 +9335,7 @@ var VOTE = {
 var HELPC = { faq: [], cats: {} };
 // where each topic's button leads: a fixed list, never text from the file
 HELPC.go = {
+  demos:     function () { openDemos(); },
   nav:       function () { PANEL_ACTIONS.navigate(); },
   maps:      function () { openM('mapModal'); },
   zermatt:   function () { openZermattForecast(); },
@@ -9421,6 +9423,7 @@ var SIDE_MENU_ACTIONS = {
   // are the only route to the community, so they get a standing door.
   why:     function () { openM('whyModal'); },
   guides:  function () { openGuides(); },
+  demos:   function () { openDemos(); },
   guide:   function () { openGuide(); },
   // The calculator's second door: no trip to read, so it asks.
   cost:    function () { openCost('free'); },
@@ -21930,6 +21933,11 @@ var GUIDES = [
     ['❓', 'עזרה', 'Help', function () { helpOpen(''); }]
   ]]
 ];
+// the films section of "all the site can do" (Yossi, 23.12: also from the side menu and the help)
+function openDemos() {
+  openGuides();
+  setTimeout(function () { var h = document.getElementById('gd-demos'); if (h) h.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120);
+}
 function openGuides() {
   _guidesRender();
   openM('guidesModal');
@@ -21941,7 +21949,7 @@ function _guidesRender() {
     var h = '';
     GUIDES.forEach(function (sec, i) {
       if (sec[0][2] === 'he' && window.LANG === 'en') return;
-      h += '<div class="gd-sec"><h4>' + L(sec[0][0], sec[0][1]) + '</h4><div class="gd-list">';
+      h += '<div class="gd-sec"><h4' + (sec[0][2] === 'he' ? ' id="gd-demos"' : '') + '>' + L(sec[0][0], sec[0][1]) + '</h4><div class="gd-list">';
       sec[1].forEach(function (g, j) {
         h += '<button type="button" onclick="_guideGo(' + i + ',' + j + ')">' + g[0] + ' ' + esc(L(g[1], g[2])) + '</button>';
       });

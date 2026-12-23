@@ -237,3 +237,5 @@ chats must know.
   how busy the place was (a smooth panel counts, snow/background less), blobs over mean+5 SD. Up to 3 red circles on the
   return photo, a line per part ("מקום אחד לבדיקה" / "לא נמצא הבדל בולט. זה לא אומר שאין.") and a lead text saying it is a
   hint. Tuned on the Gemini test car (vid/car: front/front_ret, lside/lside_ret) and on a re-shot with no damage (no mark).
+- The films are also reached from the side menu ("🎬 סרטוני הדגמה", he-only, smGo('demos')) and from a help question at
+  the end of help.faq (go 'demos'): openDemos() opens guidesModal at #gd-demos.
