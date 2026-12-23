@@ -204,3 +204,9 @@ chats must know.
 - The calculator, the Wizz/Israeli-airline fare picker (.wz-pick, .wz-opt, .wz-ans) and every table of the "getting there"
   panel (_trTableHtml -> .tr-tbl, ✓ / — drawn as a green tick / faint dash) are styled by CSS classes after
   ".c-btn {" (Yossi: "not designed"), not inline styles.
+- Flow (23.12, Yossi): roads.mjs also reads TomTom Traffic Flow Segment Data (own quota 20,000/month) at four points of SR46
+  (FLOW_PTS: Antey, Buisson, Valtournenche, Avouil; zoom 10, FRC1-4 only) -> roads.flow / flowAt, same rhythm, ~4,600 a month.
+  The road board shows them under SR46 (flowing / slow X km/h / closed), and with no incident reading it shows SR46 from
+  the flow alone, so the board stays up when the incidents quota runs out.
+- Panel chip strips on a computer (23.12): once scrolled past, the two-column strip folds into one sideways row
+  (.toc-slim, a capture 'scroll' listener before scrollToSection); its bottom margin keeps the old height so nothing jumps.

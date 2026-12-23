@@ -524,7 +524,7 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .hs-end .hs-btn { inset-inline-end:2px; }
 .hs-pin.on .hs-btn { display:flex; }
 .panel-toc.hs-on { -webkit-mask-image:none; mask-image:none; }
-@media (min-width: 601px) { .panel-toc > .hs-pin { display:none !important; } }
+@media (min-width: 601px) { .panel-toc:not(.toc-slim) > .hs-pin { display:none !important; } }
 /* the ways to choose, in the navigation's sheet (10.12) */
 .nav-chips { flex-basis:100%; display:flex; gap:5px; overflow-x:auto; margin-top:2px; padding-bottom:2px; scrollbar-width:none; }
 .nav-chips::-webkit-scrollbar { display:none; }
@@ -2063,6 +2063,19 @@ details.fold > .fold-body { padding: 0 13px 12px; }
   .panel-toc::-webkit-scrollbar { display: none; }
   .panel-toc button { flex: 0 0 auto; }
 }
+/* On a computer the chips stand in two columns, and a panel with 14 of them ("הגעה") kept seven rows stuck at
+   the top, covering half the text (23.12). Once the reader scrolls past the strip it folds into the phone's one
+   sideways row; back at the top it opens again. */
+@media (min-width: 601px) {
+  .panel-toc.toc-slim {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none; overscroll-behavior-x: contain;
+    -webkit-mask-image: linear-gradient(to left, transparent 0, #000 56px);
+            mask-image: linear-gradient(to left, transparent 0, #000 56px);
+  }
+  .panel-toc.toc-slim::-webkit-scrollbar { display: none; }
+  .panel-toc.toc-slim button { flex: 0 0 auto; border-radius: 999px; padding: 5px 12px; }
+}
 .toc-flash { animation: tocFlash 1.2s ease; }
 @keyframes tocFlash { from { background: #fff6d8; } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .toc-flash { animation: none; } }
@@ -2393,7 +2406,7 @@ html[data-panel] #lessonsModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.282';
+  var v='v19.283';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -8853,8 +8866,24 @@ function _roadsRender() {
   var d = window._liveRow && window._liveRow.lifts_detail;
   var r = d && d.roads;
   if (!box) return;
-  var age = r && r.at ? (Date.now() - Date.parse(r.at)) / 60000 : 1e9;
-  if (!r || age > 200 || (!r.sr46 && !r.a5)) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  var ageI = r && r.at ? (Date.now() - Date.parse(r.at)) / 60000 : 1e9;
+  var ageF = r && r.flowAt ? (Date.now() - Date.parse(r.flowAt)) / 60000 : 1e9;
+  var showI = r && ageI <= 200 && (r.sr46 || r.a5);
+  var fl = r && ageF <= 200 && r.flow && Object.keys(r.flow).length ? r.flow : null;
+  if (!showI && !fl) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  var age = Math.min(showI ? ageI : 1e9, fl ? ageF : 1e9);
+  // the flow at four points of the valley road (23.12): speed now against the free road, or closed
+  var FL_NAMES = { antey: ['אנטיי', 'Antey'], buisson: ['בואיסון', 'Buisson'], valtournenche: ['ולטורננש', 'Valtournenche'], avouil: ['אבוי, מתחת לצ\'רוויניה', 'Avouil, below Cervinia'] };
+  var flSlow = function (f) { return f.free && f.cur < f.free * 0.6; };
+  var flRow = !fl ? '' : '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;">' + Object.keys(FL_NAMES).filter(function (k) { return fl[k]; }).map(function (k) {
+    var f = fl[k], t = f.closed ? '⛔ ' + L('סגור', 'closed') : flSlow(f) ? '🐢 <bdi>' + f.cur + '</bdi> ' + L('קמ"ש (בדרך כלל ', 'km/h (usually ') + '<bdi>' + f.free + '</bdi>)' : '✅ ' + L('זורם', 'flowing');
+    return '<span style="background:rgba(255,255,255,.18);border-radius:8px;padding:3px 8px;font-size:0.74rem;">' + L(FL_NAMES[k][0], FL_NAMES[k][1]) + ': ' + t + '</span>';
+  }).join('') + '</div>';
+  var srx = showI ? r.sr46 : null;
+  if (!srx && fl) {   // no incident reading: the state from the flow alone
+    var ks = Object.keys(fl);
+    srx = { state: ks.some(function (k) { return fl[k].closed; }) ? 'closed' : ks.some(function (k) { return flSlow(fl[k]); }) ? 'issue' : 'open', items: [], cond: false };
+  }
   function tile(code, name, x) {
     if (!x) return '';
     var st = x.state === 'closed' ? { bg: 'linear-gradient(135deg,#b71c1c,#e53935)', ic: '⛔', t: L('סגור', 'CLOSED') }
@@ -8875,9 +8904,9 @@ function _roadsRender() {
       + '<span style="background:#fff;color:#0b2a4a;border-radius:6px;padding:2px 7px;font-weight:900;font-size:0.82rem;letter-spacing:.5px;"><bdi>' + code + '</bdi></span>'
       + '<span style="font-size:0.8rem;opacity:.95;">' + name + '</span>'
       + '<span style="margin-inline-start:auto;font-size:1.15rem;font-weight:900;">' + st.ic + ' ' + st.t + '</span></div>'
-      + items + '</div>';
+      + items + (code === 'SR46' ? flRow : '') + '</div>';
   }
-  var condNote = r.sr46 && r.sr46.cond
+  var condNote = showI && r.sr46 && r.sr46.cond
     ? '<div style="background:linear-gradient(135deg,#0d47a1,#1e88e5);color:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px;font-size:0.85rem;font-weight:bold;box-shadow:0 3px 12px rgba(0,0,0,.18);">❄️ '
       + L('תנאי כביש קשים בעמק: שלג, קרח או ערפל. ייתכן שיידרשו צמיגי חורף או שרשראות.',
           'Hard road conditions in the valley: snow, ice or fog. Winter tyres or chains may be needed.') + '</div>'
@@ -8887,8 +8916,8 @@ function _roadsRender() {
     + '<b style="color:#e53935;letter-spacing:.5px;">' + L('בזמן אמת', 'LIVE') + '</b>'
     + '<span style="color:#5d6b7c;">· ' + L('עודכן לפני ', 'updated ') + '<bdi>' + Math.max(1, Math.round(age)) + '</bdi>' + L(' דק\' · TomTom', ' min ago · TomTom') + '</span></div>';
   box.innerHTML = live + condNote
-    + tile('SR46', L('צ\'טיון ← צ\'רוויניה', 'Châtillon → Cervinia'), r.sr46)
-    + tile('A5', L('טורינו ← אאוסטה', 'Turin → Aosta'), r.a5)
+    + tile('SR46', L('צ\'טיון ← צ\'רוויניה', 'Châtillon → Cervinia'), srx)
+    + tile('A5', L('טורינו ← אאוסטה', 'Turin → Aosta'), showI ? r.a5 : null)
     + _driveHtml(r)
     + '<div style="font-size:0.7rem;color:#8a95a3;margin-bottom:6px;">' + L('לאישור: האתר הרשמי של האזור, למטה.', 'To confirm: the region\'s official site, below.') + '</div>';
   box.style.display = 'block';
@@ -9069,6 +9098,27 @@ function goGroup(id) {
   if (el.tagName === 'DETAILS') el.open = true;   // a folded card opens on the way
   scrollToSection(el);
 }
+// the strip folds to one row on a computer once scrolled past (see .toc-slim)
+document.addEventListener('scroll', function (e) {
+  var box = e.target;
+  if (!box || !box.classList || !box.classList.contains('modal-content') || window.innerWidth < 601) return;
+  var strip = [].filter.call(box.querySelectorAll('.panel-toc'), function (x) { return x.offsetParent !== null && x.children.length; })[0];
+  if (!strip) return;
+  // stuck = the sticky strip sits at the panel's top edge while the panel is scrolled
+  var rel = strip.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientTop;
+  var slim = box.scrollTop > 0 && rel <= (parseFloat(getComputedStyle(box).paddingTop) || 0) + (parseFloat(getComputedStyle(strip).top) || 0) + 4;
+  if (slim === strip.classList.contains('toc-slim')) return;
+  // The folded row is shorter; its bottom margin keeps the old height, so the text under it does not jump
+  // (a jump would move the reader, and could flip the strip back and forth at the edge).
+  if (slim) {
+    var h0 = strip.offsetHeight;
+    strip.classList.add('toc-slim');
+    strip.style.marginBottom = ((parseFloat(getComputedStyle(strip).marginBottom) || 0) + h0 - strip.offsetHeight) + 'px';
+  } else {
+    strip.classList.remove('toc-slim');
+    strip.style.marginBottom = '';
+  }
+}, true);
 function scrollToSection(sec) {
   if (!sec) return;
   // a chip for a folded card opens the card it names
@@ -9080,11 +9130,12 @@ function scrollToSection(sec) {
     // The chip strip is sticky at the top of the panel. Scrolling the heading
     // to the top put it UNDER the strip - several rows tall on a phone - so
     // the reader landed on the middle or the end of the section, not its start.
-    var strip = box.querySelector('.panel-toc');
+    var strip = [].filter.call(box.querySelectorAll('.panel-toc'), function (x) { return x.offsetParent !== null; })[0];
     var cover = 0;
     if (strip && strip.offsetParent !== null && getComputedStyle(strip).position === 'sticky') {
       var cs = getComputedStyle(strip);
-      cover = strip.offsetHeight + (parseFloat(cs.marginBottom) || 0);
+      // on a computer the strip will be its folded one row once there
+      cover = window.innerWidth >= 601 ? 46 + 12 : strip.offsetHeight + (parseFloat(cs.marginBottom) || 0);
     }
     box.scrollTo({ top: Math.max(0, top - cover - 16), behavior: 'smooth' });
   } else if (sec.scrollIntoView) {

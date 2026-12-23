@@ -96,6 +96,38 @@ function summarise(he, en, box) {
   return { state, cond: items.some(i => COND[i.cat]), items: items.slice(0, 6) };
 }
 
+// ── traffic flow at four points of the valley road (23.12, Yossi) ──
+// TomTom's Traffic Flow Segment Data (its own monthly quota, 20,000): for a point, the speed now, the speed when the
+// road is free, and whether the road is closed there. A second view of SR46 that does not depend on the incidents
+// quota. The point is snapped to the nearest road at zoom 10, where only main roads count; a snap onto the motorway
+// (FRC0) or onto a minor road (FRC5+) is not the valley road and is dropped. 4 calls a reading, same rhythm.
+const FLOW_PTS = {
+  antey: [45.8065, 7.5982], buisson: [45.8314, 7.5999], valtournenche: [45.8788, 7.6258], avouil: [45.9277, 7.6205]
+};
+async function flowAt(key, pt) {
+  await _pace();
+  const url = 'https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?unit=KMPH&key='
+    + encodeURIComponent(key) + '&point=' + pt[0] + ',' + pt[1];
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const f = ((await r.json()) || {}).flowSegmentData || {};
+    if (!/^FRC[1-4]$/.test(f.frc || '')) return null;
+    return { cur: Math.round(f.currentSpeed || 0), free: Math.round(f.freeFlowSpeed || 0),
+             closed: !!f.roadClosure, conf: Math.round((f.confidence || 0) * 100) / 100 };
+  } finally { clearTimeout(t); }
+}
+async function readFlow(key) {
+  const out = {};
+  for (const [name, pt] of Object.entries(FLOW_PTS)) {
+    try { const f = await flowAt(key, pt); if (f) out[name] = f; }
+    catch (e) { console.warn('Flow ' + name + ':', e.message); if (/HTTP 4(03|29)/.test(e.message)) return { refused: true }; }
+  }
+  return out;
+}
+
 // ── drive times (2.12) ──
 // Each airport to the village and back: now, with the traffic there is, and
 // for the next twelve hours in two-hour steps by TomTom's typical traffic for
@@ -261,6 +293,14 @@ export async function readRoads(key, prev) {
       }
     }
   }
+  // the flow at the four points (its own quota); after a refusal, wait an hour
+  if (fresh(p.flowFail, EVERY.fail) || (fresh(p.flowAt, EVERY.inc) && p.flow)) {
+    out.flow = p.flow; out.flowAt = p.flowAt; if (p.flowFail) out.flowFail = p.flowFail;
+  } else {
+    const f = await readFlow(key);
+    if (f.refused) { out.flow = p.flow; out.flowAt = p.flowAt; out.flowFail = new Date().toISOString(); }
+    else { out.flow = f; out.flowAt = new Date().toISOString(); console.log('Flow: ' + JSON.stringify(f)); }
+  }
   // kept only when it has all four airports: a run cut short by the
   // service (429) is not kept for its interval
   const full = x => x && Object.keys(AIRPORTS).every(k => x[k]);
@@ -274,4 +314,4 @@ export async function readRoads(key, prev) {
   return out;
 }
 
-export { onRoad, summarise, BOXES, AIRPORTS, LODGE, nextRome };
+export { onRoad, summarise, BOXES, AIRPORTS, LODGE, nextRome, FLOW_PTS };
