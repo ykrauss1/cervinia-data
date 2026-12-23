@@ -486,6 +486,9 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .ask-qb { margin:10px 0 6px auto; max-width:85%; width:fit-content; padding:8px 12px; border-radius:12px 12px 4px 12px; background:#0a192f; color:#fff; font-size:0.86rem; line-height:1.55; }
 [dir="rtl"] .ask-qb, .ask-qb[dir="rtl"] { margin:10px auto 6px 0; border-radius:12px 12px 12px 4px; }
 .ask-turn + .ask-turn { border-top:1px dashed #e2e8ef; margin-top:10px; }
+.ask-mic { flex:none; width:44px; border:1.5px solid #c9d6e3; border-radius:10px; background:#fff; font-size:1.15rem; cursor:pointer; }
+.ask-mic.on { border-color:#d93025; background:#fdecea; animation:askMicPulse 1.1s ease-in-out infinite; }
+@keyframes askMicPulse { 50% { box-shadow:0 0 0 5px rgba(217,48,37,.18); } }
 .ask-go:disabled { background:#b7c1cc; cursor:default; }
 .ask-qwrap { flex:1; min-width:0; position:relative; display:flex; }
 .ask-x { position:absolute; top:6px; inset-inline-end:6px; width:24px; height:24px; border:none; border-radius:50%; background:#e8edf3; color:#4a5a6b; font-size:15px; line-height:24px; padding:0; cursor:pointer; display:none; }
@@ -2326,7 +2329,7 @@ html[data-panel] #webcamModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.276';
+  var v='v19.277';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -13602,7 +13605,43 @@ function askNew() {
   var n = document.getElementById('ask-new'); if (n) n.style.display = 'none';
   askClear();
 }
+// Ask by voice (Yossi, 23.12): the browser's own speech recognition, where it has one (Chrome, Edge, Android,
+// Safari). The words appear in the box as they are heard; when the speaker stops, the question goes. The button
+// shows only where the browser can do it.
+var ASKMIC = { rec: null };
+document.addEventListener('DOMContentLoaded', function () { setTimeout(_askMicShow, 0); });
+function _askMicOk() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
+function _askMicShow() { var b = document.getElementById('ask-mic'); if (b) b.style.display = _askMicOk() ? '' : 'none'; }
+function askMic() {
+  var b = document.getElementById('ask-mic'), i = document.getElementById('ask-q');
+  if (!i || !_askMicOk()) return;
+  if (ASKMIC.rec) { try { ASKMIC.rec.stop(); } catch (e) {} return; }
+  var R = window.SpeechRecognition || window.webkitSpeechRecognition, r = new R(), said = '';
+  r.lang = window.LANG === 'en' ? 'en-US' : 'he-IL';
+  r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  r.onresult = function (ev) {
+    var t = '';
+    for (var k = 0; k < ev.results.length; k++) t += ev.results[k][0].transcript;
+    said = t.trim(); i.value = said; _askBtn();
+  };
+  var end = function () {
+    ASKMIC.rec = null; if (b) b.classList.remove('on');
+    if (said.length >= 3) askSend();
+  };
+  r.onend = end;
+  r.onerror = function (ev) {
+    if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
+      var out = document.getElementById('ask-out');
+      if (out) out.insertAdjacentHTML('beforeend', '<div class="pk-small" style="margin:6px 0;">' + L('אין הרשאה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן, או לכתוב את השאלה.', 'No permission for the microphone. Allow it in the browser settings, or type the question.') + '</div>');
+    }
+  };
+  try { r.start(); ASKMIC.rec = r; if (b) b.classList.add('on'); i.value = ''; i.placeholder = L('מקשיב…', 'Listening…'); _askBtn(); }
+  catch (e) { ASKMIC.rec = null; }
+  setTimeout(function () { if (i) i.placeholder = L('למשל: איפה אפשר לקנות אוכל כשר בכפר?', 'For example: where can I buy kosher food in the village?'); }, 4000);
+  try { _gcEvent('ask/voice', 'Assistant: voice'); } catch (e) {}
+}
 function askOpen(q) {
+  _askMicShow();
   openM('askModal');
   var i = document.getElementById('ask-q');
   if (q && i) { i.value = q; askSend(); }
@@ -35258,7 +35297,7 @@ const SEARCH_INDEX = [
   { text: 'לה טואיל la thuile ניווט', action: "navArea('lathuile')", icon: '🧭', label: 'ניווט בלה טואיל', en: ['la thuile navigation', 'Navigation in La Thuile'] },
   { text: 'טורגנון torgnon ניווט', action: "navArea('torgnon')", icon: '🧭', label: 'ניווט בטורגנון', en: ['torgnon navigation', 'Navigation in Torgnon'] },
   { text: 'שמואה chamois ניווט', action: "navArea('chamois')", icon: '🧭', label: 'ניווט בשמואה', en: ['chamois navigation', 'Navigation in Chamois'] },
-  { text: 'עוזר שאלה לשאול ai בינה מלאכותית צאט צ׳אט assistant ask question chat', action: "askOpen()", icon: '✨', label: 'לשאול את העוזר', en: ['assistant ask question chat ai', 'Ask the assistant'] },
+  { text: 'עוזר שאלה לשאול ai בינה מלאכותית צאט צ׳אט assistant ask question chat דיבור מיקרופון קולי voice speak', action: "askOpen()", icon: '✨', label: 'לשאול את העוזר', en: ['assistant ask question chat ai', 'Ask the assistant'] },
   { text: 'חרמון החרמון hermon ניווט סקי בארץ ישראל מצלמות מה פתוח מעליות', action: "openHermon()", icon: '🏔️', label: 'החרמון: ניווט, מה פתוח ומצלמות', en: ['mount hermon israel navigation cameras open lifts', 'Mount Hermon: navigation, what is open, cameras'] },
   { text: 'ילדים משפחה תינוק פעוט מיני קלאב פארק שלג טיובינג מזחלת kids children family', action: "openM('kidsModal')", icon: '⛄', label: 'צ\'רוויניה עם ילדים', en: ['kids children family baby toddler snow park tubing sledge', 'Cervinia with children'] },
   { text: 'חברים קבוצה משפחה שיתוף מיקום איפה החברים מפה ניווט', action: "openFriendsPanel()", icon: '👥', label: 'חברים על המפה', en: ['friends group family share location where are my friends map', 'Friends on the map'] },
@@ -37966,6 +38005,7 @@ async function _admRenderUsers() {
         <textarea id="ask-q" rows="2" maxlength="300" dir="auto" placeholder="למשל: איפה אפשר לקנות אוכל כשר בכפר?" data-en-placeholder="For example: where can I buy kosher food in the village?" oninput="_askBtn()" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();askSend();}"></textarea>
         <button type="button" class="ask-x" onclick="askClear()" aria-label="מחיקת השאלה" data-en-aria-label="Clear the question">×</button>
       </div>
+      <button type="button" class="ask-mic" id="ask-mic" onclick="askMic()" style="display:none;" aria-label="לשאול בדיבור" data-en-aria-label="Ask by voice" title="לשאול בדיבור" data-en-title="Ask by voice">🎤</button>
       <button type="button" class="ask-go" id="ask-go" onclick="askSend()" disabled data-en="Ask">לשאול</button>
     </div>
     <button type="button" class="ask-new" id="ask-new" style="display:none;" onclick="askNew()" data-en="↺ A new conversation">↺ שיחה חדשה</button>

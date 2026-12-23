@@ -177,3 +177,5 @@ chats must know.
   (the map's groups), each line with the member who brings it; any member adds, takes, marks packed, deletes. A deleted line
   stays crossed out with who deleted it and can be brought back (Yossi). SQL: supabase/sql/cl_group_pack.sql (functions only,
   the table is closed; Yossi runs it). Until it runs, the tab says the list is not active yet.
+- Assistant by voice (23.12, Yossi): 🎤 #ask-mic in askModal, askMic() with the browser's SpeechRecognition (he-IL / en-US),
+  shown only where the browser has it; the question goes when the speaker stops. GoatCounter event ask/voice.
