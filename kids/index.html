@@ -537,6 +537,8 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .cs-head { display:flex; align-items:center; justify-content:space-between; font-size:1.05rem; color:#16314f; }
 .cs-x { border:none; background:#eef2f7; width:32px; height:32px; border-radius:50%; font-size:1rem; cursor:pointer; color:#16314f; }
 .cs-lead { font-size:0.78rem; color:#4b5d70; margin:6px 0 10px; line-height:1.5; }
+.demo-btn { display:inline-block; margin:2px 0 8px; padding:4px 11px; border-radius:14px; border:1px solid #c9b6f2; background:#f7f3fe; color:#4a2a99; cursor:pointer; font-family:inherit; font-size:0.78rem; font-weight:600; }
+.demo-btn:hover { background:#efe7fd; }
 .cs-tabs { display:flex; gap:6px; margin-bottom:10px; }
 .cs-tab { flex:1; padding:8px 4px; border:1px solid #d6e2ef; background:#f5f8fc; border-radius:10px; font-family:inherit; font-size:0.82rem; color:#16314f; cursor:pointer; }
 .cs-tab.on { background:#16314f; color:#fff; border-color:#16314f; font-weight:700; }
@@ -2418,7 +2420,7 @@ html[data-panel] #kidsModal .panel-share:not(.inline) { top: -40px !important; i
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.285';
+  var v='v19.286';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -8941,7 +8943,8 @@ function _roadsRender() {
     + tile('SR46', L('צ\'טיון ← צ\'רוויניה', 'Châtillon → Cervinia'), srx)
     + tile('A5', L('טורינו ← אאוסטה', 'Turin → Aosta'), showI ? r.a5 : null)
     + _driveHtml(r)
-    + '<div style="font-size:0.7rem;color:#8a95a3;margin-bottom:6px;">' + L('לאישור: האתר הרשמי של האזור, למטה.', 'To confirm: the region\'s official site, below.') + '</div>';
+    + '<div style="font-size:0.7rem;color:#8a95a3;margin-bottom:6px;">' + L('לאישור: האתר הרשמי של האזור, למטה.', 'To confirm: the region\'s official site, below.') + '</div>'
+    + _demoBtn('road');
   box.style.display = 'block';
 }
 // "בזמן החופשה ↓": to the top of the second group's frame, below the sticky bar (Yossi, 21.12: it stopped short).
@@ -13779,6 +13782,7 @@ function askMic() {
 }
 function askOpen(q) {
   _askMicShow();
+  var dm = document.getElementById('ask-demo'); if (dm) dm.innerHTML = _demoBtn('ask');
   openM('askModal');
   var i = document.getElementById('ask-q');
   if (q && i) { i.value = q; askSend(); }
@@ -17308,7 +17312,18 @@ function _frPaint() {
   }
 }
 // ── short demo films of the site's features (Yossi, 10.12) ──
-var DEMOS = { friends: { src: 'media/friends-demo.mp4', poster: 'media/friends-demo.jpg', he: 'חברים על המפה', en: 'Friends on the map' } };
+var DEMOS = { friends: { src: 'media/friends-demo.mp4', poster: 'media/friends-demo.jpg', he: 'חברים על המפה', en: 'Friends on the map' },
+  // films of 23.12 (Yossi: "a picture is worth a thousand words"), Hebrew only, 9:16
+  timeline: { src: 'media/timeline-demo.mp4', poster: 'media/timeline-demo.jpg', he: 'ציר הזמן: כל ההכנות לפי תאריכים', en: 'The timeline', ar: '9/16', s: 41 },
+  group: { src: 'media/group-demo.mp4', poster: 'media/group-demo.jpg', he: 'מי מביא מה: רשימה משותפת לחברים', en: 'Who brings what', ar: '9/16', s: 35 },
+  car: { src: 'media/car-demo.mp4', poster: 'media/car-demo.jpg', he: 'צילום הרכב השכור, באיסוף ובהחזרה', en: 'Photographing the hire car', ar: '9/16', s: 63 },
+  ask: { src: 'media/ask-demo.mp4', poster: 'media/ask-demo.jpg', he: 'לשאול את העוזר, גם בדיבור', en: 'Ask the assistant', ar: '9/16', s: 22 },
+  road: { src: 'media/road-demo.mp4', poster: 'media/road-demo.jpg', he: 'מצב הכביש לצ\'רוויניה', en: 'The road to Cervinia', ar: '9/16', s: 21 } };
+// a small button that plays a film; the films are in Hebrew, so none on the English site
+function _demoBtn(k) {
+  var d = DEMOS[k]; if (!d || window.LANG === 'en') return '';
+  return '<button type="button" class="demo-btn" onclick="playDemo(\'' + k + '\')">▶ סרטון הדגמה' + (d.s ? ' · <bdi>' + d.s + '</bdi> שניות' : '') + '</button>';
+}
 function playDemo(k) {
   var d = DEMOS[k]; if (!d) return;
   try { _gcEvent('demo/' + k, 'Demo: ' + k); } catch (e) {}
@@ -17317,7 +17332,7 @@ function playDemo(k) {
   w.id = 'demo-film'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', L(d.he, d.en));
   w.style.cssText = 'position:fixed;inset:0;z-index:200000;background:rgba(5,12,25,0.88);display:flex;align-items:center;justify-content:center;padding:14px;';
   var base = '/';   // the films sit at the site root, also for /en/
-  w.innerHTML = '<div style="position:relative;height:min(88vh,760px);aspect-ratio:780/1688;max-width:94vw;">'
+  w.innerHTML = '<div style="position:relative;height:min(88vh,760px);aspect-ratio:' + (d.ar || '780/1688') + ';max-width:94vw;">'
     + '<video src="' + base + d.src + '" poster="' + base + d.poster + '" controls autoplay muted playsinline style="width:100%;height:100%;border-radius:16px;background:#000;object-fit:contain;"></video>'
     + '<button type="button" aria-label="' + L('סגירה', 'Close') + '" onclick="this.closest(\'#demo-film\').remove()" style="position:absolute;top:-10px;inset-inline-end:-10px;width:34px;height:34px;border-radius:50%;border:none;background:#fff;color:#16314f;font-size:1.1rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);">✕</button></div>';
   w.addEventListener('click', function (e) { if (e.target === w) w.remove(); });
@@ -20015,8 +20030,8 @@ function packRender() {
   var tabs = '<div class="ck-tabs" role="tablist">' + '<button type="button" role="tab" aria-selected="' + (CK.cur === 'time') + '" class="ck-tab' + (CK.cur === 'time' ? ' on' : '') + '" onclick="ckPick(\'time\')">🗺️ ' + L('ציר זמן', 'Timeline') + '</button>' + CHECKLISTS.filter(function (x) { return x.k !== 'erev' || _rel(); }).map(function (x) {
     return '<button type="button" role="tab" aria-selected="' + (x.k === CK.cur) + '" class="ck-tab' + (x.k === CK.cur ? ' on' : '') + '" onclick="ckPick(\'' + x.k + '\')">' + x.ico + ' ' + L(x.he, x.en) + '</button>';
   }).join('') + '<button type="button" role="tab" aria-selected="' + (CK.cur === 'group') + '" class="ck-tab' + (CK.cur === 'group' ? ' on' : '') + '" onclick="ckPick(\'group\')">🤝 ' + L('מי מביא מה', 'Who brings what') + '</button></div>';
-  if (CK.cur === 'group') { host.innerHTML = tabs + _gpHtml(); _gpLoad(); return; }
-  if (CK.cur === 'time') { host.innerHTML = _tdBox() + tabs + _tlHtml(); return; }
+  if (CK.cur === 'group') { host.innerHTML = tabs + _demoBtn('group') + _gpHtml(); _gpLoad(); return; }
+  if (CK.cur === 'time') { host.innerHTML = _tdBox() + tabs + _demoBtn('timeline') + _tlHtml(); return; }
   var rel = '<label class="ck-rel"><input type="checkbox"' + (_rel() ? ' checked' : '') + ' onchange="relToggle(this.checked)"> ' + L('אני שומר שבת וכשרות', 'I keep Shabbat and kosher')
     + ' <span>' + L('(מוסיף שבת, מטבח כשר ותפילה)', '(adds Shabbat, a kosher kitchen and prayer)') + '</span></label>';
   var h = cats.map(function (cat, c) {
@@ -21895,6 +21910,14 @@ var GUIDES = [
     ['✨', 'ערב שבת בדירה: רשימה לסימון', 'Erev Shabbat in the apartment: a list to tick', function () { try { localStorage.setItem('ckRel', '1'); } catch (e) {} openLists('erev'); }],
     ['🛒', 'מוצרים כשרים בשוויץ', 'Kosher products in Switzerland', function () { kosherSwiss(true); }]
   ]],
+  [['🎬 סרטוני הדגמה', 'Demo films', 'he'], [
+    ['📅', 'ציר הזמן: כל ההכנות לפי תאריכים', 'The timeline', function () { playDemo('timeline'); }],
+    ['🤝', 'מי מביא מה: רשימה משותפת לחברים', 'Who brings what', function () { playDemo('group'); }],
+    ['📸', 'צילום הרכב השכור, באיסוף ובהחזרה', 'Photographing the hire car', function () { playDemo('car'); }],
+    ['🎤', 'לשאול את העוזר, גם בדיבור', 'Ask the assistant', function () { playDemo('ask'); }],
+    ['🛣️', 'מצב הכביש לצ\'רוויניה', 'The road to Cervinia', function () { playDemo('road'); }],
+    ['👥', 'חברים על המפה', 'Friends on the map', function () { playDemo('friends'); }]
+  ]],
   [['מיוחדים', 'Special'], [
     ['👨‍👩‍👧', "צ'רוויניה עם ילדים", 'Cervinia with children', function () { openM('kidsModal'); }],
     ['🌙', "צ'רוויניה עם לילה בצרמט", 'Cervinia with a night in Zermatt', function () { openM('zermattStayModal'); }],
@@ -21912,6 +21935,7 @@ function _guidesRender() {
   if (box) {
     var h = '';
     GUIDES.forEach(function (sec, i) {
+      if (sec[0][2] === 'he' && window.LANG === 'en') return;
       h += '<div class="gd-sec"><h4>' + L(sec[0][0], sec[0][1]) + '</h4><div class="gd-list">';
       sec[1].forEach(function (g, j) {
         h += '<button type="button" onclick="_guideGo(' + i + ',' + j + ')">' + g[0] + ' ' + esc(L(g[1], g[2])) + '</button>';
@@ -24113,7 +24137,7 @@ function _csPaint() {
     if (m === 'cmp') CAROCR.open = false;
     var h = '<div class="cs-sheet"><div class="cs-head"><b>📸 ' + L('צילום הרכב', 'Photographing the car') + '</b>'
       + '<button type="button" onclick="closeCarShots()" aria-label="' + L('סגירה', 'Close') + '" class="cs-x">✕</button></div>'
-      + '<div class="cs-lead">' + L('בכל צילום מוטבעים התאריך, השעה והזווית. כל שריטה או מכה: עוד צילום מקרוב.', 'Each photo is stamped with the date, the time and the angle. Every scratch or dent: one more photo, close up.') + '</div>'
+      + '<div class="cs-lead">' + L('בכל צילום מוטבעים התאריך, השעה והזווית. כל שריטה או מכה: עוד צילום מקרוב.', 'Each photo is stamped with the date, the time and the angle. Every scratch or dent: one more photo, close up.') + '</div>' + _demoBtn('car')
       + '<div class="cs-tabs">' + tab('pick', L('באיסוף', 'At pick-up') + (nPick ? ' · ' + nPick : '')) + tab('ret', L('בהחזרה', 'At return') + (nRet ? ' · ' + nRet : '')) + tab('cmp', L('השוואה', 'Compare')) + '</div>';
     if (m === 'cmp') {
       h += '<div class="cs-cmp-h"><span>' + L('באיסוף', 'Pick-up') + '</span><span>' + L('בהחזרה', 'Return') + '</span></div>';
@@ -38305,6 +38329,7 @@ async function _admRenderUsers() {
     <span class="close-btn" onclick="closeM('askModal')">×</span>
     <h3 style="margin:0 0 4px;font-size:1.1rem;" data-en="✨ Ask the assistant">✨ לשאול את העוזר</h3>
     <p style="margin:0 0 10px;color:#5f6b7a;font-size:0.8rem;line-height:1.55;" data-en="It answers only from what is written on this site, in the language you ask in. The answer is written automatically and may be wrong: check it in the part of the site it points to.">הוא עונה רק ממה שכתוב באתר, בשפה שבה שואלים. התשובה נכתבת אוטומטית ועלולה לטעות, כדאי לבדוק בחלק של האתר שהוא מפנה אליו.</p>
+    <div id="ask-demo"></div>
     <div id="ask-out" aria-live="polite"></div>
     <div class="ask-row">
       <div class="ask-qwrap">

@@ -223,3 +223,11 @@ chats must know.
 - 23.12 (Yossi): the timeline / next-step button says "פתח" (not "לפתוח"). The insurance step is "ביטוח נסיעות, סקי ורכב שכור"
   with a fold (TL_STEPS row field 10): add excess-waiver cover for a hire car, and both extensions can be bought for chosen
   dates only. The same is said in the insurance fold (#ins-body, "רק לימים שצריך") and in #car-musts.
+
+## Set up on 23.12.2026 (demo films on the site, Yossi: "a picture is worth a thousand words")
+- DEMOS / playDemo / _demoBtn (index.html): short Hebrew films in media/<k>-demo.mp4 (+ .jpg poster, 720x1280, ~0.4-1.2 MB):
+  timeline, group (who brings what), car (photographing the hire car, with the pick-up/return comparison), ask, road;
+  friends (10.12) is the older one. "▶ סרטון הדגמה · X שניות" sits in the timeline tab, the "מי מביא מה" tab, the car-photo
+  sheet, askModal (#ask-demo) and under the road board; guidesModal has a section "🎬 סרטוני הדגמה". Hebrew site only
+  (none on the English site). The films are made in the chat (Playwright shots + ffmpeg); a feature change that shows in a
+  film means a new film. The same films go to the Facebook page as Reels.
