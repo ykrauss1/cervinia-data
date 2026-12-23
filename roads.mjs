@@ -15,8 +15,12 @@
 //  holds village streets and other roads that no one driving to the resort
 //  crosses.
 //
-//  Calls: two boxes x two languages = 4 per reading. At one reading every
-//  five minutes through the day that is well inside the free 2,500 a day.
+//  Calls (23.12.2026): TomTom's free tier is now MONTHLY, not daily - Traffic
+//  Incident Details 2,500 a month, Routing 20,000 a month (Yossi's dashboard).
+//  The old budget (2,500 a day) used December's incidents up by the 14th and
+//  the road board went dark. Now: Hebrew only (the English line is made here
+//  from the incident's category), two boxes = 2 calls a reading, every 30 min
+//  05:00-22:00 Italian time and every 3 hours at night: about 2,300 a month.
 //
 //  The key is TOMTOM_KEY in the repository's secrets. Without it this does
 //  nothing, and the site keeps its link to the region's traffic page.
@@ -68,6 +72,9 @@ function onRoad(p, box) {
 }
 
 // One road's state: closed if any closure, else "issue" if anything at all.
+// TomTom's incident categories in English (the call is in Hebrew only, 23.12)
+const CAT_EN = { 1: 'Accident', 2: 'Fog', 3: 'Dangerous conditions', 4: 'Rain', 5: 'Ice', 6: 'Queue', 7: 'Lane closed',
+  8: 'Road closed', 9: 'Road works', 10: 'Wind', 11: 'Flooding', 14: 'Broken-down vehicle' };
 function summarise(he, en, box) {
   const enById = {};
   en.forEach(p => { enById[p.id] = p; });
@@ -76,7 +83,7 @@ function summarise(he, en, box) {
     const d = ev => (ev.events || []).map(x => x.description).filter(Boolean).join(', ');
     return {
       cat: p.iconCategory, mag: p.magnitudeOfDelay,
-      he: d(p), en: d(e) || d(p),
+      he: d(p), en: d(e) || CAT_EN[p.iconCategory] || 'Traffic incident',
       from: p.from || '', to: p.to || '',
       road: (p.roadNumbers || []).join(', '),
       delay: p.delay || 0, len: Math.round(p.length || 0),
@@ -215,25 +222,34 @@ async function lodgeTimes(key) {
   return out;
 }
 
-// What a reading reuses from the one before, to stay well inside the free
-// 2,500 calls a day (a reading runs every five minutes through the day):
-// the incidents every 10 minutes (4 calls), the drive times now every 20
-// (8), the twelve hours ahead every 2 hours (48) - about 1,700 a day; the
-// villages once a day (11).
-const EVERY = { inc: 9, now: 19, ahead: 119, lodge: 1439 };
+// What a reading reuses from the one before (a reading runs every few minutes), to stay inside the MONTHLY free
+// tier (23.12.2026): incidents 2 calls every 30 min by day / 3 h by night (~2,300 of 2,500); drive times now
+// 8 calls on the same rhythm (~9,200), the twelve hours ahead 48 calls every 6 h by day (~4,500), the villages
+// 11 once a day (~340): ~14,000 of the 20,000 Routing calls. After a refusal (quota spent), wait an hour.
+const _romeHour = () => +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', hourCycle: 'h23' }).format(new Date());
+const _day = () => { const h = _romeHour(); return h >= 5 && h < 22; };
+const EVERY = {
+  get inc() { return _day() ? 29 : 179; },
+  get now() { return _day() ? 29 : 179; },
+  get ahead() { return _day() ? 359 : 1e9; },
+  lodge: 1439, fail: 59
+};
 const fresh = (at, min) => at && (Date.now() - Date.parse(at)) / 60000 < min;
 
 export async function readRoads(key, prev) {
   if (!key) return null;
   const p = prev || {};
   const out = { at: new Date().toISOString(), src: 'TomTom' };
-  if (fresh(p.at, EVERY.inc) && (p.sr46 || p.a5)) {
+  if (fresh(p.failAt, EVERY.fail)) {
+    out.at = p.at; out.sr46 = p.sr46; out.a5 = p.a5; out.failAt = p.failAt;
+    console.log('Roads: refused at ' + p.failAt + ', waiting an hour');
+  } else if (fresh(p.at, EVERY.inc) && (p.sr46 || p.a5)) {
     out.at = p.at; out.sr46 = p.sr46; out.a5 = p.a5;
     console.log('Roads: incidents from ' + p.at + ' kept');
   } else {
     for (const [name, box] of Object.entries(BOXES)) {
       try {
-        const he = await incidents(key, box.bbox, 'he-IL'), en = await incidents(key, box.bbox, 'en-GB');
+        const he = await incidents(key, box.bbox, 'he-IL'), en = [];
         out[name] = summarise(he, en, box);
         console.log('Roads ' + name + ': ' + out[name].state + ' (' + out[name].items.length + ' on the road, '
           + he.length + ' in the box; roads seen: '
@@ -241,6 +257,7 @@ export async function readRoads(key, prev) {
       } catch (e) {
         console.warn('Roads ' + name + ' unavailable:', e.message);
         out[name] = null;
+        if (/HTTP 4(03|29)/.test(e.message)) { out.failAt = new Date().toISOString(); if (p.sr46 || p.a5) { out.at = p.at; out.sr46 = p.sr46; out.a5 = p.a5; } break; }
       }
     }
   }

@@ -189,3 +189,10 @@ chats must know.
   the Shabbat, kosher-kitchen and prayer categories, the Erev Shabbat tab, REL_ITEMS lines of the other lists and the
   Shabbat/kosher timeline steps; REL_SWAP gives a plain wording. Hidden, not removed: the tick keys keep their places,
   so new list items go at the END of a category (and new categories at the end of PACK).
+
+## TomTom budget (23.12.2026)
+- TomTom's free tier is MONTHLY now: Traffic Incident Details 2,500 a month, Routing 20,000 a month (Yossi's dashboard).
+  The old daily budget spent December's incidents by 14.12 (HTTP 403 since, road board dark). roads.mjs now calls
+  incidents in Hebrew only (English from the category, CAT_EN), every 30 min 05-22 Italian time and every 3 h at night,
+  drive times on the same rhythm, the 12 hours ahead every 6 h by day; after a 403/429 it waits an hour (failAt).
+  About 2,300 incident and 14,000 routing calls a month. The page shows a road reading up to 200 minutes old.
