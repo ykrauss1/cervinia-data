@@ -226,7 +226,7 @@ chats must know.
 
 ## Set up on 23.12.2026 (demo films on the site, Yossi: "a picture is worth a thousand words")
 - DEMOS / playDemo / _demoBtn (index.html): short Hebrew films in media/<k>-demo.mp4 (+ .jpg poster, 720x1280, ~0.4-1.2 MB):
-  nav (navigation on the mountain, filmed on the live site with ?sim=1 in an iframe; the night closures hidden for the film; button in geoHelp), timeline, group (who brings what), car (photographing the hire car, with the pick-up/return comparison), ask, road;
+  nav (navigation on the mountain, filmed on the live site with ?sim=1 in an iframe; the night closures hidden for the film; button in geoHelp), zermatt (the crossing: forecast panel, link stats, group calculator; button #zf-demo in zermattForecastModal), timeline, group (who brings what), car (photographing the hire car, with the pick-up/return comparison), ask, road;
   friends (10.12) is the older one. "▶ סרטון הדגמה · X שניות" sits in the timeline tab, the "מי מביא מה" tab, the car-photo
   sheet, askModal (#ask-demo) and under the road board; guidesModal has a section "🎬 סרטוני הדגמה". Hebrew site only
   (none on the English site). The films are made in the chat (Playwright shots + ffmpeg); a feature change that shows in a
@@ -244,7 +244,7 @@ chats must know.
 - /targumon/ is a standalone page (own manifest, sw.js, icons; installable as "תרגומון", opens listening when started from
   the home-screen icon). Mic (SpeechRecognition he-IL) or typing -> tf-translate kind "word" -> the English word (or the
   Hebrew, the other way), a second option, how to say it in Hebrew letters, an example; spoken with speechSynthesis
-  (en-US, 🐢 slow). Last 24 words in localStorage tgHist. Linked from GUIDES ("מיוחדים") and WHATS_NEW.
+  (en-US, 🐢 slow). Last 24 words in localStorage tgHist. Linked from GUIDES ("מיוחדים"); its WHATS_NEW line is parked at 2099 until Yossi has checked it works (24.12: a new feature reaches the home's "what's new" only after he checked it).
 - kind "word" (80 chars in, 260 tokens out) is in supabase/functions/tf-translate/index.ts; Yossi deploys it from the
   Supabase dashboard. Until then the page says "התרגומון עוד לא פעיל בשרת".
 - "👂 הקשבה רציפה" (24.12, Yossi): continuous SpeechRecognition rounds (WAKE in targumon/index.html); a phrase with
