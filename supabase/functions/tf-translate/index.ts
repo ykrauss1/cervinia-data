@@ -27,6 +27,10 @@
 //        built from the page by tools/build_ask_kb.mjs) and the latest live
 //        reading. Two short calls: one reads the question into search words,
 //        the other answers from the few pieces they find. Its own caps.
+//   { kind: "word", text }  (24 Dec) the "תרגומון" (/targumon/): a word or two the
+//        reader cannot find in English (or the other way round), said aloud
+//        ("איך אומרים להסביר?"). Returns the word, a second option, how to say
+//        it in Hebrew letters and a short example. Tiny caps: 80 characters in.
 //   { kind: "site", text }  + Authorization: Bearer <admin's session token>
 //        (17 Nov) the admin's text editor: a Hebrew site text into English,
 //        markup kept. Only for a signed-in user whose profile is_admin.
@@ -61,8 +65,8 @@ const ALLOW_ORIGINS = [
 // Short on purpose. The real sentences are one line; the trip parser caps
 // its own input at 400 characters. A cap is what makes the endpoint useless
 // as a general-purpose model.
-const MAX_TEXT = { trip: 400, translate: 600, kosherfly: 600, legacy: 1200, site: 4000, skitime: 300 };
-const MAX_TOKENS = { trip: 900, translate: 400, kosherfly: 900, legacy: 500, site: 3000, skitime: 300 };
+const MAX_TEXT = { trip: 400, translate: 600, kosherfly: 600, legacy: 1200, site: 4000, skitime: 300, word: 80 };
+const MAX_TOKENS = { trip: 900, translate: 400, kosherfly: 900, legacy: 500, site: 3000, skitime: 300, word: 260 };
 
 // Per IP per hour, and for everybody together per day. The daily one is the
 // number that matters: it is the most this function can cost in 24 hours
@@ -104,6 +108,24 @@ function translatePrompt(text: string, to: keyof typeof LANG) {
     `polite, keep it a question if it is one, and translate it as it stands - ` +
     `do not improve it, do not answer it, and do not add anything. Return ONLY ` +
     `valid JSON, no markdown: {"t":"<the ${full} text>"}\n\n` + text
+  );
+}
+
+// The "תרגומון": one word or a short phrase, mostly Hebrew to English, said by
+// an Israeli whose English is basic. The words around it ("איך אומרים",
+// "תרגומון", "באנגלית") are the question, not the word.
+function wordPrompt(text: string) {
+  return (
+    `An Israeli whose English is basic is stuck on a word. He said (speech to text, may have small errors): ` +
+    `"${text.replace(/"/g, "'")}". Find the word or short phrase he asks about, ignoring words like ` +
+    `"תרגומון", "איך אומרים", "באנגלית", "מה זה", "בבקשה". If it is Hebrew, give the everyday English for it; ` +
+    `if it is English, give the Hebrew. For a Hebrew verb in the infinitive give the English verb with "to". ` +
+    `Return ONLY valid JSON, no markdown: {"q":"<the word he asked about, as he meant it>","dir":"he-en" or "en-he",` +
+    `"w":"<the translation, 1-4 words>","alt":"<one other common way to say it, or empty>",` +
+    `"say":"<how to pronounce w, written in Hebrew letters with niqqud where it helps; empty if w is Hebrew>",` +
+    `"ex":"<one short everyday example sentence using w, in the language of w>",` +
+    `"exh":"<that example in Hebrew if w is English, else empty>"}. ` +
+    `If you cannot tell what word he means, return {"q":"","w":""}.`
   );
 }
 
@@ -542,6 +564,13 @@ Deno.serve(async (req) => {
         return J({ ok: false, error: "bad date" }, 400, origin);
       prompt = kosherFlyPrompt(text, today);
       maxTokens = MAX_TOKENS.kosherfly;
+
+    } else if (kind === "word") {
+      const text = String(body.text || "").replace(/\s+/g, " ").trim();
+      if (!text) return J({ ok: false, error: "text required" }, 400, origin);
+      if (text.length > MAX_TEXT.word) return J({ ok: false, error: "text too long" }, 400, origin);
+      prompt = wordPrompt(text);
+      maxTokens = MAX_TOKENS.word;
 
     } else if (kind === "skitime") {
       const text = String(body.text || "").trim().slice(0, MAX_TEXT.skitime);

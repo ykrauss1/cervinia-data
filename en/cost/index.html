@@ -2425,7 +2425,7 @@ html[data-panel] #costModal .panel-share:not(.inline) { top: -40px !important; i
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.290';
+  var v='v19.291';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -5889,6 +5889,8 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
              trade-off, and the reader is standing on it right here. -->
         <div id="les-ins-note" style="font-size:0.74rem;color:#555;line-height:1.75;
              background:#fbfaf6;border:1px solid #ece6d8;border-radius:9px;padding:10px 12px;margin-bottom:10px;"></div>
+        <!-- cancellation, weather and closed lifts, per school (Yossi, 24.12) -->
+        <details id="les-cancel" class="fold" style="font-size:0.76rem;color:#33475b;line-height:1.7;background:#f6f9fd;border:1px solid #dbe6f2;border-radius:9px;padding:8px 12px;margin-bottom:10px;"></details>
         <div class="instructors-list" style="display:flex;flex-direction:column;gap:7px;"></div>
         <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;">
           <button id="les-ins-cta" onclick="askForInstructor()"
@@ -21934,6 +21936,7 @@ var GUIDES = [
     ['👨‍👩‍👧', "צ'רוויניה עם ילדים", 'Cervinia with children', function () { openM('kidsModal'); }],
     ['🌙', "צ'רוויניה עם לילה בצרמט", 'Cervinia with a night in Zermatt', function () { openM('zermattStayModal'); }],
     ['💬', 'פורום', 'Forum', function () { PANEL_ACTIONS.forum(); }],
+    ['🗣️', 'תרגומון: נתקעת עם מילה באנגלית? אומרים אותה ושומעים', 'Targumon: a Hebrew word into English, by voice', function () { location.href = '/targumon/'; }],
     ['❓', 'עזרה', 'Help', function () { helpOpen(''); }]
   ]]
 ];
@@ -21972,6 +21975,10 @@ function _guideGo(i, j) {
 
 // New on the site: the first one not yet opened or dismissed, while it is new
 var WHATS_NEW = [
+  { k: 'targumon', from: '2026-12-24', to: '2027-03-15',
+    he: 'תרגומון: נתקעת עם מילה באנגלית? אומרים "איך אומרים להסביר?" ושומעים מיד, גם בכתב. אפשר להוסיף למסך הבית',
+    en: 'Targumon: stuck on an English word? Say it in Hebrew and hear it at once',
+    go: function () { location.href = '/targumon/'; } },
   { k: 'timeline', from: '2026-12-23', to: '2027-02-28',
     he: 'ציר זמן לנסיעה: מכניסים תאריכים ומקבלים את כל ההכנות לפי הסדר, ו"מי מביא מה" משותף עם החברים',
     en: 'A trip timeline: enter the dates and get every step in order, plus "who brings what" shared with friends',
@@ -25908,6 +25915,7 @@ function renderInstructors() {
   set('les-ins-title', les.instructors_title);
   set('les-ins-sub',   les.instructors_sub);
   set('les-ins-note',  les.instructors_note);
+  set('les-cancel',    les.cancel);
   set('les-ins-cta',   les.instructors_cta || L('✉️ בקשת פרטי מדריך', '✉️ Ask for an instructor\'s details'));
   set('les-ins-add',   les.instructors_add || L('➕ הוסף מדריך מומלץ', '➕ Recommend an instructor'));
   for (var i = 0; i < targets.length; i++) targets[i].innerHTML = '';

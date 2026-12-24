@@ -239,3 +239,15 @@ chats must know.
   hint. Tuned on the Gemini test car (vid/car: front/front_ret, lside/lside_ret) and on a re-shot with no damage (no mark).
 - The films are also reached from the side menu ("🎬 סרטוני הדגמה", he-only, smGo('demos')) and from a help question at
   the end of help.faq (go 'demos'): openDemos() opens guidesModal at #gd-demos.
+
+## Set up on 24.12.2026 (תרגומון, Yossi: "stuck on a word in English")
+- /targumon/ is a standalone page (own manifest, sw.js, icons; installable as "תרגומון", opens listening when started from
+  the home-screen icon). Mic (SpeechRecognition he-IL) or typing -> tf-translate kind "word" -> the English word (or the
+  Hebrew, the other way), a second option, how to say it in Hebrew letters, an example; spoken with speechSynthesis
+  (en-US, 🐢 slow). Last 24 words in localStorage tgHist. Linked from GUIDES ("מיוחדים") and WHATS_NEW.
+- kind "word" (80 chars in, 260 tokens out) is in supabase/functions/tf-translate/index.ts; Yossi deploys it from the
+  Supabase dashboard. Until then the page says "התרגומון עוד לא פעיל בשרת".
+- Lessons panel (24.12, Yossi): fold #les-cancel = texts.json lessons.cancel (English in texts.en.json): per school, what
+  happens on your cancellation, bad weather and closed lifts (Cervino and Ride'em share one regolamento; Breuil has its own
+  lesson-policy), Snowcare (bad weather excluded per its policy document), ski insurance for a full closure, independent
+  instructors. From the schools' own regulations, Dec 2026 - check each season.

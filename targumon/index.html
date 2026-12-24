@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>תרגומון · איך אומרים באנגלית</title>
+<meta name="description" content="תרגומון: אומרים או כותבים מילה בעברית ומקבלים מיד איך אומרים אותה באנגלית, בכתב ובקול. גם הפוך. מבית CerviniaLive.">
+<meta name="theme-color" content="#123e6b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script data-goatcounter="https://cervinialive.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<link rel="canonical" href="https://cervinialive.co.il/targumon/">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:linear-gradient(170deg,#0b2a4a,#1b5c96);color:#16314f;
+       display:flex;flex-direction:column;align-items:center;min-height:100%;padding:14px 14px 28px}
+  .top{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;color:#fff;margin-bottom:10px}
+  .top b{font-size:1.25rem}
+  .top a{color:#cfe6ff;font-size:.8rem;text-decoration:none}
+  .card{width:100%;max-width:520px;background:#fff;border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .mic{display:block;margin:4px auto 10px;width:132px;height:132px;border-radius:50%;border:0;cursor:pointer;
+       background:#1a73e8;color:#fff;font-size:3.4rem;box-shadow:0 6px 18px rgba(26,115,232,.45);touch-action:manipulation}
+  .mic.on{background:#d93025;animation:pulse 1.1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(217,48,37,.55)}50%{box-shadow:0 0 0 18px rgba(217,48,37,0)}}
+  .st{text-align:center;color:#5f6b7a;font-size:.92rem;min-height:1.4em;margin-bottom:10px}
+  .row{display:flex;gap:8px}
+  .row input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:10px 12px;border:1.5px solid #c9d6e3;border-radius:12px}
+  .row button{font:inherit;font-weight:700;padding:10px 16px;border-radius:12px;border:0;background:#123e6b;color:#fff;cursor:pointer}
+  #res{margin-top:16px;display:none}
+  .q{color:#5f6b7a;font-size:.95rem}
+  .w{direction:ltr;text-align:center;font-size:2.4rem;font-weight:800;color:#0b2a4a;margin:6px 0 2px;line-height:1.2;word-break:break-word}
+  .w.he{direction:rtl}
+  .say{text-align:center;font-size:1.25rem;color:#1a5fb4;margin-bottom:8px}
+  .alt{text-align:center;color:#33475b;font-size:.95rem;margin-bottom:8px}
+  .alt bdi{font-weight:700}
+  .ex{background:#f4f8fc;border-radius:12px;padding:10px 12px;font-size:.95rem;line-height:1.5}
+  .ex .e{direction:ltr;text-align:left}
+  .ex .h{color:#5f6b7a;font-size:.88rem;margin-top:3px}
+  .acts{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .acts button{font:inherit;padding:8px 14px;border-radius:20px;border:1.5px solid #b9d4f5;background:#fff;color:#1a5fb4;font-weight:700;cursor:pointer}
+  .hist{width:100%;max-width:520px;margin-top:14px;color:#fff}
+  .hist h3{font-size:.9rem;margin:0 0 6px;color:#cfe6ff;font-weight:600}
+  .hist .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .hist button{font:inherit;font-size:.85rem;border:0;border-radius:16px;padding:5px 11px;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
+  .hist button bdi{direction:ltr}
+  .tip{width:100%;max-width:520px;margin-top:14px;color:#d6e6f7;font-size:.8rem;line-height:1.55}
+  .tip summary{cursor:pointer;color:#fff}
+  .err{color:#c5221f}
+</style>
+</head>
+<body>
+  <div class="top"><b>🗣️ תרגומון</b><a href="/">CerviniaLive ←</a></div>
+  <div class="card">
+    <button id="mic" class="mic" type="button" aria-label="לחץ ודבר">🎤</button>
+    <div id="st" class="st">לחץ ודבר: "איך אומרים להסביר?"</div>
+    <form id="f" class="row" autocomplete="off">
+      <input id="t" type="text" dir="auto" placeholder="או כתוב מילה, בעברית או באנגלית" maxlength="80" enterkeyhint="go">
+      <button type="submit">תרגם</button>
+    </form>
+    <div id="res" aria-live="polite">
+      <div class="q" id="rq"></div>
+      <div class="w" id="rw"></div>
+      <div class="say" id="rs"></div>
+      <div class="alt" id="ra"></div>
+      <div class="ex" id="rx"></div>
+      <div class="acts">
+        <button type="button" id="again">🔊 שוב</button>
+        <button type="button" id="slow">🐢 לאט</button>
+        <button type="button" id="copy">📋 העתקה</button>
+      </div>
+    </div>
+  </div>
+  <div class="hist" id="hist" hidden><h3>מילים קודמות</h3><div class="chips" id="chips"></div></div>
+  <details class="tip">
+    <summary>איך פותחים אותו ברגע?</summary>
+    <div>
+      • <b>בטלפון:</b> בתפריט הדפדפן בוחרים "הוספה למסך הבית" או "התקנה". על המסך יופיע סמל "תרגומון", והוא נפתח ומקשיב מיד.<br>
+      • <b>בקול, באנדרואיד:</b> אחרי ההתקנה אפשר לומר לעוזר של גוגל "פתח תרגומון", ואז לשאול.<br>
+      • המילים הקודמות נשמרות רק בטלפון שלך. התרגום נעשה אוטומטית ועלול לטעות לפעמים.
+    </div>
+  </details>
+<script>
+var URL_T = 'https://cdgqodtbdhsqkvcgcdlm.functions.supabase.co/tf-translate';
+var $ = function (id) { return document.getElementById(id); };
+var last = null, busy = false;
+function st(t, err) { var e = $('st'); e.textContent = t; e.className = 'st' + (err ? ' err' : ''); }
+
+// ── speaking: the English word, said clearly; a Hebrew answer in a Hebrew voice when there is one ──
+function voiceFor(lang) {
+  var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  var pre = lang.slice(0, 2);
+  return vs.find(function (v) { return v.lang === lang; }) || vs.find(function (v) { return (v.lang || '').slice(0, 2) === pre; }) || null;
+}
+function speak(text, lang, rate) {
+  if (!window.speechSynthesis || !text) return;
+  try {
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = lang; u.rate = rate || 0.9;
+    var v = voiceFor(lang); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () {};
+function sayIt(slow) { if (!last || !last.w) return; var en = last.dir !== 'en-he'; speak(last.w, en ? 'en-US' : 'he-IL', slow ? 0.6 : 0.9); }
+
+// ── asking ──
+async function ask(text) {
+  text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (!text || busy) return;
+  busy = true; st('מחפש…');
+  var ctrl = new AbortController(), to = setTimeout(function () { ctrl.abort(); }, 15000);
+  try {
+    var r = await fetch(URL_T, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'word', text: text }), signal: ctrl.signal });
+    var d = await r.json().catch(function () { return null; });
+    if (d && d.error === 'unknown kind') { st('התרגומון עוד לא פעיל בשרת. נסה שוב מאוחר יותר.', true); return; }
+    if (r.status === 429) { st('הרבה שאלות בשעה האחרונה. נסה שוב בעוד כמה דקות.', true); return; }
+    var I = d && d.ok && d.intent;
+    if (!I || !I.w) { st('לא הבנתי איזו מילה. נסה שוב, או כתוב אותה.', true); return; }
+    show({ q: String(I.q || text), w: String(I.w), alt: String(I.alt || ''), say: String(I.say || ''), ex: String(I.ex || ''), exh: String(I.exh || ''), dir: I.dir === 'en-he' ? 'en-he' : 'he-en' }, true);
+    st('לחץ שוב כדי לשאול על מילה אחרת');
+  } catch (e) {
+    st(navigator.onLine === false ? 'אין חיבור לאינטרנט.' : 'לא הצלחתי לקבל תשובה. נסה שוב.', true);
+  } finally { clearTimeout(to); busy = false; }
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function show(o, fresh) {
+  last = o;
+  $('res').style.display = 'block';
+  $('rq').innerHTML = (o.dir === 'en-he' ? 'מה זה ' : 'איך אומרים ') + '<b><bdi>' + esc(o.q) + '</bdi></b>?';
+  $('rw').textContent = o.w; $('rw').className = 'w' + (o.dir === 'en-he' ? ' he' : '');
+  $('rs').textContent = o.say ? '(' + o.say + ')' : '';
+  $('ra').innerHTML = o.alt ? 'אפשר גם: <bdi>' + esc(o.alt) + '</bdi>' : '';
+  $('rx').style.display = o.ex ? 'block' : 'none';
+  $('rx').innerHTML = o.ex ? '<div class="' + (o.dir === 'en-he' ? '' : 'e') + '">' + esc(o.ex) + '</div>' + (o.exh ? '<div class="h">' + esc(o.exh) + '</div>' : '') : '';
+  sayIt(false);
+  if (fresh) remember(o);
+}
+// ── the last words, kept on this phone only ──
+function hist() { try { return JSON.parse(localStorage.getItem('tgHist') || '[]'); } catch (e) { return []; } }
+function remember(o) {
+  var h = hist().filter(function (x) { return x.q !== o.q; }); h.unshift(o); h = h.slice(0, 24);
+  try { localStorage.setItem('tgHist', JSON.stringify(h)); } catch (e) {}
+  paintHist();
+}
+function paintHist() {
+  var h = hist(); $('hist').hidden = !h.length;
+  $('chips').innerHTML = h.map(function (x, i) { return '<button type="button" data-i="' + i + '"><bdi>' + esc(x.q) + '</bdi> · <bdi>' + esc(x.w) + '</bdi></button>'; }).join('');
+}
+$('chips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) show(hist()[+b.dataset.i], false); });
+
+// ── listening: Hebrew first; an English question is caught too ("how do you say...") ──
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, on = false;
+function listen() {
+  if (!SR) { st('הדפדפן הזה לא מקשיב. אפשר לכתוב את המילה.', true); $('t').focus(); return; }
+  if (on) { try { rec.stop(); } catch (e) {} return; }
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+  rec = new SR(); rec.lang = 'he-IL'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+  var said = '';
+  rec.onstart = function () { on = true; $('mic').classList.add('on'); st('מקשיב… אמור: "איך אומרים…"'); };
+  rec.onresult = function (ev) {
+    said = ''; for (var i = 0; i < ev.results.length; i++) said += ev.results[i][0].transcript;
+    $('t').value = said;
+  };
+  rec.onerror = function (ev) {
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') st('צריך לאשר למיקרופון (בהגדרות האתר בדפדפן).', true);
+    else if (ev.error === 'no-speech') st('לא שמעתי. לחץ ונסה שוב.');
+  };
+  rec.onend = function () { on = false; $('mic').classList.remove('on'); if (said.trim()) ask(said); else if ($('st').textContent.indexOf('מקשיב') === 0) st('לחץ ודבר: "איך אומרים להסביר?"'); };
+  try { rec.start(); } catch (e) { st('לחץ על המיקרופון ודבר.'); }
+}
+$('mic').addEventListener('click', listen);
+$('f').addEventListener('submit', function (e) { e.preventDefault(); ask($('t').value); });
+$('again').addEventListener('click', function () { sayIt(false); });
+$('slow').addEventListener('click', function () { sayIt(true); });
+$('copy').addEventListener('click', function () { if (last && navigator.clipboard) navigator.clipboard.writeText(last.w).then(function () { st('הועתק: ' + last.w); }).catch(function () {}); });
+paintHist();
+// opened from the home-screen icon (or ?listen=1): listen at once - the browser may still want a tap first
+var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || /[?&]listen=1/.test(location.search);
+var qs = new URLSearchParams(location.search).get('q');
+if (qs) { $('t').value = qs; ask(qs); }
+else if (standalone) setTimeout(listen, 350);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
