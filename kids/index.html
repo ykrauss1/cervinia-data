@@ -1636,6 +1636,9 @@ span.flatpickr-weekday { font-size:11px; color:#66768B; font-weight:400; }
    ========================================== */
 .container { max-width: 1100px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; }
 * { -webkit-tap-highlight-color: transparent; }
+/* no square round a clicked or tapped control (Yossi, 24.12); the keyboard still shows where it is */
+button:focus:not(:focus-visible), a:focus:not(:focus-visible), summary:focus:not(:focus-visible),
+[role=button]:focus:not(:focus-visible), [tabindex]:focus:not(:focus-visible), [onclick]:focus:not(:focus-visible) { outline: none; }
 /* clip ולא hidden: hidden הופך את הדף למיכל גלילה ומבטל position:sticky של הכותרת */
 html, body { overflow-x: clip; max-width: 100vw; }
 img, svg, video { max-width: 100%; }
@@ -2424,7 +2427,7 @@ html[data-panel] #kidsModal .panel-share:not(.inline) { top: -40px !important; i
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.291';
+  var v='v19.293';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -3153,6 +3156,7 @@ html[data-panel] #kidsModal .panel-share:not(.inline) { top: -40px !important; i
       </div>
 
       <div class="see-also-slot" data-from="zermattForecastModal" data-keys="zn"></div>
+      <div id="zf-demo"></div>
       <!-- נתוני פלטאו רוזה עכשיו -->
       <div id="zermatt-plateau-now" style="background:linear-gradient(135deg,#0a192f,#1a3a6c);border-radius:12px;padding:14px;color:white;margin-bottom:14px;">
         <div style="font-size:0.78rem;color:rgba(255,255,255,0.6);margin-bottom:10px;" data-en="📍 Plateau Rosa now (3480 m)">📍 פלטאו רוזה עכשיו (3480מ)</div>
@@ -7654,6 +7658,7 @@ function _zlLiftChain() {
 }
 async function openZermattForecast() {
   openM('zermattForecastModal');
+  var zd = document.getElementById('zf-demo'); if (zd) zd.innerHTML = _demoBtn('zermatt');
   var d = window._liveData || {};
   var wx = await _fetchCrossingWx();
 
@@ -17329,7 +17334,8 @@ var DEMOS = { friends: { src: 'media/friends-demo.mp4', poster: 'media/friends-d
   car: { src: 'media/car-demo.mp4', poster: 'media/car-demo.jpg', he: 'צילום הרכב השכור, באיסוף ובהחזרה', en: 'Photographing the hire car', ar: '9/16', s: 63 },
   ask: { src: 'media/ask-demo.mp4', poster: 'media/ask-demo.jpg', he: 'לשאול את העוזר, גם בדיבור', en: 'Ask the assistant', ar: '9/16', s: 22 },
   nav: { src: 'media/nav-demo.mp4', poster: 'media/nav-demo.jpg', he: 'ניווט על ההר', en: 'Navigation on the mountain', ar: '9/16', s: 41 },
-  road: { src: 'media/road-demo.mp4', poster: 'media/road-demo.jpg', he: 'מצב הכביש לצ\'רוויניה', en: 'The road to Cervinia', ar: '9/16', s: 21 } };
+  road: { src: 'media/road-demo.mp4', poster: 'media/road-demo.jpg', he: 'מצב הכביש לצ\'רוויניה', en: 'The road to Cervinia', ar: '9/16', s: 21 },
+  zermatt: { src: 'media/zermatt-demo.mp4', poster: 'media/zermatt-demo.jpg', he: 'המעבר לצרמט: תחזית, חזרה וסקי פס', en: 'Crossing to Zermatt', ar: '9/16', s: 38 } };
 // a small button that plays a film; the films are in Hebrew, so none on the English site
 function _demoBtn(k) {
   var d = DEMOS[k]; if (!d || window.LANG === 'en') return '';
@@ -21924,6 +21930,7 @@ var GUIDES = [
   ]],
   [['🎬 סרטוני הדגמה', 'Demo films', 'he'], [
     ['🧭', 'ניווט על ההר', 'Navigation on the mountain', function () { playDemo('nav'); }],
+    ['🏔️', 'המעבר לצרמט: תחזית, חזרה וסקי פס', 'Crossing to Zermatt', function () { playDemo('zermatt'); }],
     ['📅', 'ציר הזמן: כל ההכנות לפי תאריכים', 'The timeline', function () { playDemo('timeline'); }],
     ['🤝', 'מי מביא מה: רשימה משותפת לחברים', 'Who brings what', function () { playDemo('group'); }],
     ['📸', 'צילום הרכב השכור, באיסוף ובהחזרה', 'Photographing the hire car', function () { playDemo('car'); }],
@@ -21974,7 +21981,8 @@ function _guideGo(i, j) {
 
 // New on the site: the first one not yet opened or dismissed, while it is new
 var WHATS_NEW = [
-  { k: 'targumon', from: '2026-12-24', to: '2027-03-15',
+  // the תרגומון goes on the home only once Yossi has checked it works (Yossi, 24.12): from far ahead until then
+  { k: 'targumon', from: '2099-01-01', to: '2099-03-15',
     he: 'תרגומון: נתקעת עם מילה באנגלית? אומרים "איך אומרים להסביר?" ושומעים מיד, גם בכתב. אפשר להוסיף למסך הבית',
     en: 'Targumon: stuck on an English word? Say it in Hebrew and hear it at once',
     go: function () { location.href = '/targumon/'; } },

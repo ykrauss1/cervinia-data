@@ -42,6 +42,7 @@ chats must know.
 - Place names also in Latin letters; street addresses stay in Latin. Say "סקי פס", not "כרטיס".
 - Don't overload: long text goes into a fold. No new home-page cards for a new topic.
 - Do not remove a feature that exists without agreeing it with Yossi first.
+- No square round a clicked control (Yossi, 24.12): a global :focus:not(:focus-visible) rule after "tap-highlight" in index.html; targumon has its own. New pages need the same.
 - Hebrew placeholders: empty boxes keep right-to-left (a global CSS rule handles dir="auto").
 - No Google Play app yet: the FAQ and the friends' location note say so. Change both when it is live.
 

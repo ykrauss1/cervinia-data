@@ -30,6 +30,10 @@
   .opts .wake{margin:0}
   .wake.on{background:#e6f4ea;border-color:#34a853;color:#0b6b2e;font-weight:700}
   .row{display:flex;gap:8px}
+  .inp{flex:1;min-width:0;position:relative;display:flex}
+  .inp input{padding-left:38px !important}
+  .row input:focus{outline:none;border-color:#1a73e8;box-shadow:0 0 0 3px rgba(26,115,232,.18)}
+  .row .clr{position:absolute;font-weight:400;left:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:0;background:#e8eef5;color:#5f6b7a;font-size:15px;line-height:28px;padding:0;cursor:pointer}
   .row input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:10px 12px;border:1.5px solid #c9d6e3;border-radius:12px}
   .row button{font:inherit;font-weight:700;padding:10px 16px;border-radius:12px;border:0;background:#123e6b;color:#fff;cursor:pointer}
   #res{margin-top:16px;display:none}
@@ -52,6 +56,12 @@
   .tip{width:100%;max-width:520px;margin-top:14px;color:#d6e6f7;font-size:.8rem;line-height:1.55}
   .tip summary{cursor:pointer;color:#fff}
   .err{color:#c5221f}
+  /* no square round a tapped button (Yossi, 24.12); a keyboard still gets a soft round ring */
+  button{-webkit-tap-highlight-color:transparent}
+  button:focus,summary:focus,a:focus,[tabindex]:focus{outline:none}
+  summary:focus-visible,a:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(26,115,232,.45);border-radius:8px}
+  button:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(26,115,232,.45)}
+  .mic:focus-visible{box-shadow:0 0 0 5px rgba(26,115,232,.45)}
 </style>
 </head>
 <body>
@@ -64,7 +74,7 @@
       <button type="button" id="snd" class="wake" aria-pressed="true">🔊 התשובה גם בקול</button>
     </div>
     <form id="f" class="row" autocomplete="off">
-      <input id="t" type="text" dir="auto" placeholder="או כתוב מילה, בעברית או באנגלית" maxlength="80" enterkeyhint="go">
+      <div class="inp"><input id="t" type="text" dir="auto" placeholder="או כתוב מילה, בעברית או באנגלית" maxlength="80" enterkeyhint="go"><button type="button" id="clr" class="clr" aria-label="נקה" hidden>✕</button></div>
       <button type="submit">תרגם</button>
     </form>
     <div id="res" aria-live="polite">
@@ -155,6 +165,8 @@ function show(o, fresh) {
   $('ra').innerHTML = o.alt ? 'אפשר גם: <bdi>' + esc(o.alt) + '</bdi>' : '';
   $('rx').style.display = o.ex ? 'block' : 'none';
   $('rx').innerHTML = o.ex ? '<div class="' + (o.dir === 'en-he' ? '' : 'e') + '">' + esc(o.ex) + '</div>' + (o.exh ? '<div class="h">' + esc(o.exh) + '</div>' : '') : '';
+  $('t').dataset.done = '1'; clrPaint();
+  if (document.activeElement === $('t')) markOld();
   if (soundOn()) sayIt(false);
   if (fresh) remember(o);
 }
@@ -171,6 +183,19 @@ function paintHist() {
 }
 $('chips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) show(hist()[+b.dataset.i], false); });
 
+// what went wrong with the microphone, in words
+function srErr(e) {
+  if (e === 'not-allowed' || e === 'service-not-allowed') return 'הדפדפן לא מאפשר מיקרופון לאתר. לחץ על הסמל שמשמאל לכתובת, אפשר "מיקרופון" ונסה שוב.';
+  if (e === 'audio-capture') return 'לא נמצא מיקרופון במכשיר. אפשר לכתוב את המילה.';
+  if (e === 'network') return 'זיהוי הדיבור צריך אינטרנט, ולא הצליח להתחבר. נסה שוב, או כתוב את המילה.';
+  if (e === 'no-speech') return 'לא שמעתי. לחץ ונסה שוב.';
+  return 'הדיבור לא עבד הפעם (' + e + '). נסה שוב, או כתוב את המילה.';
+}
+// true when the browser is about to ask for the microphone
+function micAsk() {
+  try { return navigator.permissions.query({ name: 'microphone' }).then(function (p) { return p.state === 'prompt'; }, function () { return false; }); }
+  catch (e) { return Promise.resolve(false); }
+}
 // ── listening: Hebrew first; an English question is caught too ("how do you say...") ──
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, on = false;
 function listen() {
@@ -178,17 +203,31 @@ function listen() {
   if (on) { try { rec.stop(); } catch (e) {} return; }
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
   rec = new SR(); rec.lang = 'he-IL'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
-  var said = '';
-  rec.onstart = function () { on = true; $('mic').classList.add('on'); st('מקשיב… אמור: "איך אומרים…"'); };
+  var said = '', started = false, failed = false;
+  // pressed at once: the browser may first ask for the microphone, and that can take a while
+  on = true; $('mic').classList.add('on'); st('רגע…');
+  micAsk().then(function (q) { if (!started && q) st('אשר את המיקרופון בחלון שנפתח בראש הדפדפן.'); });
+  var guard = setTimeout(function () {
+    if (started) return;
+    failed = true; try { rec.abort(); } catch (e) {}
+    on = false; $('mic').classList.remove('on');
+    st('המיקרופון לא נפתח. לחץ על הסמל שמשמאל לכתובת האתר, אפשר "מיקרופון" ונסה שוב.', true);
+  }, 12000);
+  rec.onstart = function () { started = true; clearTimeout(guard); on = true; $('mic').classList.add('on'); st('מקשיב… אמור: "איך אומרים…"'); };
   rec.onresult = function (ev) {
     said = ''; for (var i = 0; i < ev.results.length; i++) said += ev.results[i][0].transcript;
     $('t').value = said;
   };
   rec.onerror = function (ev) {
-    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') st('צריך לאשר למיקרופון (בהגדרות האתר בדפדפן).', true);
-    else if (ev.error === 'no-speech') st('לא שמעתי. לחץ ונסה שוב.');
+    clearTimeout(guard);
+    if (ev.error === 'aborted') return;
+    failed = true; st(srErr(ev.error), ev.error !== 'no-speech');
   };
-  rec.onend = function () { on = false; $('mic').classList.remove('on'); if (said.trim()) ask(said); else { if ($('st').textContent.indexOf('מקשיב') === 0) st('לחץ ודבר: "איך אומרים להסביר?"'); if (WAKE.on) setTimeout(wakeRound, 400); } };
+  rec.onend = function () {
+    clearTimeout(guard); on = false; $('mic').classList.remove('on');
+    if (said.trim()) ask(said);
+    else { if (!failed) st('לחץ ודבר: "איך אומרים להסביר?"'); if (WAKE.on) setTimeout(wakeRound, 400); }
+  };
   try { rec.start(); } catch (e) { st('לחץ על המיקרופון ודבר.'); }
 }
 // ── always listening: "תרגומון, ..." starts a question with no tap (Yossi, 24.12) ──
@@ -233,7 +272,8 @@ function wakeRound() {
     }
   };
   r.onerror = function (ev) {
-    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { wakeStop(); st('צריך לאשר למיקרופון (בהגדרות האתר בדפדפן).', true); }
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') { wakeStop(); st(srErr(ev.error), true); }
+    else if (ev.error === 'network') st(srErr('network'), true);
   };
   r.onend = function () { if (WAKE.rec === r) WAKE.rec = null; if (WAKE.on) setTimeout(wakeRound, 400); };
   try { r.start(); } catch (e) { setTimeout(wakeRound, 1500); }
@@ -267,6 +307,16 @@ document.addEventListener('visibilitychange', function () {
 $('wake').addEventListener('click', wakeToggle);
 $('mic').addEventListener('click', function () { if (WAKE.on) { try { if (WAKE.rec) WAKE.rec.abort(); } catch (e) {} } listen(); });
 $('f').addEventListener('submit', function (e) { e.preventDefault(); ask($('t').value); });
+// the box (Yossi, 24.12): ✕ empties it, and after an answer a tap in the box marks the old word, so typing replaces it
+function clrPaint() { $('clr').hidden = !$('t').value; }
+$('t').addEventListener('input', clrPaint);
+$('clr').addEventListener('click', function () { $('t').value = ''; clrPaint(); $('t').focus(); });
+// after an answer the old word is marked, so the first letter typed replaces it
+function markOld() { var t = $('t'); if (t.value && t.dataset.done === '1') setTimeout(function () { try { t.select(); } catch (e) {} }, 0); }
+$('t').addEventListener('focus', markOld);
+$('t').addEventListener('mouseup', function (e) { if (this.dataset.done === '1') { e.preventDefault(); this.dataset.done = ''; } });
+$('t').addEventListener('input', function () { this.dataset.done = ''; });
+setInterval(clrPaint, 500);
 // sound on/off (Yossi, 24.12: in a quiet place, the answer in writing only). Remembered on this phone.
 // The 🔊 / 🐢 buttons still speak when pressed.
 function soundOn() { try { return localStorage.getItem('tgMute') !== '1'; } catch (e) { return true; } }
