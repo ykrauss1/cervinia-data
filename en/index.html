@@ -17154,7 +17154,9 @@ TP.ask = async function () {
   var p = await TP.read(q);
   if (!p) p = TP.parse(q);
   else if (p.kind === 'unknown') p = TP.parse(q);
-  TP.heard = p && p.summary ? p.summary : '';
+  // what the smart reading understood - not for a time budget, whose answer opens by
+  // saying it in the site's own words (Yossi, 24.12: "יש שעה זמן ורוצה..." read badly)
+  TP.heard = p && p.summary && p.kind !== 'budget' ? p.summary : '';
   if (!p) { TP.say(RT('TP.ask.1')); return; }
   TP.run(p);
 };
