@@ -2427,7 +2427,7 @@ html[data-panel] #rentalModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.299';
+  var v='v19.300';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -17031,7 +17031,7 @@ PHELP.text = {
   // what sets this navigation apart (Yossi, 16.12: "there are other ski
   // navigation apps - say what makes ours ours"), folded under the help
   nav: function () { return RT('nav.1') + _navSpecial(); },
-  time: function () { return RT('time.1'); },
+  time: function () { return _demoBtn('timeplan') + RT('time.1'); },
   friends: function () { return L(
     '<b>איך זה עובד</b><br>'
     + '1. צור קבוצה, או הצטרף בקישור שחבר שלח לך. צריך להיות מחובר לאתר.<br>'
@@ -17071,7 +17071,7 @@ function geoHelp() {
   if (on) h.innerHTML = '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">'
     + '<div style="flex:1;font-weight:bold;font-size:0.84rem;">❓ ' + L('עזרה', 'Help') + '</div>'
     + '<button type="button" onclick="geoHelp()" aria-label="' + L('סגירה', 'Close') + '" style="padding:1px 8px;border-radius:12px;border:1px solid #c9d6e3;background:#fff;cursor:pointer;font-size:0.9rem;">✕</button></div>'
-    + _demoBtn('nav')
+    + _demoBtn('nav') + ' ' + _demoBtn('timeplan', 'תכנון לפי זמן')
     + PHELP.text.nav();
 }
 
@@ -17195,7 +17195,9 @@ TP.ask = async function () {
   var p = await TP.read(q);
   if (!p) p = TP.parse(q);
   else if (p.kind === 'unknown') p = TP.parse(q);
-  TP.heard = p && p.summary ? p.summary : '';
+  // what the smart reading understood - not for a time budget, whose answer opens by
+  // saying it in the site's own words (Yossi, 24.12: "יש שעה זמן ורוצה..." read badly)
+  TP.heard = p && p.summary && p.kind !== 'budget' ? p.summary : '';
   if (!p) { TP.say(RT('TP.ask.1')); return; }
   TP.run(p);
 };
@@ -17352,6 +17354,7 @@ var DEMOS = { friends: { src: 'media/friends-demo.mp4', poster: 'media/friends-d
   road: { src: 'media/road-demo.mp4', poster: 'media/road-demo.jpg', he: 'מצב הכביש לצ\'רוויניה', en: 'The road to Cervinia', ar: '9/16', s: 21 },
   zermatt: { src: 'media/zermatt-demo.mp4', poster: 'media/zermatt-demo.jpg', he: 'המעבר לצרמט: מצב, תחזית וסקי פס', en: 'Crossing to Zermatt', ar: '9/16', s: 39, next: 'zermatt2' },
   zermatt2: { src: 'media/zermatt2-demo.mp4', poster: 'media/zermatt2-demo.jpg', he: 'חוזרים מצרמט בזמן', en: 'Back from Zermatt in time', ar: '9/16', s: 43, next: 'zermatt' },
+  timeplan: { src: 'media/timeplan-demo.mp4', poster: 'media/timeplan-demo.jpg', he: 'תכנון לפי זמן: יש לי שעה', en: 'Planning by time', ar: '9/16', s: 37 },
   finder: { src: 'media/finder-demo.mp4', poster: 'media/finder-demo.jpg', he: 'איזה אתר סקי מתאים לי?', en: 'Which ski resort suits me?', ar: '9/16', s: 32 } };
 // a small button that plays a film; the films are in Hebrew, so none on the English site
 function _demoBtn(k, label) {
@@ -21951,6 +21954,7 @@ var GUIDES = [
     ['🏔️', 'המעבר לצרמט: מצב, תחזית וסקי פס', 'Crossing to Zermatt', function () { playDemo('zermatt'); }],
     ['⏱️', 'חוזרים מצרמט בזמן', 'Back from Zermatt in time', function () { playDemo('zermatt2'); }],
     ['🧭', 'איזה אתר סקי מתאים לי?', 'Which ski resort suits me?', function () { playDemo('finder'); }],
+    ['⏱️', 'תכנון לפי זמן: יש לי שעה', 'Planning by time', function () { playDemo('timeplan'); }],
     ['📅', 'ציר הזמן: כל ההכנות לפי תאריכים', 'The timeline', function () { playDemo('timeline'); }],
     ['🤝', 'מי מביא מה: רשימה משותפת לחברים', 'Who brings what', function () { playDemo('group'); }],
     ['📸', 'צילום הרכב השכור, באיסוף ובהחזרה', 'Photographing the hire car', function () { playDemo('car'); }],
