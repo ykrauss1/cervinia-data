@@ -6158,6 +6158,30 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
 // skis or on a board, a stretch that is nearly flat or climbs is announced
 // ("keep your speed"), in pointed Hebrew like the rest of the voice.
 {
+  // Every station and village of Cervinia, Valtournenche and Zermatt reaches - and is reached from -
+  // the Breuil valley station, Zermatt and Testa Grigia, all lifts open, at the red level for the
+  // way back from Zermatt and at the black level for the rest (24.12: Zermatt -> Testa Grigia had
+  // no route above blue - a station's exit counted as a 63 m climb - and "אספיק לחזור" was dead).
+  const r = await page.evaluate(async () => {
+    const g = await _skiLoad();
+    const keepL = SKI.ignoreLive, keepP = SKI.prof; SKI.ignoreLive = true; SKI.prof = 'fast';
+    const P = g.places || [], bad = [];
+    const near = x => x[1] !== 'il' && x[4] > 45.875 && x[4] < 46.06 && x[5] > 7.6 && x[5] < 7.815;   // Cervinia, Valtournenche, Zermatt - not Gressoney or Champoluc
+    const S = P.filter(near), hubs = S.filter(x => /Breuil|ticket office|Matterhorn Express|Testa Grigia/.test(x[3]));
+    hubs.forEach(h => S.forEach(x => { if (x === h) return;
+      [[x, h], [h, x]].forEach(([a, b]) => { const rt = skiRoute([a[4], a[5]], [b[4], b[5]], 3);
+        if (!rt || rt.offPath) bad.push(a[3].slice(0, 24) + ' -> ' + b[3].slice(0, 24)); }); }));
+    const back = skiRoute(TP.ZV, TP.TG, 2);
+    SKI.ignoreLive = keepL; SKI.prof = keepP;
+    return { n: S.length, hubs: hubs.length, bad, back: !!back };
+  });
+  const T = 'router: Zermatt and Cervinia stations reach each other';
+  if (r.hubs < 3) fail(T, `found ${r.hubs} hubs among ${r.n} places`);
+  else if (r.bad.length) fail(T, `no route: ${r.bad.slice(0, 6).join('; ')}${r.bad.length > 6 ? ' …' : ''}`);
+  else if (!r.back) fail(T, 'Zermatt -> Testa Grigia has no route at the red level ("אספיק לחזור מצרמט?")');
+  else ok();
+}
+{
   const r = await page.evaluate(async () => {
     const g = await _skiLoad();
     const keepB = GEO.board, keepL = SKI.ignoreLive; SKI.ignoreLive = true; SKI.prof = 'fast';

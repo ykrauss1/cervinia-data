@@ -251,7 +251,7 @@ chats must know.
 - "👂 הקשבה רציפה" (24.12, Yossi): continuous SpeechRecognition rounds (WAKE in targumon/index.html); a phrase with
   "תרגם לי ..." (TRIG_RE, sent whole) or "תרגומון" sends what follows it, or the next phrase within 9 s; listening pauses while the answer is spoken; a screen
   wake lock. Only while the page is open and the screen on - a web page cannot listen in the background (said on the page).
-- Router (24.12): _skiFoot no longer counts a climb on a join within 220 m of a lift's end (station exits: the map gave MGP's exit +63 m, and Zermatt -> Testa Grigia had no route above blue, so "אספיק לחזור מצרמט?" said "לא הצלחתי לחשב"). TP.zermatt says the way back is shut when only live closures block it.
+- Router (24.12): _skiFoot no longer counts a climb on a join within 300 m of a lift's end or of a start at a station (station exits: the map gave MGP's exit +63 m, and Zermatt -> Testa Grigia had no route above blue, so "אספיק לחזור מצרמט?" said "לא הצלחתי לחשב"). TP.zermatt says the way back is shut when only live closures block it. selfcheck "router: Zermatt and Cervinia stations reach each other" routes every station of Cervinia/Valtournenche/Zermatt to and from Breuil, Zermatt and Testa Grigia (black level, all open) and Zermatt -> Testa Grigia at red: a router change must keep it green.
 - Lessons panel (24.12, Yossi): fold #les-cancel = texts.json lessons.cancel (English in texts.en.json): per school, what
   happens on your cancellation, bad weather and closed lifts (Cervino and Ride'em share one regolamento; Breuil has its own
   lesson-policy), Snowcare (bad weather excluded per its policy document), ski insurance for a full closure, independent
