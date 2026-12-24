@@ -2442,7 +2442,7 @@ html[data-panel] #rentalModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.307';
+  var v='v19.308';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -17404,6 +17404,18 @@ function playDemo(k) {
     + '<button type="button" aria-label="' + L('סגירה', 'Close') + '" onclick="this.closest(\'#demo-film\').remove()" style="position:absolute;top:-10px;inset-inline-end:-10px;width:34px;height:34px;border-radius:50%;border:none;background:#fff;color:#16314f;font-size:1.1rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);">✕</button></div>';
   w.addEventListener('click', function (e) { if (e.target === w) w.remove(); });
   document.body.appendChild(w);
+  // The end card draws "▶ the next film" as a pill in the picture, and a picture
+  // cannot be pressed (Yossi, 25.12). For the last seconds of the film a real
+  // button lies over that pill (58-64% of the height in every film's end card).
+  if (d.next && DEMOS[d.next]) {
+    var vd = w.querySelector('video'), hot = document.createElement('button');
+    hot.type = 'button'; hot.setAttribute('aria-label', L('הסרטון הבא', 'Next film'));
+    hot.style.cssText = 'position:absolute;left:8%;right:8%;top:56%;height:10%;display:none;border:none;background:transparent;cursor:pointer;border-radius:999px;';
+    hot.onclick = function () { playDemo(d.next); };
+    vd.parentNode.appendChild(hot);
+    var showHot = function () { hot.style.display = (vd.ended || (vd.duration && vd.currentTime > vd.duration - 4.4)) ? 'block' : 'none'; };
+    vd.addEventListener('timeupdate', showHot); vd.addEventListener('ended', showHot); vd.addEventListener('seeked', showHot);
+  }
 }
 function _frPaintBody() {
   var box = document.getElementById('map-geo-friends');
