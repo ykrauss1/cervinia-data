@@ -575,6 +575,21 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .cs-info summary { padding:9px 12px; cursor:pointer; font-size:0.86rem; color:#16314f; display:flex; align-items:center; gap:6px; }
 .cs-info-b { padding:0 12px 10px; }
 .cs-fold { margin-top:8px; }
+.csd-lead { font-size:0.78rem; color:#33475b; line-height:1.6; margin:0 0 8px; }
+.csd-views { display:flex; gap:5px; overflow-x:auto; scrollbar-width:none; margin-bottom:6px; }
+.csd-views button { flex:0 0 auto; padding:5px 10px; border-radius:14px; border:1px solid #c9d6e3; background:#f4f8fd; color:#16314f; font-family:inherit; font-size:0.76rem; cursor:pointer; }
+.csd-views button.on { background:#1a73e8; border-color:#1a73e8; color:#fff; font-weight:bold; }
+.csd-views button i { font-style:normal; display:inline-block; min-width:16px; margin-inline-start:4px; padding:0 4px; border-radius:8px; background:#d93025; color:#fff; font-size:0.68rem; }
+.csd-cv { display:block; width:100%; height:auto; border:1px solid #e1e8f0; border-radius:10px; background:#fff; cursor:crosshair; touch-action:manipulation; }
+.csd-key { display:flex; gap:12px; font-size:0.72rem; color:#4b5d70; margin:5px 2px 0; }
+.csd-key span::before { content:''; display:inline-block; width:9px; height:9px; border-radius:50%; margin-inline-end:4px; background:var(--c); vertical-align:-1px; }
+.csd-list { margin-top:8px; display:flex; flex-direction:column; gap:5px; }
+.csd-row { display:flex; align-items:center; gap:6px; font-size:0.76rem; color:#16314f; }
+.csd-n { flex:0 0 auto; width:20px; height:20px; border-radius:50%; color:#fff; font-weight:bold; font-size:0.7rem; display:flex; align-items:center; justify-content:center; }
+.csd-w { flex:0 0 auto; color:#6b7d93; white-space:nowrap; }
+.csd-row input { flex:1; min-width:0; padding:5px 7px; border:1px solid #c9d6e3; border-radius:7px; font-family:inherit; font-size:0.76rem; }
+.csd-del { flex:0 0 auto; border:none; background:none; color:#8a97a8; cursor:pointer; font-size:0.85rem; padding:2px 4px; }
+.csd-all { margin:6px 0 10px; }
 .cs-cmp-c { display:flex; flex-direction:column; gap:4px; }
 .cs-cmp-c img { width:100%; }
 .cs-thumbs { display:flex; gap:4px; }
@@ -2428,7 +2443,7 @@ html[data-panel] #costModal .panel-share:not(.inline) { top: -40px !important; i
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.300';
+  var v='v19.301';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -24202,6 +24217,8 @@ function _csPaint() {
     if (m === 'cmp') {
       h += '<div class="cs-df-lead">🔴 ' + L('האתר מקיף בעיגול מקומות שנראים שונים בין האיסוף להחזרה. זו הצעה לבדיקה ולא קביעה: אור, זווית ולכלוך יכולים לסמן מקום שלא השתנה, ושריטה קטנה יכולה להיעלם. תמיד כדאי להסתכל בעצמך.',
           'The site circles places that look different between pick-up and return. It is a hint to check, not a verdict: light, angle and dirt can mark a place that did not change, and a small scratch can be missed. Always look for yourself.') + '</div>'
+        + (_csdMarks().length ? '<div class="cs-cmp-t">🎯 ' + L('סימוני המכות', 'The marks') + '</div><canvas class="csd-cv csd-all" id="csd-all" data-m="all" style="cursor:default"></canvas>'
+          + '<div class="csd-key"><span style="--c:' + CSD_COL.pick + '">' + L('באיסוף', 'At pick-up') + '</span><span style="--c:' + CSD_COL.ret + '">' + L('חדש בהחזרה', 'New at return') + '</span></div>' : '')
         + '<div class="cs-cmp-h"><span>' + L('באיסוף', 'Pick-up') + '</span><span>' + L('בהחזרה', 'Return') + '</span></div>';
       CARSHOT_STEPS.forEach(function (s, i) {
         // every photo of the part, side by side (a long side has two or three)
@@ -24247,6 +24264,8 @@ function _csPaint() {
         '<button type="button" class="cs-go cs-bk cs-bk2" onclick="csgStart()">🧭 ' + L('צילום מודרך: סיבוב שלם סביב הרכב', 'Guided: a full walk round the car') + '<small>' + L('שלב אחרי שלב: מה לצלם ואיפה לעמוד, על שרטוט של הרכב', 'Step by step: what to photograph and where to stand, on a drawing of the car') + '</small></button>'
         + (_csPhone() ? '' : '<div class="cs-pc">💻 ' + L('במחשב אין מצלמה לצלם בה את הרכב, ולכן הכפתור פותח בחירת קובץ: אפשר להוסיף כאן תמונות שכבר צולמו. הצילום עצמו נעשה בטלפון.', 'A computer has no camera to photograph the car with, so the button opens a file picker: photos already taken can be added here. The photographing itself is done on the phone.') + '</div>')
         + rows + prog);
+      var nMk = _csdMarks().filter(function (x) { return x.m === m; }).length;
+      h += _csFold('marks', '🎯 <b>' + L('סימון מכות על שרטוט הרכב', 'Marking damage on a drawing of the car') + '</b>' + (nMk ? ' <span class="pk-n">' + nMk + '</span>' : ''), _csdHtml(m));
       if (done) h += _csFold('cov', '✅ <b>' + L('בדיקה: האם הכול צולם', 'Check: is everything covered') + '</b>' + (done === CARSHOT_STEPS.length ? ' <span class="pk-n all">✓</span>' : ''),
         _csCovHtml(all, m) + (done >= 3 ? '<button type="button" class="cs-go cs-bk cs-360b" onclick="cs360(\'' + m + '\')">🔄 ' + L('הרכב ב-<bdi>360°</bdi>, מהתמונות', 'The car in 360°, from the photos') + '<small>' + L('לגרור כדי לסובב את הרכב, תמונה אחרי תמונה סביבו', 'Drag to turn the car, photo by photo round it') + '</small></button>' : '')
           + '<button type="button" class="cs-go cs-bk" onclick="csSheet(\'' + m + '\')">🧩 ' + L('כל הרכב בתמונה אחת', 'The whole car in one picture') + '<small>' + L('החזית, האחור, כל צד מחובר לתמונה אחת, הפינות והגלגלים, בגודל אחיד, עם השעה של כל צילום. לשמור או לשלוח לחברת ההשכרה', 'The front, the rear, each side joined into one picture, the corners and the wheels, at one size, with the time of each photo. To keep, or to send to the rental company') + '</small></button>');
@@ -24265,6 +24284,7 @@ function _csPaint() {
       + (nAll ? '<button type="button" onclick="_csClear()" class="cs-clear">🗑️ ' + L('מחיקת כל הצילומים', 'Delete all the photos') + '</button>' : '') + '</div></div>';
     w.innerHTML = h;
     if (m === 'cmp') _csDiffAll(all);
+    _csdDraw();
   });
 }
 // A video round the car, as well as the photos (Yossi, 10.12): kept as
@@ -24840,7 +24860,9 @@ function _csSheet(m) {
     var cov = _csCovMarks(all, m), svg = _csgSvg(cov.marks, null, false).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" ');
     var diag = new Image(), diagP = new Promise(function (ok) { diag.onload = ok; diag.onerror = function () { diag = null; ok(); }; });
     diag.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    return Promise.all(keys.map(load).concat([diagP])).then(function () {
+    var marks = _csdMarks().filter(function (x) { return x.m === m || (m === 'ret' && x.m === 'pick'); }), mImg = null;
+    var mP = marks.length ? _csdImg().then(function (i) { mImg = i; }) : Promise.resolve();
+    return Promise.all(keys.map(load).concat([diagP, mP])).then(function () {
       var hm = function (t) { var d = new Date(t || 0); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
       // the photos of one part: the first, the guided second half, then any more, as taken
       var keysOf = function (i) { var b = m + ':' + i, ks = []; if (got[b]) ks.push(b); if (got[b + '+g']) ks.push(b + '+g'); _csMore(all, b).forEach(function (x) { if (x !== b + '+g' && got[x]) ks.push(x); }); return ks; };
@@ -24873,6 +24895,7 @@ function _csSheet(m) {
         { h: 260, c: [cell(16, 1), cell(13, 1), cell(14, 1), cell(15, 1)] },
         { h: 260, c: [cell(4, 1), cell(10, 1), cell(18, 1.33), cell(19, 1.33), cell(20, 1.33)] }
       ];
+      if (mImg) { var mc = _csdSheet(mImg, _csdMarks(), m); rows.splice(1, 0, { h: 900, c: [{ src: { cv: mc }, a: mc.width / mc.height, cap: '🎯 ' + L('סימוני המכות', 'The marks') + (m === 'ret' ? L(' · אדום: באיסוף, סגול: חדש בהחזרה', ' · red: at pick-up, purple: new at return') : '') }] }); }
       // anything more: second photos of a part, and the close-ups of a scratch or a dent
       var extra = Object.keys(got).filter(function (k) { return !used[k]; }).sort(function (a, b) { return got[a].r.at - got[b].r.at; }).map(function (k) {
         var c = _csCropOf(got[k]), id = k.slice(m.length + 1), i = /^\d+/.exec(id);
@@ -25046,6 +25069,111 @@ function _csFold(k, head, body) {
   var o = CARSHOT.open[k];
   return '<details class="cs-info cs-fold"' + (o ? ' open' : '') + ' ontoggle="CARSHOT.open[\'' + k + '\']=this.open"><summary>' + head + '</summary><div class="cs-info-b">' + body + '</div></details>';
 }
+// ── marks on a drawing of the car (Yossi, 24.12: the rental companies' own
+// form is a drawing of the car from every side; the counter clerk marks the
+// damage there, sometimes not all of it). A tap on the drawing puts a
+// numbered dot, with the time and a word or two. Pick-up dots are red, return
+// dots purple; the return tab shows the pick-up dots faded, so only what is
+// new gets marked. Kept in localStorage (no photo in it), drawn into "the
+// whole car in one picture" and the ZIP. img/cars/diagram.png: Yossi's
+// Gemini drawing; the boxes are its five views in that picture's pixels.
+var CSD = { img: null, v: 'left' };
+var CSD_VIEWS = [
+  ['left', 'צד שמאל', 'Left side', [296, 89, 860, 294]],
+  ['front', 'חזית', 'Front', [29, 335, 282, 541]],
+  ['top', 'גג', 'Roof', [296, 304, 855, 560]],
+  ['rear', 'אחור', 'Rear', [869, 335, 1121, 541]],
+  ['right', 'צד ימין', 'Right side', [297, 573, 856, 778]]
+];
+var CSD_COL = { pick: '#d93025', ret: '#7b3fe4' };
+function _csdMarks() { try { return JSON.parse(localStorage.getItem('carShotMarks') || '[]') || []; } catch (e) { return []; } }
+function _csdPut(a) { try { localStorage.setItem('carShotMarks', JSON.stringify(a)); } catch (e) {} }
+function _csdView(k) { for (var i = 0; i < CSD_VIEWS.length; i++) if (CSD_VIEWS[i][0] === k) return CSD_VIEWS[i]; return CSD_VIEWS[0]; }
+function _csdImg() {
+  return new Promise(function (ok) {
+    if (CSD.img && CSD.img.naturalWidth) return ok(CSD.img);
+    var i = new Image(); i.onload = function () { CSD.img = i; ok(i); }; i.onerror = function () { ok(null); }; i.src = 'img/cars/diagram.png';
+  });
+}
+// the number of a mark: its place among the marks of its own moment
+function _csdNum(all, mk) { var n = 0; for (var i = 0; i < all.length; i++) { if (all[i].m === mk.m) n++; if (all[i] === mk) return n; } return n; }
+function _csdHm(t) { var d = new Date(t || 0); return '<bdi>' + ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + '</bdi>'; }
+function _csdHtml(m) {
+  var all = _csdMarks(), mine = all.filter(function (x) { return x.m === m; });
+  var h = '<div class="csd-lead">' + (m === 'ret'
+    ? L('לחץ על השרטוט במקום של כל מכה או שריטה חדשה. הסימונים מהאיסוף מוצגים בהיר, כדי לסמן רק את מה שנוסף.', 'Tap the drawing where each new dent or scratch is. The pick-up marks show faded, so only what is new gets marked.')
+    : L('לחץ על השרטוט במקום של כל מכה או שריטה שאתה רואה ברכב. כל סימון נשמר עם השעה, ואפשר לכתוב לידו מילה או שתיים. כדאי להשוות לטופס של חברת ההשכרה לפני שיוצאים: מה שחסר שם, לבקש שיוסיפו.', 'Tap the drawing where each dent or scratch you see on the car is. Each mark keeps its time, and a word or two can go beside it. Compare it with the rental company\'s form before you drive off: ask them to add what is missing there.')) + '</div>'
+    + '<div class="csd-views">' + CSD_VIEWS.map(function (v) {
+      var n = mine.filter(function (x) { return x.v === v[0]; }).length;
+      return '<button type="button" class="' + (CSD.v === v[0] ? 'on' : '') + '" onclick="CSD.v=\'' + v[0] + '\';_csPaint()">' + L(v[1], v[2]) + (n ? '<i>' + n + '</i>' : '') + '</button>';
+    }).join('') + '</div>'
+    + '<canvas class="csd-cv" id="csd-cv" data-m="' + m + '" onclick="_csdTap(event)" aria-label="' + L('שרטוט הרכב: לחץ כדי לסמן', 'Drawing of the car: tap to mark') + '"></canvas>'
+    + '<div class="csd-key"><span style="--c:' + CSD_COL.pick + '">' + L('באיסוף', 'At pick-up') + '</span>' + (m === 'ret' ? '<span style="--c:' + CSD_COL.ret + '">' + L('חדש בהחזרה', 'New at return') + '</span>' : '') + '</div>';
+  if (mine.length) h += '<div class="csd-list">' + mine.map(function (x) {
+    var i = all.indexOf(x);
+    return '<div class="csd-row"><span class="csd-n" style="background:' + CSD_COL[m] + '">' + _csdNum(all, x) + '</span>'
+      + '<span class="csd-w">' + L(_csdView(x.v)[1], _csdView(x.v)[2]) + ' · ' + _csdHm(x.at) + '</span>'
+      + '<input type="text" maxlength="60" dir="auto" value="' + esc(x.note || '') + '" placeholder="' + L('מה יש שם? (לא חובה)', 'What is there? (optional)') + '" onchange="_csdNote(' + i + ',this.value)">'
+      + '<button type="button" class="csd-del" onclick="_csdDel(' + i + ')" aria-label="' + L('מחיקת הסימון', 'Delete the mark') + '">✕</button></div>';
+  }).join('') + '</div>';
+  return h;
+}
+// one view, its dots on it, into a canvas (the size of the box it sits in)
+function _csdDraw() {
+  var cv = document.getElementById('csd-cv'), ca = document.getElementById('csd-all');
+  if (!cv && !ca) return;
+  _csdImg().then(function (img) {
+    if (!img) return;
+    var all = _csdMarks();
+    if (cv) {
+      var m = cv.dataset.m, v = _csdView(CSD.v), b = v[3], bw = b[2] - b[0], bh = b[3] - b[1], W = Math.max(300, Math.round((cv.clientWidth || 340) * 2)), s = W / bw;
+      cv.width = W; cv.height = Math.round(bh * s);
+      var x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+      x.drawImage(img, b[0], b[1], bw, bh, 0, 0, cv.width, cv.height);
+      all.forEach(function (mk) {
+        if (mk.v !== v[0] || (m === 'pick' && mk.m !== 'pick')) return;
+        _csdDot(x, mk.x * cv.width, mk.y * cv.height, CSD_COL[mk.m], _csdNum(all, mk), Math.max(13, cv.width / 34), m === 'ret' && mk.m === 'pick');
+      });
+    }
+    if (ca) { var c = _csdSheet(img, all, ca.dataset.m || 'all'); ca.width = c.width; ca.height = c.height; ca.getContext('2d').drawImage(c, 0, 0); }
+  });
+}
+function _csdDot(x, px, py, col, n, r, faded) {
+  x.save(); x.globalAlpha = faded ? 0.38 : 1;
+  x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fillStyle = col; x.fill();
+  x.lineWidth = Math.max(2, r / 6); x.strokeStyle = '#fff'; x.stroke();
+  x.fillStyle = '#fff'; x.font = '700 ' + Math.round(r * 1.1) + 'px Heebo, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'ltr';
+  x.fillText(String(n), px, py + r * 0.05); x.restore();
+}
+function _csdTap(e) {
+  var cv = e.currentTarget, r = cv.getBoundingClientRect(), m = cv.dataset.m;
+  var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+  if (!(px >= 0 && px <= 1 && py >= 0 && py <= 1)) return;
+  var all = _csdMarks();
+  all.push({ v: CSD.v, x: Math.round(px * 1000) / 1000, y: Math.round(py * 1000) / 1000, m: m, at: Date.now(), note: '' });
+  _csdPut(all); CARSHOT.open.marks = true;
+  try { _gcEvent('carshots/mark', 'Car photos: mark'); } catch (e2) {}
+  _csPaint();
+}
+function _csdNote(i, t) { var all = _csdMarks(); if (all[i]) { all[i].note = String(t || '').slice(0, 60); _csdPut(all); } }
+function _csdDel(i) { var all = _csdMarks(); all.splice(i, 1); _csdPut(all); _csPaint(); }
+// the whole drawing with every dot of the moment asked ('pick', 'ret', or 'all'),
+// and the list of notes under it: for the compare tab, the one-picture sheet and the ZIP
+function _csdSheet(img, all, m) {
+  var show = all.filter(function (x) { return m === 'all' || x.m === m || (m === 'ret' && x.m === 'pick'); });
+  var noted = show.filter(function (x) { return x.note; }), W = img.naturalWidth, LH = 46, foot = noted.length ? 20 + noted.length * LH : 0;
+  var c = _csCv(W, img.naturalHeight + foot), x = c.getContext('2d'), rtl = L('rtl', 'ltr') === 'rtl';
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0);
+  show.forEach(function (mk) { var b = _csdView(mk.v)[3]; _csdDot(x, b[0] + mk.x * (b[2] - b[0]), b[1] + mk.y * (b[3] - b[1]), CSD_COL[mk.m], _csdNum(all, mk), 24, m === 'ret' && mk.m === 'pick'); });
+  x.direction = rtl ? 'rtl' : 'ltr'; x.textAlign = rtl ? 'right' : 'left'; x.textBaseline = 'middle'; x.font = '400 22px Heebo, Arial, sans-serif';
+  noted.forEach(function (mk, j) {
+    var y = img.naturalHeight + 10 + j * LH + LH / 2, cx = rtl ? W - 64 : 64;
+    _csdDot(x, rtl ? W - 34 : 34, y, CSD_COL[mk.m], _csdNum(all, mk), 18, false);
+    x.direction = rtl ? 'rtl' : 'ltr'; x.textAlign = rtl ? 'right' : 'left'; x.fillStyle = '#1f2d3d'; x.font = '400 30px Heebo, Arial, sans-serif';
+    x.fillText(L(_csdView(mk.v)[1], _csdView(mk.v)[2]) + ': ' + mk.note, cx, y);
+  });
+  return c;
+}
 function _csBackupAt() { try { return +localStorage.getItem('carShotBackup') || 0; } catch (e) { return 0; } }
 function _csBackedUp() { try { localStorage.setItem('carShotBackup', String(Date.now())); } catch (e) {} setTimeout(_csPaint, 400); }
 function _csName(k, r) {
@@ -25095,7 +25223,15 @@ function _csZip() {
     })).then(function (entries) {
       var info = _carInfo(), lines = CARINFO_FIELDS.filter(function (f) { return info[f[0]]; }).map(function (f) { return f[2] + ': ' + info[f[0]]; });
       if (lines.length) entries.unshift({ name: 'car-details.txt', data: new TextEncoder().encode(lines.join('\r\n') + '\r\n') });
-      var z = _zipBlob(entries), plate = (info.plate || '').replace(/[^A-Za-z0-9]/g, '');
+      var mk = _csdMarks();
+      if (!mk.length) return entries;
+      return _csdImg().then(function (img) {
+        if (!img) return entries;
+        return new Promise(function (ok) { _csdSheet(img, mk, 'all').toBlob(function (b) { if (!b) return ok(entries); b.arrayBuffer().then(function (ab) { entries.push({ name: 'car-marks.png', data: new Uint8Array(ab), date: new Date() }); ok(entries); }); }, 'image/png'); });
+      });
+    }).then(function (entries) {
+      var info = _carInfo(), plate = (info.plate || '').replace(/[^A-Za-z0-9]/g, '');
+      var z = _zipBlob(entries);
       var a = document.createElement('a'); a.href = URL.createObjectURL(z);
       a.download = 'car-photos' + (plate ? '-' + plate : '') + '-' + new Date().toISOString().slice(0, 10) + '.zip';
       document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
@@ -25107,6 +25243,7 @@ function _csZip() {
 function _csClear() {
   uiConfirm(L('למחוק את כל צילומי הרכב מהמכשיר?', 'Delete all the car photos from this device?'), L('מחק', 'Delete'), true).then(function (ok) {
     if (!ok) return;
+    _csdPut([]);
     _csTx('readwrite', function (st) { return st.clear(); }).then(function () { CARSHOT.mode = 'pick'; _csPaint(); }).catch(function () {});
   });
 }

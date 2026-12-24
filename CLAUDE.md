@@ -258,3 +258,8 @@ chats must know.
   happens on your cancellation, bad weather and closed lifts (Cervino and Ride'em share one regolamento; Breuil has its own
   lesson-policy), Snowcare (bad weather excluded per its policy document), ski insurance for a full closure, independent
   instructors. From the schools' own regulations, Dec 2026 - check each season.
+- Damage marks on a drawing (24.12, Yossi): fold "🎯 סימון מכות על שרטוט הרכב" in the car-photo pick/return tabs (CSD, CSD_VIEWS,
+  _csdHtml/_csdDraw/_csdTap/_csdSheet). Tap = numbered dot (pick red, return purple; return shows pick dots faded), time and an
+  optional note; kept in localStorage carShotMarks (cleared with the photos). Drawn in the compare tab (#csd-all), in "the whole
+  car in one picture" (a row after the first) and as car-marks.png in the ZIP. img/cars/diagram.png is Yossi's Gemini drawing;
+  CSD_VIEWS boxes are its five views in that picture's pixels - a new drawing needs new boxes. Not in WHATS_NEW until Yossi checked it.
