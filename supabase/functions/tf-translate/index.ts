@@ -122,7 +122,7 @@ function wordPrompt(text: string) {
     `if it is English, give the Hebrew. For a Hebrew verb in the infinitive give the English verb with "to". ` +
     `Return ONLY valid JSON, no markdown: {"q":"<the word he asked about, as he meant it>","dir":"he-en" or "en-he",` +
     `"w":"<the translation, 1-4 words>","alt":"<one other common way to say it, or empty>",` +
-    `"say":"<how to pronounce w, written in Hebrew letters with niqqud where it helps; empty if w is Hebrew>",` +
+    `"say":"<only when w is English: the SOUND of the English w spelled in Hebrew letters, e.g. to explain -> טוּ אֶקְסְפְּלֵיין, fork -> פוֹרְק; never the Hebrew word itself; empty if w is Hebrew>",` +
     `"ex":"<one short everyday example sentence using w, in the language of w>",` +
     `"exh":"<that example in Hebrew if w is English, else empty>"}. ` +
     `If you cannot tell what word he means, return {"q":"","w":""}.`

@@ -25,6 +25,8 @@
   .mic.on{background:#d93025;animation:pulse 1.1s ease-in-out infinite}
   @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(217,48,37,.55)}50%{box-shadow:0 0 0 18px rgba(217,48,37,0)}}
   .st{text-align:center;color:#5f6b7a;font-size:.92rem;min-height:1.4em;margin-bottom:10px}
+  .wake{display:block;margin:0 auto 12px;font:inherit;font-size:.86rem;padding:7px 14px;border-radius:20px;border:1.5px solid #c9d6e3;background:#fff;color:#33475b;cursor:pointer}
+  .wake.on{background:#e6f4ea;border-color:#34a853;color:#0b6b2e;font-weight:700}
   .row{display:flex;gap:8px}
   .row input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:10px 12px;border:1.5px solid #c9d6e3;border-radius:12px}
   .row button{font:inherit;font-weight:700;padding:10px 16px;border-radius:12px;border:0;background:#123e6b;color:#fff;cursor:pointer}
@@ -55,6 +57,7 @@
   <div class="card">
     <button id="mic" class="mic" type="button" aria-label="לחץ ודבר">🎤</button>
     <div id="st" class="st">לחץ ודבר: "איך אומרים להסביר?"</div>
+    <button type="button" id="wake" class="wake" aria-pressed="false">👂 הקשבה רציפה: אומרים "תרגם לי…" בלי ללחוץ</button>
     <form id="f" class="row" autocomplete="off">
       <input id="t" type="text" dir="auto" placeholder="או כתוב מילה, בעברית או באנגלית" maxlength="80" enterkeyhint="go">
       <button type="submit">תרגם</button>
@@ -78,6 +81,7 @@
     <div>
       • <b>בטלפון:</b> בתפריט הדפדפן בוחרים "הוספה למסך הבית" או "התקנה". על המסך יופיע סמל "תרגומון", והוא נפתח ומקשיב מיד.<br>
       • <b>בקול, באנדרואיד:</b> אחרי ההתקנה אפשר לומר לעוזר של גוגל "פתח תרגומון", ואז לשאול.<br>
+      • <b>הקשבה רציפה:</b> לוחצים פעם אחת על "👂 הקשבה רציפה", ומשם אומרים "תרגם לי את המילה להסביר" (או "תרגומון, איך אומרים להסביר?") בלי ללחוץ. שיחה רגילה בחדר לא נשלחת: רק משפט שמתחיל ב"תרגם לי" או ב"תרגומון". זה עובד כל עוד התרגומון פתוח והמסך דולק (המסך לא נכבה מעצמו בזמן הזה). כשהמסך נכבה או כשעוברים לאפליקציה אחרת, הדפדפן מפסיק להקשיב: זו מגבלה של הטלפון, לא של התרגומון. כדאי לחבר לחשמל.<br>
       • המילים הקודמות נשמרות רק בטלפון שלך. התרגום נעשה אוטומטית ועלול לטעות לפעמים.
     </div>
   </details>
@@ -104,6 +108,15 @@ function speak(text, lang, rate) {
   } catch (e) {}
 }
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () {};
+// Phones (iPhone above all) let a page speak only after a tap has started speech once:
+// every tap on the mic or the listening button speaks an empty line, so the answer, which comes later, is heard.
+var spokeOnce = false;
+function unlockSpeech() {
+  if (spokeOnce || !window.speechSynthesis) return;
+  try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); spokeOnce = true; } catch (e) {}
+}
+document.addEventListener('click', unlockSpeech, true);
+document.addEventListener('touchend', unlockSpeech, true);
 function sayIt(slow) { if (!last || !last.w) return; var en = last.dir !== 'en-he'; speak(last.w, en ? 'en-US' : 'he-IL', slow ? 0.6 : 0.9); }
 
 // ── asking ──
@@ -123,7 +136,7 @@ async function ask(text) {
     st('לחץ שוב כדי לשאול על מילה אחרת');
   } catch (e) {
     st(navigator.onLine === false ? 'אין חיבור לאינטרנט.' : 'לא הצלחתי לקבל תשובה. נסה שוב.', true);
-  } finally { clearTimeout(to); busy = false; }
+  } finally { clearTimeout(to); busy = false; if (WAKE.on && !WAKE.speaking) setTimeout(wakeRound, 600); }
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function show(o, fresh) {
@@ -131,7 +144,9 @@ function show(o, fresh) {
   $('res').style.display = 'block';
   $('rq').innerHTML = (o.dir === 'en-he' ? 'מה זה ' : 'איך אומרים ') + '<b><bdi>' + esc(o.q) + '</bdi></b>?';
   $('rw').textContent = o.w; $('rw').className = 'w' + (o.dir === 'en-he' ? ' he' : '');
-  $('rs').textContent = o.say ? '(' + o.say + ')' : '';
+  // a "say" that is just the Hebrew word again (niqqud aside) is no help: hide it
+  var bare = function (x) { return String(x).replace(/[\u0591-\u05C7\s]/g, ''); };
+  $('rs').textContent = o.say && bare(o.say) !== bare(o.q) ? '(' + o.say + ')' : '';
   $('ra').innerHTML = o.alt ? 'אפשר גם: <bdi>' + esc(o.alt) + '</bdi>' : '';
   $('rx').style.display = o.ex ? 'block' : 'none';
   $('rx').innerHTML = o.ex ? '<div class="' + (o.dir === 'en-he' ? '' : 'e') + '">' + esc(o.ex) + '</div>' + (o.exh ? '<div class="h">' + esc(o.exh) + '</div>' : '') : '';
@@ -168,10 +183,84 @@ function listen() {
     if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') st('צריך לאשר למיקרופון (בהגדרות האתר בדפדפן).', true);
     else if (ev.error === 'no-speech') st('לא שמעתי. לחץ ונסה שוב.');
   };
-  rec.onend = function () { on = false; $('mic').classList.remove('on'); if (said.trim()) ask(said); else if ($('st').textContent.indexOf('מקשיב') === 0) st('לחץ ודבר: "איך אומרים להסביר?"'); };
+  rec.onend = function () { on = false; $('mic').classList.remove('on'); if (said.trim()) ask(said); else { if ($('st').textContent.indexOf('מקשיב') === 0) st('לחץ ודבר: "איך אומרים להסביר?"'); if (WAKE.on) setTimeout(wakeRound, 400); } };
   try { rec.start(); } catch (e) { st('לחץ על המיקרופון ודבר.'); }
 }
-$('mic').addEventListener('click', listen);
+// ── always listening: "תרגומון, ..." starts a question with no tap (Yossi, 24.12) ──
+// Only while the page is open and the screen is on: a web page cannot listen in the background.
+// The phone keeps listening in rounds; a round that heard the word "תרגומון" sends what came after it.
+// While the answer is spoken the listening pauses, so it does not hear itself.
+var WAKE = { on: false, rec: null, lock: null, armed: 0, speaking: false };
+var WAKE_RE = /(?:ת[וּ]?רג[וּ]?מון|תירגומון|טרגומון|targumon)[\s,.:!?־-]*/i;
+// "תרגם לי ..." alone also wakes it (Yossi, 24.12): the whole phrase from "תרגם" goes to the service.
+var TRIG_RE = /(?:^|[\s,.:!?־-])((?:ת?תרגם|תרגמי|תתרגמי)\s+לי)(?=$|[\s,.:!?־-])[\s,.:!?־-]*(.*)$/;
+function wakeStop() {
+  WAKE.on = false;
+  try { if (WAKE.rec) WAKE.rec.abort(); } catch (e) {}
+  WAKE.rec = null;
+  try { if (WAKE.lock) WAKE.lock.release(); } catch (e) {}
+  WAKE.lock = null;
+  $('wake').classList.remove('on'); $('wake').setAttribute('aria-pressed', 'false');
+  $('wake').textContent = '👂 הקשבה רציפה: אומרים "תרגם לי…" בלי ללחוץ';
+  st('לחץ ודבר: "איך אומרים להסביר?"');
+}
+async function wakeLock() {
+  try { if ('wakeLock' in navigator && !WAKE.lock && document.visibilityState === 'visible') WAKE.lock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+function wakeRound() {
+  if (!WAKE.on || WAKE.speaking || on || busy || document.visibilityState !== 'visible') return;
+  var r = new SR(); r.lang = 'he-IL'; r.continuous = true; r.interimResults = false; r.maxAlternatives = 1;
+  WAKE.rec = r;
+  r.onresult = function (ev) {
+    for (var i = ev.resultIndex; i < ev.results.length; i++) {
+      if (!ev.results[i].isFinal) continue;
+      var t = ev.results[i][0].transcript.trim(), m = WAKE_RE.exec(t);
+      var g = !m && TRIG_RE.exec(t);
+      if (g && g[2].trim()) { var q = g[1] + ' ' + g[2].trim(); $('t').value = q; try { r.abort(); } catch (e) {} ask(q); return; }
+      if (g) m = g; // "תרגם לי" alone: like the wake word, the next phrase is the question
+      if (m) {
+        var rest = t.slice(m.index + m[0].length).trim();
+        if (rest) { $('t').value = rest; try { r.abort(); } catch (e) {} ask(rest); return; }
+        WAKE.armed = Date.now(); st('כן? שאל: "איך אומרים…"'); speak('כן?', 'he-IL', 1);
+      } else if (WAKE.armed && Date.now() - WAKE.armed < 9000) {
+        WAKE.armed = 0; $('t').value = t; try { r.abort(); } catch (e) {} ask(t); return;
+      }
+    }
+  };
+  r.onerror = function (ev) {
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { wakeStop(); st('צריך לאשר למיקרופון (בהגדרות האתר בדפדפן).', true); }
+  };
+  r.onend = function () { if (WAKE.rec === r) WAKE.rec = null; if (WAKE.on) setTimeout(wakeRound, 400); };
+  try { r.start(); } catch (e) { setTimeout(wakeRound, 1500); }
+}
+function wakeToggle() {
+  if (!SR) { st('הדפדפן הזה לא מקשיב. אפשר לכתוב את המילה.', true); return; }
+  if (WAKE.on) { wakeStop(); return; }
+  WAKE.on = true;
+  $('wake').classList.add('on'); $('wake').setAttribute('aria-pressed', 'true');
+  $('wake').textContent = '👂 מקשיב · לחץ לעצירה';
+  st('אמור: "תרגומון, איך אומרים להסביר?"');
+  wakeLock(); wakeRound();
+}
+// the answer is spoken: pause while it plays, then listen again
+var _speak0 = speak;
+speak = function (text, lang, rate) {
+  if (!WAKE.on) return _speak0(text, lang, rate);
+  WAKE.speaking = true; try { if (WAKE.rec) WAKE.rec.abort(); } catch (e) {}
+  _speak0(text, lang, rate);
+  var t0 = Date.now(), iv = setInterval(function () {
+    if (Date.now() - t0 < 700 || ((window.speechSynthesis && speechSynthesis.speaking) && Date.now() - t0 < 8000)) return;
+    clearInterval(iv); WAKE.speaking = false;
+    if (WAKE.on) { if (!busy) st('מקשיב. אמור: "תרגם לי…"'); setTimeout(wakeRound, 300); }
+  }, 250);
+};
+document.addEventListener('visibilitychange', function () {
+  if (!WAKE.on) return;
+  if (document.visibilityState === 'visible') { WAKE.lock = null; wakeLock(); setTimeout(wakeRound, 300); }
+  else { try { if (WAKE.rec) WAKE.rec.abort(); } catch (e) {} }
+});
+$('wake').addEventListener('click', wakeToggle);
+$('mic').addEventListener('click', function () { if (WAKE.on) { try { if (WAKE.rec) WAKE.rec.abort(); } catch (e) {} } listen(); });
 $('f').addEventListener('submit', function (e) { e.preventDefault(); ask($('t').value); });
 $('again').addEventListener('click', function () { sayIt(false); });
 $('slow').addEventListener('click', function () { sayIt(true); });
