@@ -227,7 +227,7 @@ chats must know.
 
 ## Set up on 23.12.2026 (demo films on the site, Yossi: "a picture is worth a thousand words")
 - DEMOS / playDemo / _demoBtn (index.html): short Hebrew films in media/<k>-demo.mp4 (+ .jpg poster, 720x1280, ~0.4-1.2 MB):
-  nav (navigation on the mountain, filmed on the live site with ?sim=1 in an iframe; the night closures hidden for the film; button in geoHelp), zermatt (the crossing: forecast panel, link stats, group calculator; button #zf-demo in zermattForecastModal), timeline, group (who brings what), car (photographing the hire car, with the pick-up/return comparison), ask, road;
+  nav (navigation on the mountain, filmed on the live site with ?sim=1 in an iframe; the night closures hidden for the film; button in geoHelp), zermatt + zermatt2 (1: the crossing - forecast panel, link stats, group calculator; 2: back in time - "אספיק לחזור", time in Zermatt, last rides, lifts only, wind warning, a night in Zermatt; both buttons in #zf-demo; DEMOS[k].next puts "▶ הסרטון הבא" under the player and the films' end cards name each other - Yossi: every Zermatt film ends by pointing to the other), timeline, group (who brings what), car (photographing the hire car, with the pick-up/return comparison), ask, road;
   friends (10.12) is the older one. "▶ סרטון הדגמה · X שניות" sits in the timeline tab, the "מי מביא מה" tab, the car-photo
   sheet, askModal (#ask-demo) and under the road board; guidesModal has a section "🎬 סרטוני הדגמה". Hebrew site only
   (none on the English site). The films are made in the chat (Playwright shots + ffmpeg); a feature change that shows in a
@@ -251,6 +251,7 @@ chats must know.
 - "👂 הקשבה רציפה" (24.12, Yossi): continuous SpeechRecognition rounds (WAKE in targumon/index.html); a phrase with
   "תרגם לי ..." (TRIG_RE, sent whole) or "תרגומון" sends what follows it, or the next phrase within 9 s; listening pauses while the answer is spoken; a screen
   wake lock. Only while the page is open and the screen on - a web page cannot listen in the background (said on the page).
+- Router (24.12): _skiFoot no longer counts a climb on a join within 220 m of a lift's end (station exits: the map gave MGP's exit +63 m, and Zermatt -> Testa Grigia had no route above blue, so "אספיק לחזור מצרמט?" said "לא הצלחתי לחשב"). TP.zermatt says the way back is shut when only live closures block it.
 - Lessons panel (24.12, Yossi): fold #les-cancel = texts.json lessons.cancel (English in texts.en.json): per school, what
   happens on your cancellation, bad weather and closed lifts (Cervino and Ride'em share one regolamento; Breuil has its own
   lesson-policy), Snowcare (bad weather excluded per its policy document), ski insurance for a full closure, independent

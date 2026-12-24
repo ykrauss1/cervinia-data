@@ -2428,7 +2428,7 @@ html[data-panel] #webcamModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.293';
+  var v='v19.294';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -7659,7 +7659,7 @@ function _zlLiftChain() {
 }
 async function openZermattForecast() {
   openM('zermattForecastModal');
-  var zd = document.getElementById('zf-demo'); if (zd) zd.innerHTML = _demoBtn('zermatt');
+  var zd = document.getElementById('zf-demo'); if (zd) zd.innerHTML = _demoBtn('zermatt', 'סרטון 1: מצב ותחזית') + ' ' + _demoBtn('zermatt2', 'סרטון 2: חוזרים בזמן');
   var d = window._liveData || {};
   var wx = await _fetchCrossingWx();
 
@@ -14571,14 +14571,21 @@ var SKI_FOOT_SNOW = 150, SKI_FOOT_CLIMB = 40;
 function _skiFoot(rt) {
   // street points carry no height: the climb is measured between the
   // points that do, along the walk (2011 m at Cretaz, 2113 m at Cielo Alto)
-  var g = SKI.graph, snow = rt.mtTo ? rt.walkOut : 0, climb = 0, run = 0, at = rt.from, z = g.nodes[rt.from][2];
+  var g = SKI.graph, snow = rt.mtTo ? rt.walkOut : 0, climb = 0, run = 0, at = rt.from, z = g.nodes[rt.from][2], offLift = 1e9;
   rt.edges.forEach(function (ei) {
     // an edge may be walked either way: from the node we are at
     var e = g.edges[ei], n0 = e[0] === at ? e[0] : e[1], n1 = n0 === e[0] ? e[1] : e[0];
     at = n1;
     var foot = e[4] === 'w' || e[4] === 'v' || !!e[6];
     var b = g.nodes[n1][2];
+    if (e[4] === 'u' || e[4] === 'r') offLift = 0; else offLift += e[3];
     if (!foot) { run = 0; if (b != null) z = b; return; }
+    // The way out of a top station is no climb on foot: tunnels, stairs and lifts inside
+    // the building, where the map's heights are the rock above. Up to 220 m from the
+    // lift, on a join the map builds (not a street). Matterhorn Glacier Paradise: the
+    // map climbed 63 m in 126 m to the Gobba di Rollin run, and Zermatt -> Testa Grigia
+    // got "no way back" at every level above blue (24.12).
+    if (e[4] === 'w' && !e[6] && offLift <= 220) { run = 0; if (b != null) z = b; return; }
     if (b != null) { if (z != null) { run = Math.max(0, run + (b - z)); climb = Math.max(climb, run); } z = b; }
   });
   climb = Math.max(climb, rt.climbOut / SKI_CLIMB_S);
@@ -16740,7 +16747,14 @@ TP.zermatt = function (here, stay) {
   var now = TP.now(), last = TP.lastBack(), out = [];
   if (last === null) return '<div>' + RT('TP.zermatt.1') + '</div>';
   var back = TP.route(TP.ZV, TP.TG, 'fast');
-  if (!back) return '<div>' + RT('TP.zermatt.2') + '</div>';
+  if (!back) {
+    // shut lifts on the way are the usual reason: say so, not "I could not work it out" (24.12)
+    var ki = SKI.ignoreLive, any = null; SKI.ignoreLive = true;
+    try { any = TP.route(TP.ZV, TP.TG, 'fast'); } finally { SKI.ignoreLive = ki; }
+    return '<div>' + (any && _skiLive()
+      ? L('⛔ הדרך חזרה מצרמט לאיטליה סגורה עכשיו: מעליות בדרך סגורות (בדוק את מצב הלינק למעלה).', '⛔ The way back from Zermatt to Italy is shut now: lifts on the way are closed (see the link status above).')
+      : RT('TP.zermatt.2')) + '</div>';
+  }
   var backMin = back.secs / 60;
   var lastLine = RT('TP.zermatt.3') + '<b dir="ltr">' + TP.hm(last) + '</b>';
   if (TP.swiss(here)) {
@@ -17336,11 +17350,12 @@ var DEMOS = { friends: { src: 'media/friends-demo.mp4', poster: 'media/friends-d
   ask: { src: 'media/ask-demo.mp4', poster: 'media/ask-demo.jpg', he: 'לשאול את העוזר, גם בדיבור', en: 'Ask the assistant', ar: '9/16', s: 22 },
   nav: { src: 'media/nav-demo.mp4', poster: 'media/nav-demo.jpg', he: 'ניווט על ההר', en: 'Navigation on the mountain', ar: '9/16', s: 41 },
   road: { src: 'media/road-demo.mp4', poster: 'media/road-demo.jpg', he: 'מצב הכביש לצ\'רוויניה', en: 'The road to Cervinia', ar: '9/16', s: 21 },
-  zermatt: { src: 'media/zermatt-demo.mp4', poster: 'media/zermatt-demo.jpg', he: 'המעבר לצרמט: תחזית, חזרה וסקי פס', en: 'Crossing to Zermatt', ar: '9/16', s: 38 } };
+  zermatt: { src: 'media/zermatt-demo.mp4', poster: 'media/zermatt-demo.jpg', he: 'המעבר לצרמט: מצב, תחזית וסקי פס', en: 'Crossing to Zermatt', ar: '9/16', s: 39, next: 'zermatt2' },
+  zermatt2: { src: 'media/zermatt2-demo.mp4', poster: 'media/zermatt2-demo.jpg', he: 'חוזרים מצרמט בזמן', en: 'Back from Zermatt in time', ar: '9/16', s: 43, next: 'zermatt' } };
 // a small button that plays a film; the films are in Hebrew, so none on the English site
-function _demoBtn(k) {
+function _demoBtn(k, label) {
   var d = DEMOS[k]; if (!d || window.LANG === 'en') return '';
-  return '<button type="button" class="demo-btn" onclick="playDemo(\'' + k + '\')">▶ סרטון הדגמה' + (d.s ? ' · <bdi>' + d.s + '</bdi> שניות' : '') + '</button>';
+  return '<button type="button" class="demo-btn" onclick="playDemo(\'' + k + '\')">▶ ' + (label || 'סרטון הדגמה') + (d.s ? ' · <bdi>' + d.s + '</bdi> שניות' : '') + '</button>';
 }
 function playDemo(k) {
   var d = DEMOS[k]; if (!d) return;
@@ -17353,6 +17368,7 @@ function playDemo(k) {
   var ar = d.ar || '780/1688', arP = ar.split('/'), arN = +arP[0] / +arP[1];   // a fixed shape, as wide as the screen allows (no black bands)
   w.innerHTML = '<div style="position:relative;aspect-ratio:' + ar + ';width:min(94vw, calc(min(88vh,760px) * ' + arN.toFixed(4) + '));">'
     + '<video src="' + base + d.src + '" poster="' + base + d.poster + '" controls autoplay muted playsinline style="width:100%;height:100%;border-radius:16px;background:#000;object-fit:contain;"></video>'
+    + (d.next && DEMOS[d.next] ? '<button type="button" onclick="playDemo(\'' + d.next + '\')" style="position:absolute;bottom:-46px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:8px 16px;border-radius:999px;border:none;background:#fff;color:#16314f;font:inherit;font-weight:700;font-size:0.9rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);">▶ ' + L('הסרטון הבא: ', 'Next film: ') + esc(L(DEMOS[d.next].he, DEMOS[d.next].en)) + '</button>' : '')
     + '<button type="button" aria-label="' + L('סגירה', 'Close') + '" onclick="this.closest(\'#demo-film\').remove()" style="position:absolute;top:-10px;inset-inline-end:-10px;width:34px;height:34px;border-radius:50%;border:none;background:#fff;color:#16314f;font-size:1.1rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);">✕</button></div>';
   w.addEventListener('click', function (e) { if (e.target === w) w.remove(); });
   document.body.appendChild(w);
@@ -21931,7 +21947,8 @@ var GUIDES = [
   ]],
   [['🎬 סרטוני הדגמה', 'Demo films', 'he'], [
     ['🧭', 'ניווט על ההר', 'Navigation on the mountain', function () { playDemo('nav'); }],
-    ['🏔️', 'המעבר לצרמט: תחזית, חזרה וסקי פס', 'Crossing to Zermatt', function () { playDemo('zermatt'); }],
+    ['🏔️', 'המעבר לצרמט: מצב, תחזית וסקי פס', 'Crossing to Zermatt', function () { playDemo('zermatt'); }],
+    ['⏱️', 'חוזרים מצרמט בזמן', 'Back from Zermatt in time', function () { playDemo('zermatt2'); }],
     ['📅', 'ציר הזמן: כל ההכנות לפי תאריכים', 'The timeline', function () { playDemo('timeline'); }],
     ['🤝', 'מי מביא מה: רשימה משותפת לחברים', 'Who brings what', function () { playDemo('group'); }],
     ['📸', 'צילום הרכב השכור, באיסוף ובהחזרה', 'Photographing the hire car', function () { playDemo('car'); }],
