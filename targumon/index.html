@@ -29,6 +29,14 @@
   .opts{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 auto 12px}
   .opts .wake{margin:0}
   .wake.on{background:#e6f4ea;border-color:#34a853;color:#0b6b2e;font-weight:700}
+  /* listening shows that it listens (Yossi, 25.12): a dot that breathes while on, beats while someone speaks, and the words heard */
+  .wake.on::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#34a853;margin-inline-end:7px;vertical-align:middle;animation:wkb 1.6s ease-in-out infinite}
+  .wake.on.hear::before{background:#d93025;animation:wkh .45s ease-in-out infinite}
+  .wake.on.hear{box-shadow:0 0 0 4px rgba(52,168,83,.18)}
+  @keyframes wkb{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
+  @keyframes wkh{0%,100%{transform:scale(.8)}50%{transform:scale(1.35)}}
+  .heard{min-height:1.3em;margin:-4px auto 10px;text-align:center;font-size:.86rem;color:#5f6b78;font-style:italic;max-width:30em}
+  .heard.got{color:#0b6b2e;font-style:normal;font-weight:700}
   .row{display:flex;gap:8px}
   .inp{flex:1;min-width:0;position:relative;display:flex}
   .inp input{padding-left:38px !important}
@@ -69,6 +77,7 @@
   <div class="card">
     <button id="mic" class="mic" type="button" aria-label="לחץ ודבר">🎤</button>
     <div id="st" class="st">לחץ ודבר: "איך אומרים להסביר?"</div>
+    <div id="heard" class="heard" aria-live="polite"></div>
     <div class="opts">
       <button type="button" id="wake" class="wake" aria-pressed="false">👂 הקשבה רציפה: אומרים "תרגם לי…" בלי ללחוץ</button>
       <button type="button" id="snd" class="wake" aria-pressed="true">🔊 התשובה גם בקול</button>
@@ -238,8 +247,10 @@ var WAKE = { on: false, rec: null, lock: null, armed: 0, speaking: false };
 var WAKE_RE = /(?:ת[וּ]?רג[וּ]?מון|תירגומון|טרגומון|targumon)[\s,.:!?־-]*/i;
 // "תרגם לי ..." alone also wakes it (Yossi, 24.12): the whole phrase from "תרגם" goes to the service.
 var TRIG_RE = /(?:^|[\s,.:!?־-])((?:ת?תרגם|תרגמי|תתרגמי)\s+לי)(?=$|[\s,.:!?־-])[\s,.:!?־-]*(.*)$/;
+function heard(t, got) { var e = $('heard'); if (!e) return; e.textContent = t || ''; e.className = 'heard' + (got ? ' got' : ''); }
+function hearing(on) { var w = $('wake'); if (w) w.classList.toggle('hear', !!on); }
 function wakeStop() {
-  WAKE.on = false;
+  WAKE.on = false; heard(''); hearing(false);
   try { if (WAKE.rec) WAKE.rec.abort(); } catch (e) {}
   WAKE.rec = null;
   try { if (WAKE.lock) WAKE.lock.release(); } catch (e) {}
@@ -253,21 +264,25 @@ async function wakeLock() {
 }
 function wakeRound() {
   if (!WAKE.on || WAKE.speaking || on || busy || document.visibilityState !== 'visible') return;
-  var r = new SR(); r.lang = 'he-IL'; r.continuous = true; r.interimResults = false; r.maxAlternatives = 1;
+  var r = new SR(); r.lang = 'he-IL'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  r.onspeechstart = function () { hearing(true); };
+  r.onspeechend = function () { hearing(false); };
   WAKE.rec = r;
   r.onresult = function (ev) {
     for (var i = ev.resultIndex; i < ev.results.length; i++) {
-      if (!ev.results[i].isFinal) continue;
+      // the words as they come, so the reader sees that he is heard
+      if (!ev.results[i].isFinal) { var it = ev.results[i][0].transcript.trim(); if (it) heard('שומע: ' + it); continue; }
       var t = ev.results[i][0].transcript.trim(), m = WAKE_RE.exec(t);
+      hearing(false); if (t) heard('שומע: ' + t);
       var g = !m && TRIG_RE.exec(t);
-      if (g && g[2].trim()) { var q = g[1] + ' ' + g[2].trim(); $('t').value = q; try { r.abort(); } catch (e) {} ask(q); return; }
+      if (g && g[2].trim()) { var q = g[1] + ' ' + g[2].trim(); heard('✓ שמעתי: ' + q, true); $('t').value = q; try { r.abort(); } catch (e) {} ask(q); return; }
       if (g) m = g; // "תרגם לי" alone: like the wake word, the next phrase is the question
       if (m) {
         var rest = t.slice(m.index + m[0].length).trim();
-        if (rest) { $('t').value = rest; try { r.abort(); } catch (e) {} ask(rest); return; }
-        WAKE.armed = Date.now(); st('כן? שאל: "איך אומרים…"'); if (soundOn()) speak('כן?', 'he-IL', 1);
+        if (rest) { heard('✓ שמעתי: ' + rest, true); $('t').value = rest; try { r.abort(); } catch (e) {} ask(rest); return; }
+        WAKE.armed = Date.now(); heard('✓ שמעתי "' + m[0].trim() + '". עכשיו המילה', true); st('כן? שאל: "איך אומרים…"'); if (soundOn()) speak('כן?', 'he-IL', 1);
       } else if (WAKE.armed && Date.now() - WAKE.armed < 9000) {
-        WAKE.armed = 0; $('t').value = t; try { r.abort(); } catch (e) {} ask(t); return;
+        WAKE.armed = 0; heard('✓ שמעתי: ' + t, true); $('t').value = t; try { r.abort(); } catch (e) {} ask(t); return;
       }
     }
   };
@@ -284,7 +299,8 @@ function wakeToggle() {
   WAKE.on = true;
   $('wake').classList.add('on'); $('wake').setAttribute('aria-pressed', 'true');
   $('wake').textContent = '👂 מקשיב · לחץ לעצירה';
-  st('אמור: "תרגומון, איך אומרים להסביר?"');
+  st('אמור: "תרגם לי…" או "תרגומון, איך אומרים להסביר?"');
+  heard('הנקודה הירוקה: מקשיב. אדומה ופועמת: שומע מישהו מדבר');
   wakeLock(); wakeRound();
 }
 // the answer is spoken: pause while it plays, then listen again
