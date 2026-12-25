@@ -241,6 +241,15 @@ chats must know.
 - The films are also reached from the side menu ("🎬 סרטוני הדגמה", he-only, smGo('demos')) and from a help question at
   the end of help.faq (go 'demos'): openDemos() opens guidesModal at #gd-demos.
 
+## Set up on 25.12.2026 (quick access, Yossi: "many small features")
+- Home: one pill "⚡ גישה מהירה" (.qa-row under the hero) opens quickModal, drawn by quickOpen() from QUICK (index.html):
+  three groups - on the mountain now (back from Zermatt, I have an hour, till the lifts close, friends, Zermatt forecast,
+  emergency), village and the way (targumon - Hebrew only, assistant, send today to the group, the road, car photos,
+  transport, the Bologna community's barcode scan of the Italian kosher list and the ARI products fold (kosherItaly) - Yossi: Italy before Switzerland, Erev Shabbat - only with ckRel or on Thu/Fri), getting ready (who brings what,
+  timeline, lists, the cost - last, Yossi: planning, not of the moment). Alerts stay OUT (they are on the home).
+  quickGo counts GoatCounter event quick/<g>-<i>. A new small tool used on the spot gets a tile here.
+- manifest.json "shortcuts": a long press on the CerviniaLive app icon offers the targumon (/targumon/?listen=1).
+
 ## Set up on 24.12.2026 (תרגומון, Yossi: "stuck on a word in English")
 - /targumon/ is a standalone page (own manifest, sw.js, icons; installable as "תרגומון", opens listening when started from
   the home-screen icon). Mic (SpeechRecognition he-IL) or typing -> tf-translate kind "word" -> the English word (or the

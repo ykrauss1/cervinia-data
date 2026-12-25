@@ -1441,6 +1441,20 @@ th { background: #f8f9fa; font-size: 0.9rem; color: #555; }
   font-family:inherit; cursor:pointer; text-align:center;
   box-shadow:0 0 0 3px rgba(138,180,248,0.45), 0 4px 14px rgba(0,0,0,0.25); transition:background .15s, transform .15s; }
 .hero-nav-btn:hover { background:rgba(255,255,255,0.24); }
+.qa-row { display:flex; justify-content:center; margin:10px 0 4px; }
+.qa-btn { font:inherit; font-size:0.88rem; font-weight:800; padding:8px 20px; border-radius:999px; border:1.5px solid #c9d6e3;
+  background:#fff; color:#123e6b; cursor:pointer; box-shadow:0 2px 8px rgba(18,62,107,0.10); }
+.qa-btn:active { transform:scale(0.97); }
+.qa-grp { margin:12px 0 4px; font-size:0.8rem; font-weight:700; color:#5f6b78; }
+.qa-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+@media (max-width: 380px) { .qa-grid { grid-template-columns:repeat(2, 1fr); } }
+.qa-tile { font:inherit; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:74px;
+  padding:8px 6px; border:1px solid #dbe4ee; border-radius:12px; background:#f7fafd; color:#1d2b3a; cursor:pointer;
+  font-size:0.78rem; font-weight:600; line-height:1.25; text-align:center; }
+.qa-tile .qa-i { font-size:1.45rem; line-height:1; }
+.qa-tile:active { background:#e8f0fa; }
+.qa-all { display:block; width:100%; margin-top:14px; font:inherit; font-size:0.82rem; padding:9px; border-radius:10px;
+  border:1px dashed #b9c7d6; background:#fff; color:#1a5fb4; cursor:pointer; }
 .hero-nav-btn:active { transform:scale(0.97); }
 .fc-btn { font-size: 0.78rem; font-weight: 700; padding: 9px 14px; border-radius: 10px;
   cursor: pointer; white-space: nowrap; font-family: inherit; line-height: 1.15;
@@ -2401,7 +2415,7 @@ html[dir=rtl] [dir=auto]:placeholder-shown { direction: rtl; text-align: right; 
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.309';
+  var v='v19.310';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2701,6 +2715,8 @@ html[dir=rtl] [dir=auto]:placeholder-shown { direction: rtl; text-align: right; 
   <!-- Services. Every card the same size: two of them were double width for
        a while and both read as a button someone had pulled by the corner.
        Each says in a second line what is actually behind it. -->
+  <!-- Quick access (Yossi, 25.12: "many small features"): one pill, a window of the tools used on the spot -->
+  <div class="qa-row"><button type="button" class="qa-btn" onclick="quickOpen()" data-en="⚡ Quick access">⚡ גישה מהירה</button></div>
   <!-- New on the site (Yossi, 8.12): one thing at a time, until it is opened
        or dismissed - WHATS_NEW -->
   <div id="whats-new" style="display:none;"></div>
@@ -4649,6 +4665,15 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
      marked them on his map, what lies outside it, the kinds of lodging and
      what to ask. Content in texts.json lodging_guide. -->
 <!-- All the guides (8.12.2026): GUIDES, drawn by openGuides -->
+<div id="quickModal" class="modal" onclick="if(event.target===this)closeM('quickModal')">
+  <div class="modal-content" style="max-width:520px;max-height:92vh;overflow-y:auto;padding:22px 18px;">
+    <span class="close-btn" onclick="closeM('quickModal')">×</span>
+    <h3 style="margin:0 0 4px;font-size:1.1rem;" data-en="⚡ Quick access">⚡ גישה מהירה</h3>
+    <p style="color:#888;font-size:0.8rem;margin:0 0 12px;" data-en="The tools used on the spot, one tap each.">הכלים שצריך ברגע, בלחיצה אחת.</p>
+    <div id="quick-body"></div>
+  </div>
+</div>
+
 <div id="guidesModal" class="modal" onclick="if(event.target===this)closeM('guidesModal')">
   <div class="modal-content" style="max-width:560px;max-height:92vh;overflow-y:auto;padding:24px 22px;">
     <span class="close-btn" onclick="closeM('guidesModal')">×</span>
@@ -7899,7 +7924,7 @@ var PANEL_LINKS = {
   'summer-bike': 'summerBikeModal', 'summer-cross': 'summerCrossModal',
   kids: 'kidsModal',
   'zermatt-night': 'zermattStayModal',
-  guides: 'guidesModal',
+  guides: 'guidesModal', quick: 'quickModal',
   'stay-local': 'localStayModal', cost: 'costModal', lodging: 'lodgingModal', snow: 'snowModal',
   // #gear was the equipment panel's own address before its two halves moved
   // into the planner and the hire panel. Links to it are already out there,
@@ -21974,11 +21999,74 @@ var GUIDES = [
     ['👨‍👩‍👧', "צ'רוויניה עם ילדים", 'Cervinia with children', function () { openM('kidsModal'); }],
     ['🌙', "צ'רוויניה עם לילה בצרמט", 'Cervinia with a night in Zermatt', function () { openM('zermattStayModal'); }],
     ['💬', 'פורום', 'Forum', function () { PANEL_ACTIONS.forum(); }],
-    ['🗣️', 'תרגומון: נתקעת עם מילה באנגלית? אומרים אותה ושומעים', 'Targumon: a Hebrew word into English, by voice', function () { location.href = '/targumon/'; }],
+    ['🗣️', 'תרגומון: נתקעת עם מילה באנגלית? אומרים אותה ושומעים', 'Targumon: a Hebrew word into English, by voice', function () { location.href = '/targumon/'; }, 'he'],
     ['❓', 'עזרה', 'Help', function () { helpOpen(''); }]
   ]]
 ];
 // the films section of "all the site can do" (Yossi, 23.12: also from the side menu and the help)
+// ── Quick access (Yossi, 25.12): the small tools that are buried in panels, for the moment they are needed.
+// Alerts stay out (they are on the home itself); the cost calculator is planning, so it comes last.
+// Each tile closes the window and opens the tool; the window is counted by openM like any panel.
+var QUICK = [
+  ['על ההר עכשיו', 'On the mountain now', [
+    ['⏱️', 'אספיק לחזור מצרמט?', 'Back from Zermatt in time?', function () { geoPlan('back'); }],
+    ['⏳', 'יש לי שעה', 'I have an hour', function () { geoPlan('hour'); }],
+    ['🕓', 'עד סגירת המעליות', 'Till the lifts close', function () { geoPlan('close'); }],
+    ['👥', 'חברים ונקודת מפגש', 'Friends and a meeting point', function () { openFriendsPanel(); }],
+    ['🏔️', 'תחזית המעבר לצרמט', 'Zermatt link forecast', function () { openZermattForecast(); }],
+    ['🚨', 'מספרי חירום', 'Emergency numbers', function () { openParkEmergency(); }]
+  ]],
+  ['בכפר ובדרך', 'In the village and on the way', [
+    ['🗣️', 'תרגומון: איך אומרים באנגלית', 'Targumon: say it in English', function () { location.href = '/targumon/'; }],
+    ['🎤', 'לשאול את העוזר', 'Ask the assistant', function () { askOpen(); }],
+    ['📤', 'לשלוח את מצב היום לקבוצה', 'Send today to the trip group', function () { barShare(); }],
+    ['🚗', 'מצב הכביש עכשיו', 'The road now', function () { openM('parkingModal'); setTimeout(function () { switchParkTab('parking'); var r = document.getElementById('road-live'); if (r) r.scrollIntoView({ block: 'start' }); }, 120); }],
+    ['📸', 'צילום הרכב השכור', 'Photograph the hire car', function () { openCarShots(); }],
+    ['🚌', 'אוטובוסים, מוניות והסעות', 'Buses, taxis and transfers', function () { openM('parkingModal'); setTimeout(function () { switchParkTab('transport'); }, 60); }],
+    // Yossi, 25.12: the Italian list and its barcode scan are of more use in the shop than the Swiss list
+    ['📷', 'סריקת ברקוד: כשר באיטליה?', 'Scan a barcode: kosher in Italy?', function () { window.open('https://www.comunitaebraicabologna.it/en/culture/kashrut/kosher-products', '_blank', 'noopener'); }],
+    ['🛒', 'מוצרים כשרים בסופר באיטליה', 'Kosher products in Italian shops', function () { kosherItaly(); }],
+    ['✨', 'ערב שבת בדירה', 'Erev Shabbat in the apartment', function () { try { localStorage.setItem('ckRel', '1'); } catch (e) {} openLists('erev'); }, 'rel']
+  ]],
+  ['להתארגן', 'Getting ready', [
+    ['🤝', 'מי מביא מה', 'Who brings what', function () { openLists('group'); }],
+    ['📅', 'ציר הזמן', 'The timeline', function () { openLists('time'); }],
+    ['📋', 'רשימות לנסיעה', 'Trip lists', function () { openLists('pack'); }],
+    ['💶', 'כמה זה יעלה', 'What it will cost', function () { openCost('free'); }]
+  ]]
+];
+function _quickRel() {
+  // the Erev Shabbat tile: for one who ticked "I keep Shabbat", or on Thursday and Friday
+  try { if (localStorage.getItem('ckRel') === '1') return true; } catch (e) {}
+  var d = new Date().getDay(); return d === 4 || d === 5;
+}
+function quickOpen() { quickPaint(); openM('quickModal'); }
+// drawn on load too, so a link to cervinialive.co.il/#quick lands on a full window
+document.addEventListener('DOMContentLoaded', function () { try { quickPaint(); } catch (e) {} });
+function quickPaint() {
+  var b = document.getElementById('quick-body');
+  if (b) {
+    var h = '', en = window.LANG === 'en';
+    QUICK.forEach(function (g, gi) {
+      // 'rel' = Erev Shabbat (see _quickRel); 'he' = the targumon, a Hebrew tool
+      var items = g[2].filter(function (it) { return it[4] === 'rel' ? (!en && _quickRel()) : it[4] === 'he' ? !en : true; });
+      h += '<div class="qa-grp">' + (en ? g[1] : g[0]) + '</div><div class="qa-grid">';
+      items.forEach(function (it) {
+        var i = g[2].indexOf(it);
+        h += '<button type="button" class="qa-tile" onclick="quickGo(' + gi + ',' + i + ')"><span class="qa-i">' + it[0] + '</span>' + (en ? it[2] : it[1]) + '</button>';
+      });
+      h += '</div>';
+    });
+    h += '<button type="button" class="qa-all" onclick="closeM(\'quickModal\');openM(\'guidesModal\')">' + L('🧰 כל מה שהאתר יודע לעשות', '🧰 Everything the site can do') + '</button>';
+    b.innerHTML = h;
+  }
+}
+function quickGo(g, i) {
+  var it = QUICK[g] && QUICK[g][2][i]; if (!it) return;
+  try { if (typeof goatcounter !== 'undefined' && goatcounter.count) goatcounter.count({ path: 'quick/' + g + '-' + i, title: it[2], event: true }); } catch (e) {}
+  closeM('quickModal');
+  setTimeout(function () { try { it[3](); } catch (e) {} }, 60);
+}
 function openDemos() {
   openGuides();
   setTimeout(function () { var h = document.getElementById('gd-demos'); if (h) h.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120);
@@ -22148,6 +22236,15 @@ function seeAlsoFill(root) {
   });
 }
 // The Swiss supermarket list, open, from the Zermatt night panel (8.12.2026)
+// the Italian products list (ARI), opened at its fold (quick access, 25.12)
+function kosherItaly() {
+  openM('kosherModal');
+  setTimeout(function () {
+    try { switchKoshMain('kosher'); } catch (e) {}
+    var t = document.getElementById('kosher-products-title'), f = t && t.parentNode;
+    if (f) { f.open = true; f.scrollIntoView({ block: 'start' }); }
+  }, 120);
+}
 function kosherSwiss(direct) {
   if (direct) openM('kosherModal'); else openFrom('zermattStayModal', 'kosherModal');
   setTimeout(function () {
