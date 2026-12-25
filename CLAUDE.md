@@ -265,6 +265,11 @@ chats must know.
   the home-screen icon). Mic (SpeechRecognition he-IL) or typing -> tf-translate kind "word" -> the English word (or the
   Hebrew, the other way), a second option, how to say it in Hebrew letters, an example; spoken with speechSynthesis
   (en-US, 🐢 slow). Last 24 words in localStorage tgHist. Linked from GUIDES ("מיוחדים"); its WHATS_NEW line is parked at 2099 until Yossi has checked it works (24.12: a new feature reaches the home's "what's new" only after he checked it).
+- The mic (Yossi, 25.12, after it failed on his phone): nothing listens by itself on opening (not from the icon either).
+  Blue = waiting; a tap = red, the box emptied; continuous recognition with interim words; 2 s of quiet after the words ->
+  it stops and translates by itself; 8 s with no word -> "לא שמעתי כלום"; then blue again. Every start has its own number
+  (micSess) and an old recogniser's events are ignored - they used to switch a new one off ("one tap did nothing, two did").
+  On Android the last result holds the whole phrase (it repeats the earlier words), elsewhere the results are joined.
 - kind "word" (80 chars in, 260 tokens out) is in supabase/functions/tf-translate/index.ts; Yossi deploys it from the
   Supabase dashboard. Until then the page says "התרגומון עוד לא פעיל בשרת".
 - "👂 הקשבה רציפה" (24.12, Yossi): continuous SpeechRecognition rounds (WAKE in targumon/index.html); a phrase with

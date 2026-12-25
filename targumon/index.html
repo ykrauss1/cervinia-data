@@ -235,49 +235,59 @@ function micAsk() {
 }
 // ── listening: Hebrew first; an English question is caught too ("how do you say...") ──
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, on = false;
-var micTry = 0;
-function listen(retry) {
+// One tap, one listening (Yossi, 25.12: "one tap does nothing, two do"). Every start gets its own number; the
+// events of an older recogniser (a phone keeps it a moment after it ends) are ignored, so they can no longer
+// switch the button off under a new one, and nothing starts by itself.
+var micSess = 0, ANDROID = /Android/i.test(navigator.userAgent);
+function micOff(id) { if (id !== micSess) return; on = false; rec = null; $('mic').classList.remove('on'); }
+// How it works (Yossi, 25.12): blue = waiting. A tap turns it red and it listens; the box is emptied, so a new word
+// never joins the last one. Two seconds of quiet after the words and it stops and translates by itself, no need to
+// press "תרגם". Then it is blue again, for the next tap. A tap while red stops it at once.
+function listen() {
   if (!SR) { st('הדפדפן הזה לא מקשיב. אפשר לכתוב את המילה.', true); $('t').focus(); return; }
-  if (on) { try { rec.stop(); } catch (e) {} return; }
+  if (on && rec) { try { rec.stop(); } catch (e) {} return; }
   autoCancel();
-  // a phone keeps the last recogniser a moment after it ends: let it go before a new one starts (Yossi, 25.12:
-  // a second tap on the blue button did nothing)
-  if (rec && !retry) { var old = rec; rec = null; try { old.abort(); } catch (e) {} setTimeout(function () { listen(true); }, 250); on = true; $('mic').classList.add('on'); st('רגע…'); return; }
-  if (!retry) micTry = 0;
-  on = false;
+  if (rec) { var old = rec; rec = null; try { old.abort(); } catch (e) {} }
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
-  rec = new SR(); rec.lang = 'he-IL'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
-  var said = '', started = false, failed = false, t0 = Date.now();
-  // pressed at once: the browser may first ask for the microphone, and that can take a while
+  $('t').value = ''; clrPaint(); heard('');
+  var id = ++micSess, r = new SR();
+  rec = r; r.lang = 'he-IL'; r.interimResults = true; r.maxAlternatives = 1; r.continuous = true;
+  var said = '', started = false, failed = false, quiet = null, idle = null;
   on = true; $('mic').classList.add('on'); st('רגע…');
-  micAsk().then(function (q) { if (!started && q) st('אשר את המיקרופון בחלון שנפתח בראש הדפדפן.'); });
+  micAsk().then(function (q) { if (id === micSess && !started && q) st('אשר את המיקרופון בחלון שנפתח בראש הדפדפן.'); });
   var guard = setTimeout(function () {
-    if (started) return;
-    failed = true; try { rec.abort(); } catch (e) {}
-    on = false; $('mic').classList.remove('on');
+    if (id !== micSess || started) return;
+    failed = true; try { r.abort(); } catch (e) {} micOff(id);
     st('המיקרופון לא נפתח. לחץ על הסמל שמשמאל לכתובת האתר, אפשר "מיקרופון" ונסה שוב.', true);
   }, 12000);
-  rec.onstart = function () { started = true; clearTimeout(guard); on = true; $('mic').classList.add('on'); st('מקשיב… אמור: "איך אומרים…"'); };
-  rec.onresult = function (ev) {
-    said = ''; for (var i = 0; i < ev.results.length; i++) said += ev.results[i][0].transcript;
-    $('t').value = said;
+  function stopSoon(ms) { clearTimeout(quiet); quiet = setTimeout(function () { if (id === micSess) { try { r.stop(); } catch (e) {} } }, ms); }
+  r.onstart = function () {
+    if (id !== micSess) return; started = true; clearTimeout(guard);
+    st('מקשיב… אמור מילה, למשל "להסביר"');
+    idle = setTimeout(function () { if (id === micSess && !said.trim()) { failed = true; st('לא שמעתי כלום. לחץ על המיקרופון ודבר.'); try { r.stop(); } catch (e) {} } }, 8000);
   };
-  var errCode = '';
-  rec.onerror = function (ev) {
-    clearTimeout(guard); errCode = ev.error;
-    if (ev.error === 'aborted') return;
-    failed = true; st(srErr(ev.error), ev.error !== 'no-speech');
+  r.onresult = function (ev) {
+    if (id !== micSess) return;
+    // Android repeats the earlier words inside each new result, so there the last result holds the whole phrase
+    if (ANDROID) said = ev.results[ev.results.length - 1][0].transcript;
+    else { said = ''; for (var i = 0; i < ev.results.length; i++) said += ev.results[i][0].transcript; }
+    said = said.replace(/\s+/g, ' ').trim();
+    $('t').value = said; clrPaint(); heard('שומע: ' + said);
+    clearTimeout(idle); stopSoon(2000);       // two seconds of quiet: done
   };
-  rec.onend = function () {
-    clearTimeout(guard); on = false; $('mic').classList.remove('on');
-    if (said.trim()) { ask(said); return; }
-    // ended within a second, before a word, with no real error: the phone was not ready - try once more by itself
-    if (Date.now() - t0 < 1200 && micTry < 1 && (!errCode || errCode === 'aborted' || errCode === 'no-speech')) { micTry++; rec = null; setTimeout(function () { listen(true); }, 300); return; }
-    rec = null;
-    if (!failed) st(WAKE.on ? 'מקשיב. אמור מילה' : 'לחץ ודבר: "איך אומרים להסביר?"');
-    if (WAKE.on) setTimeout(wakeRound, 400);
+  r.onerror = function (ev) {
+    if (id !== micSess) return;
+    clearTimeout(guard);
+    if (ev.error === 'aborted' || ev.error === 'no-speech') return;
+    failed = true; st(srErr(ev.error), true);
   };
-  try { rec.start(); } catch (e) { clearTimeout(guard); on = false; $('mic').classList.remove('on'); rec = null; st('המיקרופון עוד תפוס. לחץ שוב בעוד רגע.', true); }
+  r.onend = function () {
+    if (id !== micSess) return;
+    clearTimeout(guard); clearTimeout(quiet); clearTimeout(idle); micOff(id);
+    if (said) { heard('✓ שמעתי: ' + said, true); ask(said); return; }
+    if (!failed) st('לחץ על המיקרופון ודבר: "איך אומרים להסביר?"');
+  };
+  try { r.start(); } catch (e) { clearTimeout(guard); micOff(id); st('המיקרופון עוד תפוס. לחץ שוב בעוד רגע.', true); }
 }
 // ── always listening: "תרגומון, ..." starts a question with no tap (Yossi, 24.12) ──
 // Only while the page is open and the screen is on: a web page cannot listen in the background.
@@ -378,7 +388,7 @@ document.addEventListener('visibilitychange', function () {
   else { try { if (WAKE.rec) WAKE.rec.abort(); } catch (e) {} }
 });
 $('wake').addEventListener('click', wakeToggle);
-$('mic').addEventListener('click', function () { if (WAKE.on) { try { if (WAKE.rec) WAKE.rec.abort(); } catch (e) {} } listen(); });
+$('mic').addEventListener('click', function () { if (WAKE.on) wakeStop(); listen(); });  // the mic ends the continuous listening
 $('f').addEventListener('submit', function (e) {
   e.preventDefault();
   var v = $('t').value.trim();
@@ -414,11 +424,10 @@ $('again').addEventListener('click', function () { sayIt(false); });
 $('slow').addEventListener('click', function () { sayIt(true); });
 $('copy').addEventListener('click', function () { if (last && navigator.clipboard) navigator.clipboard.writeText(last.w).then(function () { st('הועתק: ' + last.w); }).catch(function () {}); });
 paintHist();
-// opened from the home-screen icon (or ?listen=1): listen at once - the browser may still want a tap first
-var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || /[?&]listen=1/.test(location.search);
+// nothing starts listening by itself any more (Yossi, 25.12: it began at once, heard nothing and stopped);
+// the page waits for a tap on the microphone
 var qs = new URLSearchParams(location.search).get('q');
 if (qs) { $('t').value = qs; ask(qs); }
-else if (standalone) setTimeout(listen, 350);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>
