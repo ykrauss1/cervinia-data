@@ -2322,7 +2322,7 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     'an empty url still drew a link'); else ok();
   if (r.withNone.kosherShown !== 'none') fail(T,
     'with nothing to show the block still takes up space'); else ok();
-  if (r.footerShipped !== 'block' || !/whatsapp\.com\/channel\//.test(r.footerHref || '')) fail(T,
+  if (!/^(block|inline-block)$/.test(r.footerShipped) || !/whatsapp\.com\/channel\//.test(r.footerHref || '')) fail(T,
     `the footer has no updates button as shipped: ${r.footerShipped} ${r.footerHref}`); else ok();
   if (r.footerNone !== 'none') fail(T,
     'with no channel url the footer still offers one'); else ok();

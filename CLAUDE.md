@@ -43,6 +43,9 @@ chats must know.
 - Don't overload: long text goes into a fold. No new home-page cards for a new topic.
 - Do not remove a feature that exists without agreeing it with Yossi first.
 - No square round a clicked control (Yossi, 24.12): a global :focus:not(:focus-visible) rule after "tap-highlight" in index.html; targumon has its own. New pages need the same.
+- Lines break where it makes sense (Yossi, 25.12: never a full line and one short word under it): headings, buttons and
+  labels have text-wrap:balance, paragraphs text-wrap:pretty (global CSS before the 'tap-highlight' area); where the words
+  have a natural pair ("תחזית" / "4 ימים") give it its own markup. The same in the films' captions.
 - Hebrew placeholders: empty boxes keep right-to-left (a global CSS rule handles dir="auto").
 - No Google Play app yet: the FAQ and the friends' location note say so. Change both when it is live.
 
@@ -242,7 +245,14 @@ chats must know.
   the end of help.faq (go 'demos'): openDemos() opens guidesModal at #gd-demos.
 
 ## Set up on 25.12.2026 (quick access, Yossi: "many small features")
-- Home: one pill "⚡ גישה מהירה" (.qa-row under the hero) opens quickModal, drawn by quickOpen() from QUICK (index.html):
+- The bottom bar #tabbar (Yossi, 25.12; dark like the header, fixed; a centred dock on a computer): 🧭 navigation, 🗣️ targumon
+  (Hebrew only), ⚡ quick access - round, in the middle, 📢 alerts (#tb-badge mirrors the unseen count in updateAlertBadge),
+  ☰ more (side menu). It replaced the floating #alert-fab (hidden by CSS) and the hero's navigation button (removed: twice was
+  too much); on a phone the hero's last row is three equal tiles (#hero-right grid: Zermatt light, 4-day forecast, link forecast,
+  emoji above the words). body has padding for it; #version-badge, #why-banner, #pwa-banner, #chn-bar, #offline-bar sit above it.
+  A new floating thing at the bottom must sit above it too. Footer (25.12): dark grey, the two WhatsApp links small in one row
+  (.wa-row), the guides in one row that scrolls with a ◀ button (#fg-arrow) instead of the "more" toggle.
+- ⚡ opens quickModal, drawn by quickOpen() from QUICK (index.html):
   three groups - on the mountain now (back from Zermatt, I have an hour, till the lifts close, friends, Zermatt forecast,
   emergency), village and the way (targumon - Hebrew only, assistant, send today to the group, the road, car photos,
   transport, the Bologna community's barcode scan of the Italian kosher list and the ARI products fold (kosherItaly) - Yossi: Italy before Switzerland, Erev Shabbat - only with ckRel or on Thu/Fri), getting ready (who brings what,

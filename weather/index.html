@@ -1440,10 +1440,44 @@ th { background: #f8f9fa; font-size: 0.9rem; color: #555; }
   font-family:inherit; cursor:pointer; text-align:center;
   box-shadow:0 0 0 3px rgba(138,180,248,0.45), 0 4px 14px rgba(0,0,0,0.25); transition:background .15s, transform .15s; }
 .hero-nav-btn:hover { background:rgba(255,255,255,0.24); }
-.qa-row { display:flex; justify-content:center; margin:10px 0 4px; }
-.qa-btn { font:inherit; font-size:0.88rem; font-weight:800; padding:8px 20px; border-radius:999px; border:1.5px solid #c9d6e3;
-  background:#fff; color:#123e6b; cursor:pointer; box-shadow:0 2px 8px rgba(18,62,107,0.10); }
-.qa-btn:active { transform:scale(0.97); }
+/* the bottom bar (Yossi, 25.12): dark like the header, the quick-access button round in the middle */
+#tabbar { position:fixed; left:0; right:0; bottom:0; z-index:9500; display:flex; direction:rtl; background:#0a192f;
+  border-top:1px solid rgba(255,255,255,0.12); box-shadow:0 -2px 12px rgba(0,0,0,0.35); padding:4px 2px calc(4px + env(safe-area-inset-bottom)); }
+html[dir=ltr] #tabbar { direction:ltr; }
+html[lang=en] #tabbar .tb-he { display:none; }
+#tabbar button { flex:1; border:0; background:none; font:inherit; font-size:0.66rem; font-weight:600; color:rgba(255,255,255,0.85);
+  display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 0; cursor:pointer; position:relative; white-space:nowrap; }
+#tabbar .tb-i { font-size:1.3rem; line-height:1; }
+#tabbar .tb-w { color:#fff; }
+#tabbar .tb-mid .tb-i { width:42px; height:42px; margin-top:-16px; border-radius:50%; background:#1a73e8; color:#fff;
+  display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 3px #0a192f, 0 3px 12px rgba(26,115,232,0.6); font-size:1.2rem; }
+#tabbar .tb-b { position:absolute; top:0; left:calc(50% - 18px); background:#d93025; color:#fff; border:1.5px solid #0a192f;
+  border-radius:9px; font-size:0.6rem; padding:0 5px; line-height:15px; font-weight:700; }
+@media (min-width: 769px) {
+  #tabbar { left:50%; right:auto; transform:translateX(-50%); width:440px; bottom:10px; border-radius:16px; border:1px solid rgba(255,255,255,0.14); padding-bottom:4px; }
+}
+body { padding-bottom:calc(62px + env(safe-area-inset-bottom)); }
+#alert-fab { display:none !important; }   /* its place is the bar */
+#menu-btn { display:none !important; }    /* the side menu opens from "עוד" in the bar (Yossi, 25.12) */
+#version-badge { bottom:calc(66px + env(safe-area-inset-bottom)) !important; }
+#why-banner { bottom:calc(72px + var(--pwa-h, 0px)) !important; }
+#pwa-banner, #chn-bar, #offline-bar { bottom:calc(60px + env(safe-area-inset-bottom)) !important; }
+/* the three tiles of the hero's last row: the emoji above, the words in one line (Yossi, 25.12) */
+.fc-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+#hero-right .fc-btn { width:100%; box-sizing:border-box; }   /* the two forecast buttons the same size (Yossi, 25.12) */
+@media (max-width: 768px) {
+  #hero-right { display:grid !important; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:7px !important; width:100%; }
+  #hero-right > div:first-child { display:none; }           /* the dividing line */
+  #hero-right > div:last-child, #hero-right > div:last-child > div:nth-child(2) { display:contents !important; }
+  #live-data-bar #bar-zermatt { height:60px !important; min-height:0; border-radius:10px; }
+  #hero-right .fc-btn { flex-direction:column; gap:3px; height:60px; min-height:0; padding:6px 4px !important; white-space:nowrap; width:100%; box-sizing:border-box; }
+  #hero-right .fc-i { font-size:1.05rem; line-height:1; }
+  #hero-right .fc-t { font-size:0.72rem; }
+}
+/* lines that break where it makes sense (Yossi, 25.12: "a full line on top and one short word under it"):
+   headings, buttons and labels share their lines evenly; text never leaves one word alone on its last line */
+h1, h2, h3, h4, button, summary, .svc-txt b, .modal-content > p, .fold > summary { text-wrap:balance; }
+p, li, .fold-body { text-wrap:pretty; }
 .qa-grp { margin:12px 0 4px; font-size:0.8rem; font-weight:700; color:#5f6b78; }
 .qa-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
 @media (max-width: 380px) { .qa-grid { grid-template-columns:repeat(2, 1fr); } }
@@ -2456,7 +2490,7 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.310';
+  var v='v19.311';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2671,7 +2705,7 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
       </div>
 
       <!-- Right: מטרהורן + צרמט + כפתור תחזית -->
-      <div style="display:flex;align-items:center;gap:14px;flex-shrink:0;">
+      <div id="hero-right" style="display:flex;align-items:center;gap:14px;flex-shrink:0;">
 
         <!-- קו הפרדה -->
         <div style="width:1px;height:52px;background:rgba(255,255,255,0.12);"></div>
@@ -2718,7 +2752,7 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
 
         <!-- Navigation in one tap from the first screen (Yossi, 25.11: it was
              hidden behind the maps menu) -->
-        <button type="button" class="hero-nav-btn" onclick="PANEL_ACTIONS.navigate()" data-en="🧭 Navigate&lt;br&gt;on the mountain">🧭 ניווט<br>על ההר</button>
+        <!-- navigation is in the bottom bar now (Yossi, 25.12: twice was too much) -->
 
         <!-- כפתורות תחזית -->
         <div style="display:flex;flex-direction:column;gap:4px;">
@@ -2728,12 +2762,8 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
           </div>
           <!-- כפתור תחזית נפרד -->
           <div style="display:flex;flex-direction:column;gap:7px;">
-            <button onclick="openM('forecastModal')" class="fc-btn" style="background:rgba(76,201,240,0.18);border:1.5px solid rgba(76,201,240,0.55);color:#8fe0ff;" data-en="📅 4-day forecast ▼">
-              📅 תחזית 4 ימים ▼
-            </button>
-            <button onclick="openZermattForecast()" class="fc-btn" style="background:rgba(255,255,255,0.09);border:1.5px solid rgba(255,255,255,0.3);color:#fff;" data-en="🏔️ Zermatt link forecast">
-              🏔️ תחזית לינק צרמט
-            </button>
+            <button onclick="openM('forecastModal')" class="fc-btn" style="background:rgba(76,201,240,0.18);border:1.5px solid rgba(76,201,240,0.55);color:#8fe0ff;" data-en="&lt;span class=&quot;fc-i&quot;&gt;📅&lt;/span&gt;&lt;span class=&quot;fc-t&quot;&gt;4-day forecast&lt;/span&gt;"><span class="fc-i">📅</span><span class="fc-t">תחזית 4 ימים</span></button>
+            <button onclick="openZermattForecast()" class="fc-btn" style="background:rgba(255,255,255,0.09);border:1.5px solid rgba(255,255,255,0.3);color:#fff;" data-en="&lt;span class=&quot;fc-i&quot;&gt;🏔️&lt;/span&gt;&lt;span class=&quot;fc-t&quot;&gt;Zermatt link forecast&lt;/span&gt;"><span class="fc-i">🏔️</span><span class="fc-t">תחזית לינק צרמט</span></button>
           </div>
           <div id="forecast-tomorrow-text" style="color:rgba(255,255,255,0.45);font-size:0.62rem;"></div>
         </div>
@@ -2756,8 +2786,6 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
   <!-- Services. Every card the same size: two of them were double width for
        a while and both read as a button someone had pulled by the corner.
        Each says in a second line what is actually behind it. -->
-  <!-- Quick access (Yossi, 25.12: "many small features"): one pill, a window of the tools used on the spot -->
-  <div class="qa-row"><button type="button" class="qa-btn" onclick="quickOpen()" data-en="⚡ Quick access">⚡ גישה מהירה</button></div>
   <!-- New on the site (Yossi, 8.12): one thing at a time, until it is opened
        or dismissed - WHATS_NEW -->
   <div id="whats-new" style="display:none;"></div>
@@ -2970,8 +2998,11 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
 
 <!-- Footer -->
 <footer style="background:#0a192f;color:rgba(255,255,255,0.6);text-align:center;padding:24px 20px;margin-top:20px;font-size:0.82rem;">
-  <a id="footer-updates" href="#" target="_blank" rel="noopener" style="display:none;margin:0 auto 16px;width:max-content;max-width:100%;box-sizing:border-box;background:#25d366;color:#fff;font-weight:bold;font-size:0.9rem;padding:9px 18px;border-radius:22px;text-decoration:none;" data-en="📲 Get updates on WhatsApp">📲 הצטרף לעדכונים בווטסאפ</a>
-  <a class="wa-chat" href="#" onclick="waChat(event)" style="display:block;width:max-content;margin:-6px auto 16px;color:#7fe3a6;font-size:0.8rem;text-decoration:none;" data-en="💬 Questions? Message us on WhatsApp">💬 שאלות? שלח לנו הודעה בווטסאפ</a>
+  <!-- the two WhatsApp links side by side and small (Yossi, 25.12: they took too much room) -->
+  <div class="wa-row">
+  <a id="footer-updates" href="#" target="_blank" rel="noopener" style="display:none;" data-en="📲 Updates on WhatsApp">📲 עדכונים בווטסאפ</a>
+  <a class="wa-chat" href="#" onclick="waChat(event)" data-en="💬 Ask on WhatsApp">💬 שאלה בווטסאפ</a>
+  </div>
   <!-- the guides: an address for each subject, linked from every page so
        search engines find them and readers can share one (8.12) -->
   <style>
@@ -2998,8 +3029,25 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
     footer .foot-copy { color:rgba(255,255,255,0.3); font-size:0.75rem; }
     /* room under the last line for the floating buttons, so they never sit on it */
     footer { padding-bottom:84px !important; }
+    /* 25.12 (Yossi): the footer a dark grey, apart from the bar under it; the guides in one row that scrolls */
+    footer { background:#2b313b !important; }
+    #foot-guides { position:relative; }
+    #foot-guides .fg-list { flex-wrap:nowrap !important; overflow-x:auto; justify-content:flex-start !important; scrollbar-width:none;
+      padding:1px 0 2px; -webkit-mask-image:linear-gradient(to right, transparent 0, #000 48px); mask-image:linear-gradient(to right, transparent 0, #000 48px); }
+    html[dir=ltr] #foot-guides .fg-list { -webkit-mask-image:linear-gradient(to left, transparent 0, #000 48px); mask-image:linear-gradient(to left, transparent 0, #000 48px); }
+    #foot-site { background:none !important; }
+    #foot-guides .fg-list::-webkit-scrollbar { display:none; }
+    #foot-guides .fg-more { display:inline-block !important; }
+    #fg-arrow { position:absolute; left:6px; bottom:14px; z-index:2; width:28px; height:28px; border-radius:50%; border:0; background:#fff; color:#2b313b;
+      font-size:11px; cursor:pointer; box-shadow:0 1px 6px rgba(0,0,0,0.4); display:flex; align-items:center; justify-content:center; padding:0; }
+    html[dir=ltr] #fg-arrow { left:auto; right:6px; transform:scaleX(-1); }
+    footer .wa-row { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin:0 auto 14px; }
+    footer .wa-row a { font-size:0.78rem; font-weight:700; padding:6px 13px; border-radius:16px; text-decoration:none; white-space:nowrap; }
+    footer .wa-row #footer-updates { background:#25d366; color:#fff; }
+    footer .wa-row .wa-chat { color:#7fe3a6; border:1px solid rgba(127,227,166,0.5); }
   </style>
   <nav id="foot-guides" aria-label="מדריכים" data-en-aria-label="Guides">
+    <button type="button" id="fg-arrow" aria-label="עוד מדריכים" data-en-aria-label="More guides" onclick="var l=this.parentNode.querySelector('.fg-list');l.scrollBy({left:(document.documentElement.dir==='ltr'?1:-1)*l.clientWidth*0.7,behavior:'smooth'})">◀</button>
     <span class="fg-head" role="button" tabindex="0" onclick="openGuides()" onkeydown="if(event.key==='Enter')openGuides()" data-en="🧰 Everything the site can do →">🧰 כל מה שהאתר יודע לעשות ←</span>
     <div class="fg-list">
     <a href="skipass/" data-guide="skipass" data-en="Ski pass and prices" class="fg-chip">סקי פס ומחירים</a>
@@ -3018,7 +3066,6 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
     <a href="zermatt-night/" data-guide="zermatt-night" data-en="A night in Zermatt" class="fg-chip fg-more">לילה בצרמט</a>
     <a href="kids/" data-guide="kids" data-en="With children" class="fg-chip fg-more">עם ילדים</a>
     <a href="ski-italy/" data-guide="ski-italy" data-en="Ski resorts of northern Italy" class="fg-chip fg-more">אתרי סקי בצפון איטליה</a>
-    <button type="button" class="fg-chip fg-toggle" aria-expanded="false" onclick="var n=document.getElementById('foot-guides'),o=n.classList.toggle('open');this.setAttribute('aria-expanded',o);this.firstChild.textContent=o?(document.documentElement.lang==='en'?'Less ':'פחות '):(document.documentElement.lang==='en'?'8 more ':'עוד 8 ');"><span data-en="8 more ">עוד 8 </span><i aria-hidden="true">▾</i></button>
     </div>
   </nav>
   <script>
@@ -33974,7 +34021,7 @@ document.addEventListener('DOMContentLoaded', function () { setTimeout(_fillDaf,
 function renderCommunity() {
   var u = _updatesUrl();
   var fb = document.getElementById('footer-updates');
-  if (fb) { fb.style.display = u ? 'block' : 'none'; fb.setAttribute('href', u || '#'); }
+  if (fb) { fb.style.display = u ? 'inline-block' : 'none'; fb.setAttribute('href', u || '#'); }
   var html = _communityHtml();
   ['kosher-community', 'why-community'].forEach(function (id) {
     var el = document.getElementById(id);
@@ -39342,6 +39389,9 @@ function updateAlertBadge() {
   } else {
     badge.style.display = 'none';
   }
+  // the same count on the bottom bar
+  var tb = document.getElementById('tb-badge');
+  if (tb) { tb.style.display = unseen > 0 ? 'block' : 'none'; tb.textContent = unseen > 9 ? '9+' : String(unseen); }
 }
 
 // Called whenever the panel is open: anything arriving while you are reading
@@ -40990,6 +41040,15 @@ window.addEventListener('load', function () { setTimeout(_frInviteBanner, 2500);
 
 
 
+<!-- The bar at the bottom (Yossi, 25.12): navigation, the targumon, quick access in the middle, alerts, more.
+     It takes the place of the floating alerts button and of the quick-access pill; windows open above it. -->
+<nav id="tabbar" aria-label="קיצורים" data-en-aria-label="Shortcuts">
+  <button type="button" onclick="PANEL_ACTIONS.navigate()"><span class="tb-i">🧭</span><span data-en="Navigate">ניווט</span></button>
+  <button type="button" class="tb-he" onclick="location.href='/targumon/'"><span class="tb-i">🗣️</span><span>תרגומון</span></button>
+  <button type="button" class="tb-mid" onclick="quickOpen()"><span class="tb-i">⚡</span><span data-en="Quick">מהיר</span></button>
+  <button type="button" onclick="openAlertPanel()"><span class="tb-i">📢</span><span id="tb-badge" class="tb-b" style="display:none;"></span><span data-en="Alerts">התראות</span></button>
+  <button type="button" onclick="openSideMenu()"><span class="tb-i tb-w">☰</span><span data-en="More">עוד</span></button>
+</nav>
 <!-- 🔴 Community Alerts Button -->
 <div id="alert-fab" onclick="openAlertPanel()"
   style="position:fixed;bottom:22px;left:22px;z-index:9000;
