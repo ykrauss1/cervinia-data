@@ -37,6 +37,13 @@
   @keyframes wkh{0%,100%{transform:scale(.8)}50%{transform:scale(1.35)}}
   .heard{min-height:1.3em;margin:-4px auto 10px;text-align:center;font-size:.86rem;color:#5f6b78;font-style:italic;max-width:30em}
   .heard.got{color:#0b6b2e;font-style:normal;font-weight:700}
+  .autoc{display:block;margin:-6px auto 10px;font:inherit;font-size:.8rem;border:0;background:none;color:#c5221f;cursor:pointer;text-decoration:underline}
+  .hist .hh{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px}
+  .hist .hh h3{margin:0}
+  .hist .del{background:none;border:0;color:#ffd5d0;font-size:.8rem;padding:2px 4px;text-decoration:underline}
+  .hist .chip{display:inline-flex;align-items:center;gap:2px;background:rgba(255,255,255,.16);border-radius:16px}
+  .hist .chip button{background:none}
+  .hist .chip .x{padding:5px 9px 5px 4px;opacity:.75}
   .row{display:flex;gap:8px}
   .inp{flex:1;min-width:0;position:relative;display:flex}
   .inp input{padding-left:38px !important}
@@ -78,8 +85,9 @@
     <button id="mic" class="mic" type="button" aria-label="לחץ ודבר">🎤</button>
     <div id="st" class="st">לחץ ודבר: "איך אומרים להסביר?"</div>
     <div id="heard" class="heard" aria-live="polite"></div>
+    <button type="button" id="autoc" class="autoc" hidden>✕ ביטול</button>
     <div class="opts">
-      <button type="button" id="wake" class="wake" aria-pressed="false">👂 הקשבה רציפה: אומרים "תרגם לי…" בלי ללחוץ</button>
+      <button type="button" id="wake" class="wake" aria-pressed="false">👂 הקשבה רציפה: אומרים מילה, בלי ללחוץ</button>
       <button type="button" id="snd" class="wake" aria-pressed="true">🔊 התשובה גם בקול</button>
     </div>
     <form id="f" class="row" autocomplete="off">
@@ -99,13 +107,13 @@
       </div>
     </div>
   </div>
-  <div class="hist" id="hist" hidden><h3>מילים קודמות</h3><div class="chips" id="chips"></div></div>
+  <div class="hist" id="hist" hidden><div class="hh"><h3>מילים קודמות</h3><button type="button" id="hdel" class="del">🗑️ מחק הכל</button></div><div class="chips" id="chips"></div></div>
   <details class="tip">
     <summary>איך פותחים אותו ברגע?</summary>
     <div>
       • <b>בטלפון:</b> בתפריט הדפדפן בוחרים "הוספה למסך הבית" או "התקנה". על המסך יופיע סמל "תרגומון", והוא נפתח ומקשיב מיד.<br>
       • <b>בקול, באנדרואיד:</b> אחרי ההתקנה אפשר לומר לעוזר של גוגל "פתח תרגומון", ואז לשאול.<br>
-      • <b>הקשבה רציפה:</b> לוחצים פעם אחת על "👂 הקשבה רציפה", ומשם אומרים "תרגם לי את המילה להסביר" (או "תרגומון, איך אומרים להסביר?") בלי ללחוץ. שיחה רגילה בחדר לא נשלחת: רק משפט שמתחיל ב"תרגם לי" או ב"תרגומון". זה עובד כל עוד התרגומון פתוח והמסך דולק (המסך לא נכבה מעצמו בזמן הזה). כשהמסך נכבה או כשעוברים לאפליקציה אחרת, הדפדפן מפסיק להקשיב: זו מגבלה של הטלפון, לא של התרגומון. כדאי לחבר לחשמל.<br>
+      • <b>הקשבה רציפה:</b> לוחצים פעם אחת על "👂 הקשבה רציפה", ומשם פשוט אומרים את המילה. אחרי הפסקה של שתי שניות היא מתורגמת מעצמה ("✕ ביטול" עוצר). "תרגם לי…" או "תרגומון…" נשלחים מיד. הנקודה על הכפתור: ירוקה כשהוא מקשיב, אדומה ופועמת כשהוא שומע דיבור. זה עובד כל עוד התרגומון פתוח והמסך דולק (המסך לא נכבה מעצמו בזמן הזה). כשהמסך נכבה או כשעוברים לאפליקציה אחרת, הדפדפן מפסיק להקשיב: זו מגבלה של הטלפון, לא של התרגומון. כדאי לחבר לחשמל.<br>
       • המילים הקודמות נשמרות רק בטלפון שלך. התרגום נעשה אוטומטית ועלול לטעות לפעמים.
     </div>
   </details>
@@ -144,10 +152,14 @@ document.addEventListener('touchend', unlockSpeech, true);
 function sayIt(slow) { if (!last || !last.w) return; var en = last.dir !== 'en-he'; speak(last.w, en ? 'en-US' : 'he-IL', slow ? 0.6 : 0.9); }
 
 // ── asking ──
+var busyAt = 0, nextQ = '';
 async function ask(text) {
   text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-  if (!text || busy) return;
-  busy = true; st('מחפש…');
+  if (!text) { st('אין מה לתרגם: אמור או כתוב מילה.', true); return; }
+  autoCancel();
+  // one question at a time; a new one waits for the one that is out (Yossi, 25.12: "תרגם" did nothing)
+  if (busy && Date.now() - busyAt < 20000) { nextQ = text; st('מחפש… ואחר כך: ' + text); return; }
+  busy = true; busyAt = Date.now(); st('מחפש: ' + text + '…');
   var ctrl = new AbortController(), to = setTimeout(function () { ctrl.abort(); }, 15000);
   try {
     var r = await fetch(URL_T, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'word', text: text }), signal: ctrl.signal });
@@ -160,7 +172,11 @@ async function ask(text) {
     st('לחץ שוב כדי לשאול על מילה אחרת');
   } catch (e) {
     st(navigator.onLine === false ? 'אין חיבור לאינטרנט.' : 'לא הצלחתי לקבל תשובה. נסה שוב.', true);
-  } finally { clearTimeout(to); busy = false; if (WAKE.on && !WAKE.speaking) setTimeout(wakeRound, 600); }
+  } finally {
+    clearTimeout(to); busy = false;
+    if (nextQ) { var nq = nextQ; nextQ = ''; setTimeout(function () { ask(nq); }, 50); }
+    else if (WAKE.on && !WAKE.speaking) setTimeout(wakeRound, 600);
+  }
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function show(o, fresh) {
@@ -188,9 +204,21 @@ function remember(o) {
 }
 function paintHist() {
   var h = hist(); $('hist').hidden = !h.length;
-  $('chips').innerHTML = h.map(function (x, i) { return '<button type="button" data-i="' + i + '"><bdi>' + esc(x.q) + '</bdi> · <bdi>' + esc(x.w) + '</bdi></button>'; }).join('');
+  $('chips').innerHTML = h.map(function (x, i) { return '<span class="chip"><button type="button" data-i="' + i + '"><bdi>' + esc(x.q) + '</bdi> · <bdi>' + esc(x.w) + '</bdi></button><button type="button" class="x" data-x="' + i + '" aria-label="מחק">✕</button></span>'; }).join('');
+  var d = $('hdel'); d.dataset.sure = ''; d.textContent = '🗑️ מחק הכל';
 }
-$('chips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) show(hist()[+b.dataset.i], false); });
+function histPut(h) { try { localStorage.setItem('tgHist', JSON.stringify(h)); } catch (e) {} paintHist(); }
+$('chips').addEventListener('click', function (e) {
+  var x = e.target.closest('button[data-x]');
+  if (x) { var h = hist(); h.splice(+x.dataset.x, 1); histPut(h); return; }
+  var b = e.target.closest('button[data-i]'); if (b) show(hist()[+b.dataset.i], false);
+});
+// "מחק הכל" asks once on the button itself (no browser dialog)
+$('hdel').addEventListener('click', function () {
+  var d = $('hdel');
+  if (d.dataset.sure !== '1') { d.dataset.sure = '1'; d.textContent = 'בטוח? לחץ שוב למחיקה'; setTimeout(function () { if (d.dataset.sure === '1') { d.dataset.sure = ''; d.textContent = '🗑️ מחק הכל'; } }, 4000); return; }
+  histPut([]);
+});
 
 // what went wrong with the microphone, in words
 function srErr(e) {
@@ -207,12 +235,19 @@ function micAsk() {
 }
 // ── listening: Hebrew first; an English question is caught too ("how do you say...") ──
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, on = false;
-function listen() {
+var micTry = 0;
+function listen(retry) {
   if (!SR) { st('הדפדפן הזה לא מקשיב. אפשר לכתוב את המילה.', true); $('t').focus(); return; }
   if (on) { try { rec.stop(); } catch (e) {} return; }
+  autoCancel();
+  // a phone keeps the last recogniser a moment after it ends: let it go before a new one starts (Yossi, 25.12:
+  // a second tap on the blue button did nothing)
+  if (rec && !retry) { var old = rec; rec = null; try { old.abort(); } catch (e) {} setTimeout(function () { listen(true); }, 250); on = true; $('mic').classList.add('on'); st('רגע…'); return; }
+  if (!retry) micTry = 0;
+  on = false;
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
   rec = new SR(); rec.lang = 'he-IL'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
-  var said = '', started = false, failed = false;
+  var said = '', started = false, failed = false, t0 = Date.now();
   // pressed at once: the browser may first ask for the microphone, and that can take a while
   on = true; $('mic').classList.add('on'); st('רגע…');
   micAsk().then(function (q) { if (!started && q) st('אשר את המיקרופון בחלון שנפתח בראש הדפדפן.'); });
@@ -227,17 +262,22 @@ function listen() {
     said = ''; for (var i = 0; i < ev.results.length; i++) said += ev.results[i][0].transcript;
     $('t').value = said;
   };
+  var errCode = '';
   rec.onerror = function (ev) {
-    clearTimeout(guard);
+    clearTimeout(guard); errCode = ev.error;
     if (ev.error === 'aborted') return;
     failed = true; st(srErr(ev.error), ev.error !== 'no-speech');
   };
   rec.onend = function () {
     clearTimeout(guard); on = false; $('mic').classList.remove('on');
-    if (said.trim()) ask(said);
-    else { if (!failed) st('לחץ ודבר: "איך אומרים להסביר?"'); if (WAKE.on) setTimeout(wakeRound, 400); }
+    if (said.trim()) { ask(said); return; }
+    // ended within a second, before a word, with no real error: the phone was not ready - try once more by itself
+    if (Date.now() - t0 < 1200 && micTry < 1 && (!errCode || errCode === 'aborted' || errCode === 'no-speech')) { micTry++; rec = null; setTimeout(function () { listen(true); }, 300); return; }
+    rec = null;
+    if (!failed) st(WAKE.on ? 'מקשיב. אמור מילה' : 'לחץ ודבר: "איך אומרים להסביר?"');
+    if (WAKE.on) setTimeout(wakeRound, 400);
   };
-  try { rec.start(); } catch (e) { st('לחץ על המיקרופון ודבר.'); }
+  try { rec.start(); } catch (e) { clearTimeout(guard); on = false; $('mic').classList.remove('on'); rec = null; st('המיקרופון עוד תפוס. לחץ שוב בעוד רגע.', true); }
 }
 // ── always listening: "תרגומון, ..." starts a question with no tap (Yossi, 24.12) ──
 // Only while the page is open and the screen is on: a web page cannot listen in the background.
@@ -247,6 +287,19 @@ var WAKE = { on: false, rec: null, lock: null, armed: 0, speaking: false };
 var WAKE_RE = /(?:ת[וּ]?רג[וּ]?מון|תירגומון|טרגומון|targumon)[\s,.:!?־-]*/i;
 // "תרגם לי ..." alone also wakes it (Yossi, 24.12): the whole phrase from "תרגם" goes to the service.
 var TRIG_RE = /(?:^|[\s,.:!?־-])((?:ת?תרגם|תרגמי|תתרגמי)\s+לי)(?=$|[\s,.:!?־-])[\s,.:!?־-]*(.*)$/;
+// continuous listening (Yossi, 25.12): what is heard goes into the box, and after a short pause it is
+// translated by itself; "✕ ביטול" stops it. "תרגם לי…" and "תרגומון…" still go at once.
+var AUTO = { t: null, iv: null };
+function autoCancel() { if (AUTO.t) clearTimeout(AUTO.t); if (AUTO.iv) clearInterval(AUTO.iv); AUTO.t = AUTO.iv = null; var c = $('autoc'); if (c) c.hidden = true; }
+function autoSend(text) {
+  autoCancel();
+  text = String(text || '').trim(); if (!text) return;
+  $('t').value = text; clrPaint();
+  var n = 2, c = $('autoc');
+  heard('✓ שמעתי: ' + text + ' · מתרגם בעוד ' + n + '…', true); if (c) c.hidden = false;
+  AUTO.iv = setInterval(function () { n--; if (n > 0) heard('✓ שמעתי: ' + text + ' · מתרגם בעוד ' + n + '…', true); }, 1000);
+  AUTO.t = setTimeout(function () { autoCancel(); try { if (WAKE.rec) WAKE.rec.abort(); } catch (e) {} ask($('t').value || text); }, 2000);
+}
 function heard(t, got) { var e = $('heard'); if (!e) return; e.textContent = t || ''; e.className = 'heard' + (got ? ' got' : ''); }
 function hearing(on) { var w = $('wake'); if (w) w.classList.toggle('hear', !!on); }
 function wakeStop() {
@@ -256,14 +309,15 @@ function wakeStop() {
   try { if (WAKE.lock) WAKE.lock.release(); } catch (e) {}
   WAKE.lock = null;
   $('wake').classList.remove('on'); $('wake').setAttribute('aria-pressed', 'false');
-  $('wake').textContent = '👂 הקשבה רציפה: אומרים "תרגם לי…" בלי ללחוץ';
+  $('wake').textContent = '👂 הקשבה רציפה: אומרים מילה, בלי ללחוץ';
   st('לחץ ודבר: "איך אומרים להסביר?"');
 }
 async function wakeLock() {
   try { if ('wakeLock' in navigator && !WAKE.lock && document.visibilityState === 'visible') WAKE.lock = await navigator.wakeLock.request('screen'); } catch (e) {}
 }
 function wakeRound() {
-  if (!WAKE.on || WAKE.speaking || on || busy || document.visibilityState !== 'visible') return;
+  if (!WAKE.on || WAKE.speaking || document.visibilityState !== 'visible') return;
+  if (on || busy || WAKE.rec) { setTimeout(wakeRound, 800); return; } // the mic or a question is out: listen again after it
   var r = new SR(); r.lang = 'he-IL'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
   r.onspeechstart = function () { hearing(true); };
   r.onspeechend = function () { hearing(false); };
@@ -271,7 +325,7 @@ function wakeRound() {
   r.onresult = function (ev) {
     for (var i = ev.resultIndex; i < ev.results.length; i++) {
       // the words as they come, so the reader sees that he is heard
-      if (!ev.results[i].isFinal) { var it = ev.results[i][0].transcript.trim(); if (it) heard('שומע: ' + it); continue; }
+      if (!ev.results[i].isFinal) { var it = ev.results[i][0].transcript.trim(); if (it) { autoCancel(); heard('שומע: ' + it); } continue; }
       var t = ev.results[i][0].transcript.trim(), m = WAKE_RE.exec(t);
       hearing(false); if (t) heard('שומע: ' + t);
       var g = !m && TRIG_RE.exec(t);
@@ -283,6 +337,8 @@ function wakeRound() {
         WAKE.armed = Date.now(); heard('✓ שמעתי "' + m[0].trim() + '". עכשיו המילה', true); st('כן? שאל: "איך אומרים…"'); if (soundOn()) speak('כן?', 'he-IL', 1);
       } else if (WAKE.armed && Date.now() - WAKE.armed < 9000) {
         WAKE.armed = 0; heard('✓ שמעתי: ' + t, true); $('t').value = t; try { r.abort(); } catch (e) {} ask(t); return;
+      } else if (t) {
+        autoSend(t);
       }
     }
   };
@@ -297,9 +353,10 @@ function wakeToggle() {
   if (!SR) { st('הדפדפן הזה לא מקשיב. אפשר לכתוב את המילה.', true); return; }
   if (WAKE.on) { wakeStop(); return; }
   WAKE.on = true;
+  if (on && rec) { try { rec.abort(); } catch (e) {} } // the single mic gives way to the continuous listening
   $('wake').classList.add('on'); $('wake').setAttribute('aria-pressed', 'true');
   $('wake').textContent = '👂 מקשיב · לחץ לעצירה';
-  st('אמור: "תרגם לי…" או "תרגומון, איך אומרים להסביר?"');
+  st('אמור מילה, למשל "להסביר". אחרי הפסקה קצרה היא מתורגמת');
   heard('הנקודה הירוקה: מקשיב. אדומה ופועמת: שומע מישהו מדבר');
   wakeLock(); wakeRound();
 }
@@ -312,7 +369,7 @@ speak = function (text, lang, rate) {
   var t0 = Date.now(), iv = setInterval(function () {
     if (Date.now() - t0 < 700 || ((window.speechSynthesis && speechSynthesis.speaking) && Date.now() - t0 < 8000)) return;
     clearInterval(iv); WAKE.speaking = false;
-    if (WAKE.on) { if (!busy) st('מקשיב. אמור: "תרגם לי…"'); setTimeout(wakeRound, 300); }
+    if (WAKE.on) { if (!busy) st('מקשיב. אמור מילה נוספת'); setTimeout(wakeRound, 300); }
   }, 250);
 };
 document.addEventListener('visibilitychange', function () {
@@ -322,7 +379,13 @@ document.addEventListener('visibilitychange', function () {
 });
 $('wake').addEventListener('click', wakeToggle);
 $('mic').addEventListener('click', function () { if (WAKE.on) { try { if (WAKE.rec) WAKE.rec.abort(); } catch (e) {} } listen(); });
-$('f').addEventListener('submit', function (e) { e.preventDefault(); ask($('t').value); });
+$('f').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var v = $('t').value.trim();
+  if (!v) { var h = ($('heard').textContent || '').replace(/^(שומע|✓ שמעתי):\s*/, '').replace(/\s*·.*$/, '').trim(); if (h && !/^הנקודה/.test(h)) v = h; }
+  ask(v);
+});
+$('autoc').addEventListener('click', function () { autoCancel(); heard('בוטל. אמור מילה אחרת, או ערוך ולחץ "תרגם"'); });
 // the box (Yossi, 24.12): ✕ empties it, and after an answer a tap in the box marks the old word, so typing replaces it
 function clrPaint() { $('clr').hidden = !$('t').value; }
 $('t').addEventListener('input', clrPaint);
