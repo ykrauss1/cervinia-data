@@ -287,3 +287,9 @@ chats must know.
   optional note; kept in localStorage carShotMarks (cleared with the photos). Drawn in the compare tab (#csd-all), in "the whole
   car in one picture" (a row after the first) and as car-marks.png in the ZIP. img/cars/diagram.png is Yossi's Gemini drawing;
   CSD_VIEWS boxes are its five views in that picture's pixels - a new drawing needs new boxes. Not in WHATS_NEW until Yossi checked it.
+
+## Set up on 26.12.2026 (Play testing weeks, TEMPORARY)
+- Opened from the Google Play app (?app=android2 or referrer android-app://il.co.cervinialive; _inPlayApp / _playAppMark):
+  the header clock (#local-clock-time) turns green, a green line "✓ נפתח דרך האפליקציה מ-Google Play" heads the side menu,
+  and the version badge gets "✓ app". Testers use it to know they are in the app (Play counts only the app). Remove after
+  production access is granted, with Yossi's OK.
