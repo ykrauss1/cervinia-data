@@ -312,6 +312,8 @@ chats must know.
   taken on each insurer's own site on 27.12 (Harel, Phoenix, Migdal, Clal, PassportCard, AIG; one traveller aged 63, Italy, 6 days),
   base + winter sports, the hire-car excess waiver (limit / price), age bands (jump at 61; extensions cost the same at any age),
   PassportCard's pay-on-the-spot card against the others' app refunds. openInsCmp() opens it (car card #car-musts link, GUIDES, site search).
+  Redesigned 27.12 (Yossi: an age of 63 looked odd): a switch "גיל 25 עד 60 / גיל 61 עד 70" (insAge) between two tables (.ic-tbl, CSS before
+  .prep-h), live quotes for age 31 (a family member, with his consent) and 63; rows sorted by base + winter sports; the lowest in each column green.
 - The cost calculator has a row "ביטוח נסיעות" (_costIns) from texts.json cost_ref.ins_usd (USD a traveller a day). The fold and
   cost_ref.ins_usd hold the same figures: change both together. A scheduled task re-checks the prices monthly and emails Yossi.
 - The cost film (media/cost-demo.mp4) was made before this row: re-make it when Yossi asks.
