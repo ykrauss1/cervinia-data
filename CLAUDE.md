@@ -314,6 +314,10 @@ chats must know.
   PassportCard's pay-on-the-spot card against the others' app refunds. openInsCmp() opens it (car card #car-musts link, GUIDES, site search).
   Redesigned 27.12 (Yossi: an age of 63 looked odd): a switch "גיל 25 עד 60 / גיל 61 עד 70" (insAge) between two tables (.ic-tbl, CSS before
   .prep-h), live quotes for age 31 (a family member, with his consent) and 63; rows sorted by base + winter sports; the lowest in each column green.
+- Insurance calculator (27.12, Yossi) at the top of #ins-cmp (#icc, insCalc / insCalcInit): dates (prefilled from tripDates), travellers
+  up to 60 / 61-70, ski days, car days, the contract's excess, cancellation / luggage, and an offer of one's own -> each company's price
+  from texts.json cost_ref.ins_usd.co (per-company daily rates of the live quotes; null = not checked), with a link to its own site
+  (verified_urls.json; GoatCounter event ins/<k>). What covers all that was asked comes first; the timeline's insurance step opens it.
 - The cost calculator has a row "ביטוח נסיעות" (_costIns) from texts.json cost_ref.ins_usd (USD a traveller a day). The fold and
   cost_ref.ins_usd hold the same figures: change both together. A scheduled task re-checks the prices monthly and emails Yossi.
 - The cost film (media/cost-demo.mp4) was made before this row: re-make it when Yossi asks.

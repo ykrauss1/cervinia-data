@@ -2060,6 +2060,32 @@ M6.1 15.5l-3.2.9M6.1 15.5l-.9 3.2M17.9 8.5l3.2.9M17.9 8.5l.9-3.2'/></svg>") no-r
 /* A sub-heading in #16314f on #fafbfc sits a shade away from the body's #444
    and reads as another bold sentence rather than a heading. Blue and a rule
    under it give the eye something to stop on when scanning a long fold. */
+/* Insurance calculator (Yossi, 27.12) */
+.icc { background: #f6f9fd; border: 1px solid #dfe7f1; border-radius: 14px; padding: 10px 11px 8px; margin-bottom: 12px; }
+.icc-h { font-weight: bold; color: #0b3d70; font-size: 0.9rem; margin-bottom: 8px; }
+.icc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; align-items: end; }
+.icc-grid label { display: flex; flex-direction: column; font-size: 0.74rem; color: #46566a; font-weight: bold; gap: 3px; }
+.icc-grid label small { font-weight: normal; color: #8592a2; font-size: 0.68rem; margin-top: -2px; }
+.icc-grid input, .icc-grid select { font: inherit; font-size: 0.84rem; font-weight: normal; padding: 6px 8px; border: 1px solid #cfdcec; border-radius: 9px; background: #fff; color: #1d2a38; min-width: 0; }
+.icc-wide { grid-column: 1 / -1; }
+.icc-adds { display: flex; gap: 16px; margin: 9px 2px 4px; font-size: 0.78rem; color: #333; }
+.icc-adds label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+.icc-own { margin: 4px 0 8px; font-size: 0.76rem; }
+.icc-own summary { color: #0b63c5; cursor: pointer; padding: 3px 0; }
+.icc-own .icc-grid { margin-top: 6px; }
+.icc-meta { font-size: 0.72rem; color: #6c7a8a; margin: 4px 2px 6px; text-wrap: pretty; }
+.icc-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; background: #fff; border: 1px solid #e3eaf3; border-radius: 11px; padding: 8px 10px; margin-bottom: 6px; }
+.icc-row.first { border-color: #8fd0a2; background: #f1faf3; }
+.icc-row.own { border-style: dashed; }
+.icc-n { font-weight: bold; color: #1d2a38; font-size: 0.84rem; }
+.icc-p { font-weight: bold; font-size: 1rem; color: #0b3d70; text-align: end; }
+.icc-row.first .icc-p { color: #136c2e; }
+.icc-d { grid-column: 1 / -1; font-size: 0.7rem; color: #6c7a8a; line-height: 1.5; }
+.icc-d bdi { white-space: nowrap; }
+.icc-w { grid-column: 1 / -1; font-size: 0.7rem; color: #b3261e; line-height: 1.5; }
+.icc-go { grid-column: 1 / -1; justify-self: start; font-size: 0.74rem; font-weight: bold; color: #0b63c5; text-decoration: none; padding: 2px 0; }
+.icc-part { font-size: 0.74rem; font-weight: bold; color: #8a5a00; margin: 10px 2px 5px; }
+.ic-subh { font-weight: bold; color: #0b3d70; font-size: 0.84rem; margin: 4px 0 4px; }
 /* Insurance comparison (Yossi, 27.12: "design it better") */
 .ic-sub { font-size: 0.74rem; color: #777; margin-bottom: 8px; text-wrap: pretty; }
 .ic-age { display: flex; gap: 6px; margin-bottom: 8px; }
@@ -2530,7 +2556,7 @@ html[data-panel] #skiAreasModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.317';
+  var v='v19.318';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -3688,9 +3714,28 @@ Card cover is often &lt;b&gt;basic only&lt;/b&gt;, with winter sports as a paid 
           </div>
         </details>
 
-        <details class="fold he-only" id="ins-cmp" style="margin-bottom:10px;">
+        <details class="fold he-only" id="ins-cmp" style="margin-bottom:10px;" ontoggle="if(this.open)insCalcInit()">
           <summary><svg class="fold-ico" viewBox="0 0 128 128" aria-hidden="true"><use href="#ico-shield"/></svg>ביטוח נסיעות: השוואת מחירים מאתרי החברות</summary>
           <div class="fold-body" style="font-size:0.81rem;color:#444;line-height:1.85;">
+            <div class="icc" id="icc">
+              <div class="icc-h">🧮 מחשבון: כמה יעלה לי?</div>
+              <div class="icc-grid">
+                <label>יציאה<input type="date" id="icc-go" onchange="insCalc()"></label>
+                <label>חזרה<input type="date" id="icc-back" onchange="insCalc()"></label>
+                <label>מבוטחים עד גיל 60<input type="number" id="icc-y" min="0" max="12" value="1" inputmode="numeric" oninput="insCalc()"></label>
+                <label>מבוטחים בני 61 עד 70<input type="number" id="icc-o" min="0" max="12" value="0" inputmode="numeric" oninput="insCalc()"></label>
+                <label>ימי סקי<input type="number" id="icc-ski" min="0" max="60" value="5" inputmode="numeric" oninput="insCalc()"></label>
+                <label>ימי רכב שכור<small>0 = בלי רכב</small><input type="number" id="icc-car" min="0" max="60" value="0" inputmode="numeric" oninput="insCalc()"></label>
+                <label class="icc-wide">ההשתתפות העצמית בחוזה הרכב<small>כמה חברת ההשכרה תגבה אחרי תאונה (כתוב בחוזה)</small>
+                  <select id="icc-need" onchange="insCalc()"><option value="0">לא יודע</option><option value="1500">עד $1,500</option><option value="2000">עד $2,000</option><option value="2500">עד $2,500</option><option value="6000">יותר מ-$2,500</option></select></label>
+              </div>
+              <div class="icc-adds"><label><input type="checkbox" id="icc-canc" onchange="insCalc()"> ביטול נסיעה</label><label><input type="checkbox" id="icc-lug" onchange="insCalc()"> כבודה</label></div>
+              <details class="icc-own"><summary>יש לך כבר הצעה מחברה אחרת או מכרטיס האשראי?</summary>
+                <div class="icc-grid"><label>מאיפה<input type="text" id="icc-own-n" maxlength="30" dir="auto" placeholder="למשל: כרטיס האשראי" oninput="insCalc()"></label><label>מחיר כולל בדולרים<input type="number" id="icc-own-p" min="0" step="0.01" inputmode="decimal" oninput="insCalc()"></label></div>
+              </details>
+              <div id="icc-out" aria-live="polite"></div>
+            </div>
+            <div class="ic-subh">המחירים שנבדקו באתרי החברות</div>
             <div class="ic-sub">מחירים חיים מאתר כל חברה, <bdi>27/12/2026</bdi> · נוסע אחד · איטליה · 6 ימים (ראשון עד שישי) · בדולרים</div>
             <div class="ic-age" role="group" aria-label="גיל הנוסע">
               <button type="button" class="on" data-age="y" aria-pressed="true" onclick="insAge('y')">גיל 25 עד 60</button><button type="button" data-age="o" aria-pressed="false" onclick="insAge('o')">גיל 61 עד 70</button>
@@ -20273,6 +20318,7 @@ function _tlDone() { try { return JSON.parse(localStorage.getItem('tlDone') || '
 function tlTick(id, on) { var d = _tlDone(); if (on) d[id] = 1; else delete d[id]; try { localStorage.setItem('tlDone', JSON.stringify(d)); } catch (e) {} packRender(); _nsRender(); }
 function tlGo(k) {
   if (k === 'insure') {
+    if (window.LANG !== 'en') { openInsCmp(); return; }   // the insurance calculator (Hebrew site)
     openPlanner('prep');
     var s = document.getElementById('ins-sum'), d = s && s.closest('details');
     if (d) { d.open = true; setTimeout(function () { try { s.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }, 400); }
@@ -22197,7 +22243,7 @@ var GUIDES = [
     ['🧭', 'מה מתאים לי? · 6 שאלות', "What's right for me? · 6 questions", function () { openGuide(); }],
     ['🏔️', "היכרות עם צ'רוויניה", 'Getting to know Cervinia', function () { openM('whyModal'); }],
     ['💶', 'כמה זה יעלה', 'What it will cost', function () { openCost('free'); }],
-    ['🛡️', 'ביטוח נסיעות: השוואת מחירים, ספורט חורף ורכב שכור', 'Travel insurance compared', function () { openInsCmp(); }, 'he'],
+    ['🛡️', 'ביטוח נסיעות: מחשבון והשוואת מחירים, ספורט חורף ורכב שכור', 'Travel insurance compared', function () { openInsCmp(); }, 'he'],
     ['🗺️', 'תכנון הטיול', 'Plan the trip', function () { openM('hotelModal'); }],
     ['📅', 'ציר הזמן: כל ההכנות לפי תאריכים', 'The timeline: every step by date', function () { openLists('time'); }],
     ['📋', 'רשימות: אריזה, לפני הנסיעה, נחיתה, יום סקי', 'Lists: packing, before the trip, landing, ski day', function () { openLists('pack'); }],
@@ -23373,6 +23419,65 @@ function _costFlights() {
 // texts.json → cost_ref: orders of magnitude from booking-site averages and
 // budget guides (see its _comment). A suggestion says it is one; the reader's
 // own numbers - the lodging budget he typed, a row he edits - always win.
+// The insurance calculator (Yossi, 27.12): the trip's days, travellers by age band, ski days, car days and the
+// excess in the car contract -> each company's price from texts.json cost_ref.ins_co (dollars a traveller a day,
+// from the live quotes), cheapest first, with a link to the company's own site. Car cover is one policy a car;
+// a company whose limit is under the contract's excess is said so in red (Harel moves to its $6,000 tier).
+function _iccNum(id) { var e = document.getElementById(id); var v = e ? parseFloat(e.value) : NaN; return isFinite(v) && v > 0 ? v : 0; }
+function _iccMoney(v) { return '<span dir="ltr">$' + (Math.round(v * 100) / 100).toFixed(v >= 100 ? 0 : 2).replace(/\.00$/, '') + '</span>'; }
+function insCalcInit() {
+  var g = document.getElementById('icc-go'), b = document.getElementById('icc-back');
+  if (!g || g.dataset.init) return; g.dataset.init = '1';
+  var d = _td(), today = new Date().toISOString().slice(0, 10);
+  if (d.go && d.go >= today) { g.value = d.go; if (d.back) b.value = d.back; }
+  else { g.value = _tdAddDays(today, 14); b.value = _tdAddDays(today, 19); }
+  insCalc();
+}
+function insCalc() {
+  var out = document.getElementById('icc-out'); if (!out) return;
+  var r = window._texts && window._texts.cost_ref && window._texts.cost_ref.ins_usd, co = r && r.co;
+  if (!co) { out.innerHTML = ''; return; }
+  var g = document.getElementById('icc-go').value, b = document.getElementById('icc-back').value;
+  var days = g && b ? Math.round((Date.parse(b) - Date.parse(g)) / 86400000) + 1 : 0;
+  var ny = _iccNum('icc-y'), no = _iccNum('icc-o'), n = ny + no;
+  if (days < 1 || days > 90 || !n) { out.innerHTML = '<div class="icc-meta">בחר תאריך יציאה וחזרה ולפחות נוסע אחד.</div>'; return; }
+  var ski = Math.min(_iccNum('icc-ski'), days), car = Math.min(_iccNum('icc-car'), days), need = +document.getElementById('icc-need').value || 0;
+  var canc = document.getElementById('icc-canc').checked, lug = document.getElementById('icc-lug').checked;
+  var rows = co.map(function (c) {
+    var p = 0, d = [], w = [], miss = false;
+    var base = days * (ny * c.base[0] + no * c.base[1]); p += base; d.push('בסיס ' + _iccMoney(base));
+    if (ski) { var s = ski * (ny * c.ski[0] + no * c.ski[1]); p += s; d.push('ספורט חורף ' + _iccMoney(s)); }
+    if (car) {
+      var t = c.car[0];
+      if (need) c.car.forEach(function (x) { if ((t[0] || 0) < need && x[0] && x[0] >= need) t = x; });
+      var cp = car * t[1]; p += cp;
+      d.push('רכב ' + _iccMoney(cp) + (t[0] ? ' (כיסוי עד <span dir="ltr">$' + t[0].toLocaleString('en-US') + '</span>)' : ''));
+      if (!t[0]) w.push('לא ראינו באתר עד איזה סכום מכוסה הרכב: לבדוק בפוליסה.');
+      else if (need && t[0] < need && (miss = true)) w.push('הכיסוי לרכב רק עד $' + t[0].toLocaleString('en-US') + ', פחות מההשתתפות העצמית בחוזה.');
+    }
+    if (canc) { if (c.canc) { var cc = days * (ny * c.canc[0] + no * c.canc[1]); p += cc; d.push('ביטול ' + _iccMoney(cc)); } else { miss = true; w.push('ביטול נסיעה: המחיר לא נבדק, לא נכלל.'); } }
+    if (lug) { if (c.lug != null) { var lg = days * n * c.lug; p += lg; d.push('כבודה ' + _iccMoney(lg)); } else { miss = true; w.push('כבודה: המחיר לא נבדק, לא נכלל.'); } }
+    if (car && c.noteCar) d.push(c.noteCar);
+    if (ski && no && c.noteOld) w.push(c.noteOld + '.');
+    if (c.note) d.push(c.note);
+    return { c: c, p: p, d: d, w: w, ok: !miss };
+  });
+  var on = (document.getElementById('icc-own-n').value || '').trim(), op = _iccNum('icc-own-p');
+  if (op) rows.push({ own: true, ok: true, c: { n: on || 'ההצעה שלך' }, p: op, d: ['המחיר שהזנת'], w: [] });
+  // first what covers everything that was asked, cheapest first; then the rest (a missing price or too low a car cover)
+  rows.sort(function (a, b) { return (b.ok - a.ok) || (a.p - b.p); });
+  // the age-70 limit on winter sports is a "no" for a traveller over 70 only: here everyone is up to 70, so it stays a note
+  var h = '<div class="icc-meta">' + days + ' ימים · ' + n + (n === 1 ? ' נוסע' : ' נוסעים') + (ski ? ' · ספורט חורף ל-' + ski + ' ימים' : '') + (car ? ' · רכב ל-' + car + ' ימים' : '') + '. הערכה לפי המחיר ליום שראינו; המחיר הסופי באתר החברה.</div>';
+  var parted = false;
+  rows.forEach(function (x, i) {
+    if (!x.ok && !parted) { parted = true; h += '<div class="icc-part">לא כוללות את כל מה שבחרת:</div>'; }
+    h += '<div class="icc-row' + (i === 0 && x.ok ? ' first' : '') + (x.own ? ' own' : '') + '"><span class="icc-n">' + esc(x.c.n) + '</span><span class="icc-p">' + _iccMoney(x.p) + '</span>'
+      + '<span class="icc-d">' + x.d.map(function (t) { return '<bdi>' + t + '</bdi>'; }).join(' · ') + '</span>'
+      + (x.w.length ? '<span class="icc-w">' + x.w.map(esc).join('<br>') + '</span>' : '')
+      + (x.c.url ? '<a class="icc-go" href="' + x.c.url + '" target="_blank" rel="noopener" onclick="_gcEvent(\'ins/' + x.c.k + '\')">לאתר ' + esc(x.c.n) + ' ←</a>' : '') + '</div>';
+  });
+  out.innerHTML = h;
+}
 // The insurance comparison's age switch (27.12): two tables, one shown.
 function insAge(a) {
   document.querySelectorAll('#ins-cmp .ic-tbl').forEach(function (t) { t.hidden = t.dataset.age !== a; });
@@ -23384,7 +23489,7 @@ function openInsCmp() {
   openPlanner('prep');
   setTimeout(function () {
     var c = document.getElementById('ins-cmp'); if (!c) return;
-    c.open = true; c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    c.open = true; insCalcInit(); c.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, 350);
 }
 
@@ -36332,7 +36437,7 @@ const SEARCH_INDEX = [
   { text: 'ציוד גוגלס משקפי סקי מעיל מכנסיים ביגוד תרמי גרביים כפפות שכבות מה לקנות אריזה הכנות לפני הנסיעה', action: "openPlanner('prep')", icon: '🧳', label: 'הכנות לפני הנסיעה' },
   { text: 'סים איסים eSIM גלישה בחו"ל חבילת גלישה חבילת חו"ל נדידה רומינג אינטרנט בטלפון שיחות לארץ שיחות לחו"ל הסים המעופף airalo', action: "_openPrepFold('prep-sim')", icon: '📶', label: 'גלישה ושיחות בחו"ל' },
   { text: 'ביטוח ספורט חורף חובה צד שלישי קנס קסדה חוק איטליה חילוץ', action: "openPlanner('prep')", icon: '🛡️', label: 'ביטוח וקסדה — חובה בחוק' },
-  { text: 'ביטוח נסיעות השוואה מחיר הראל הפניקס מגדל כלל פספורטכארד פספורט קארד AIG ביטול השתתפות עצמית רכב שכור ספורט חורף גיל', action: 'openInsCmp()', icon: '📊', label: 'ביטוח נסיעות: השוואת מחירים' },
+  { text: 'מחשבון ביטוח נסיעות השוואה מחיר הראל הפניקס מגדל כלל פספורטכארד פספורט קארד AIG ביטול השתתפות עצמית רכב שכור ספורט חורף גיל', action: 'openInsCmp()', icon: '📊', label: 'ביטוח נסיעות: מחשבון והשוואת מחירים' },
   { text: 'סנובורד גלשן מגני פרקי כף יד רגל קדמית regular goofy', action: "openM('rentalModal')", icon: '🏂', label: 'סנובורד' },
   { text: 'מגפי סקי מגלשיים פלקס מידה DIN מקלות השכרה', action: "openM('rentalModal')", icon: '🎿', label: 'הציוד הכבד' },
   { text: 'וויז wizz כרטיס חבילה טרולי מזוודה מושב priority flex לואו קוסט', action: "openWizzGuide()", icon: '🎫', label: 'וויז — איזו חבילה לקנות' },
