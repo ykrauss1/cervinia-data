@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>תרגומון · איך אומרים באנגלית</title>
-<meta name="description" content="תרגומון: אומרים או כותבים מילה בעברית ומקבלים מיד איך אומרים אותה באנגלית, בכתב ובקול. גם הפוך. מבית CerviniaLive.">
+<title>תרגומון · תרגם לי</title>
+<meta name="description" content="תרגומון: אומרים או כותבים מילה בעברית ומקבלים מיד איך אומרים אותה באנגלית או באיטלקית, בכתב ובקול. גם הפוך. מבית CerviniaLive.">
 <meta name="theme-color" content="#123e6b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -124,7 +124,7 @@
     <div>
       • <b>בטלפון:</b> בתפריט הדפדפן בוחרים "הוספה למסך הבית" או "התקנה". על המסך יופיע סמל "תרגומון", והוא נפתח ומקשיב מיד.<br>
       • <b>בקול, באנדרואיד:</b> אחרי ההתקנה אפשר לומר לעוזר של גוגל "פתח תרגומון", ואז לשאול.<br>
-      • <b>הקשבה רציפה:</b> לוחצים פעם אחת על "👂 הקשבה רציפה", ומשם פשוט אומרים את המילה. אחרי הפסקה של שתי שניות היא מתורגמת מעצמה ("✕ ביטול" עוצר). "תרגם לי…" או "תרגומון…" נשלחים מיד. הנקודה על הכפתור: ירוקה כשהוא מקשיב, אדומה ופועמת כשהוא שומע דיבור. זה עובד כל עוד התרגומון פתוח והמסך דולק (המסך לא נכבה מעצמו בזמן הזה). כשהמסך נכבה או כשעוברים לאפליקציה אחרת, הדפדפן מפסיק להקשיב: זו מגבלה של הטלפון, לא של התרגומון. כדאי לחבר לחשמל.<br>
+      • <b>הקשבה רציפה:</b> לוחצים פעם אחת על "👂 הקשבה רציפה", ומשם פשוט אומרים את המילה. אחרי הפסקה של שתי שניות היא מתורגמת מעצמה ("✕ ביטול" עוצר). "תרגם לי…" (או "תרגם…") ו"תרגומון…" נשלחים מיד. אפשר גם לומר את השפה: "תרגם לי לאיטלקית מגפי סקי" או "חנות להשכרת סקי באנגלית", והתרגומון עובר אליה. הנקודה על הכפתור: ירוקה כשהוא מקשיב, אדומה ופועמת כשהוא שומע דיבור. זה עובד כל עוד התרגומון פתוח והמסך דולק (המסך לא נכבה מעצמו בזמן הזה). כשהמסך נכבה או כשעוברים לאפליקציה אחרת, הדפדפן מפסיק להקשיב: זו מגבלה של הטלפון, לא של התרגומון. כדאי לחבר לחשמל.<br>
       • המילים הקודמות נשמרות רק בטלפון שלך. התרגום נעשה אוטומטית ועלול לטעות לפעמים.
     </div>
   </details>
@@ -177,9 +177,26 @@ function tgt(o) { return String((o && o.dir) || 'he-en').split('-')[1] || 'en'; 
 function sayIt(slow) { if (!last || !last.w) return; speak(last.w, LANGV[tgt(last)] || 'en-US', slow ? 0.6 : 0.9); }
 
 // ── asking ──
+// (27.12, Yossi) The language can be said in the phrase: "תרגם לי לאנגלית חנות להשכרת סקי", "חנות להשכרת
+// סקי באיטלקית", "איטלקית: מגפי סקי". The last language named wins and the switch follows it; the language
+// word and the "תרגם (לי)" in front are taken out, unless nothing would be left. The English page has only
+// Italian <-> English, so there the words are only taken out.
+var LANG_RE = /(?:^|[\s,.:!?־-])((?:ל|ב|של\s+)?(?:אנגלית|אינגלית|איטלקית|אטלקית)|(?:in|to|into)\s+(?:english|italian))(?=$|[\s,.:!?־-])/gi;
+var LEAD_RE = /^[\s,.:!?־-]*(?:ת?תרגם|ת?תרגמי|תרגמו)(?:\s+(?:לי|לנו))?(?=$|[\s,.:!?־-])[\s,.:!?־-]*/;
+function langOf(w) { return /איטל|אטל|italian/i.test(w) ? 'it' : 'en'; }
+function readAsk(text) {
+  var t = String(text || ''), m, to = null, cut = t;
+  LANG_RE.lastIndex = 0;
+  while ((m = LANG_RE.exec(t))) to = langOf(m[1]);
+  if (to) cut = t.replace(LANG_RE, ' ');
+  cut = cut.replace(LEAD_RE, '').replace(/^[\s,.:!?־-]+|[\s,.:!?־-]+$/g, '').replace(/\s+/g, ' ');
+  if (!cut) { cut = t.replace(LEAD_RE, '').trim() || t.trim(); to = null; } // only a language word: that is the word asked
+  if (to && UI !== 'en' && to !== TO) { TO = to; try { localStorage.setItem('tgTo', TO); } catch (e) {} toPaint(); }
+  return cut;
+}
 var busyAt = 0, nextQ = '';
 async function ask(text) {
-  text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  text = readAsk(String(text || '').replace(/\s+/g, ' ').trim()).slice(0, 80);
   if (!text) { st(L('אין מה לתרגם: אמור או כתוב מילה.','Nothing to translate: say or type a word.'), true); return; }
   autoCancel();
   // one question at a time; a new one waits for the one that is out (Yossi, 25.12: "תרגם" did nothing)
@@ -322,7 +339,8 @@ function listen() {
 var WAKE = { on: false, rec: null, lock: null, armed: 0, speaking: false };
 var WAKE_RE = /(?:ת[וּ]?רג[וּ]?מון|תירגומון|טרגומון|targumon)[\s,.:!?־-]*/i;
 // "תרגם לי ..." alone also wakes it (Yossi, 24.12): the whole phrase from "תרגם" goes to the service.
-var TRIG_RE = /(?:^|[\s,.:!?־-])((?:ת?תרגם|תרגמי|תתרגמי)\s+לי)(?=$|[\s,.:!?־-])[\s,.:!?־-]*(.*)$/;
+// (27.12, Yossi: "be forgiving") "תרגם", "תתרגם", "תרגמי", "תרגמו", with or without "לי" / "לנו".
+var TRIG_RE = /(?:^|[\s,.:!?־-])((?:ת?תרגם|ת?תרגמי|תרגמו)(?:\s+(?:לי|לנו))?)(?=$|[\s,.:!?־-])[\s,.:!?־-]*(.*)$/;
 // continuous listening (Yossi, 25.12): what is heard goes into the box, and after a short pause it is
 // translated by itself; "✕ ביטול" stops it. "תרגם לי…" and "תרגומון…" still go at once.
 var AUTO = { t: null, iv: null };
@@ -454,7 +472,7 @@ function toPaint() {
   [].forEach.call(document.querySelectorAll('#tos button'), function (b) { b.classList.toggle('on', b.dataset.to === TO); b.setAttribute('aria-pressed', b.dataset.to === TO ? 'true' : 'false'); });
   var it = TO === 'it';
   $('t').placeholder = UI === 'en' ? 'or type a word, in English or Italian' : (it ? 'או כתוב מילה, בעברית או באיטלקית' : 'או כתוב מילה, בעברית או באנגלית');
-  document.title = UI === 'en' ? 'Targumon · say it in Italian' : (it ? 'תרגומון · איך אומרים באיטלקית' : 'תרגומון · איך אומרים באנגלית');
+  document.title = UI === 'en' ? 'Targumon · say it in Italian' : 'תרגומון · תרגם לי';
 }
 $('tos').addEventListener('click', function (e) {
   var b = e.target.closest('button[data-to]'); if (!b || b.dataset.to === TO) return;

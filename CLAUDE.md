@@ -315,4 +315,7 @@ chats must know.
 - The cost calculator has a row "ביטוח נסיעות" (_costIns) from texts.json cost_ref.ins_usd (USD a traveller a day). The fold and
   cost_ref.ins_usd hold the same figures: change both together. A scheduled task re-checks the prices monthly and emails Yossi.
 - The cost film (media/cost-demo.mp4) was made before this row: re-make it when Yossi asks.
-- tf-translate: SKI_GLOSSARY (exact Hebrew = Italian = English ski words) goes into both Italian word prompts. Yossi deploys it.
+- tf-translate: SKI_GLOSSARY (exact Hebrew = Italian = English ski words) goes into both Italian word prompts. Deployed by Yossi 27.12 (seggiovia -> רכבל כסאות checked).
+- Targumon phrase reading (27.12, Yossi: "be forgiving"): readAsk() in targumon/index.html takes a language said in the phrase
+  ("תרגם לי לאיטלקית ...", "... באנגלית", "איטלקית: ...") - the last one named wins and the switch TO follows it - and takes out the
+  language word and a leading "תרגם/תתרגם/תרגמי/תרגמו (לי/לנו)". TRIG_RE no longer needs "לי". Page title "תרגומון · תרגם לי" (both languages).
