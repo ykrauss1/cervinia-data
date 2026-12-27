@@ -129,6 +129,38 @@ function wordPrompt(text: string) {
   );
 }
 
+// (27 Dec) The Hebrew page, Italian chosen: Hebrew (or English) into Italian, Italian into Hebrew.
+function wordPromptHeIt(text: string) {
+  return (
+    `An Israeli on a ski holiday in Italy needs a word in Italian. He said (speech to text, may have small errors): ` +
+    `"${text.replace(/"/g, "'")}". Find the word or short phrase he asks about, ignoring words like ` +
+    `"תרגומון", "איך אומרים", "באיטלקית", "מה זה", "בבקשה". If it is Hebrew or English, give the everyday Italian for it ` +
+    `(dir "he-it" or "en-it"); if it is Italian, give the Hebrew (dir "it-he"). For a verb in the infinitive give the Italian infinitive. ` +
+    `Return ONLY valid JSON, no markdown: {"q":"<the word he asked about, as he meant it>","dir":"he-it" or "en-it" or "it-he",` +
+    `"w":"<the translation, 1-4 words>","alt":"<one other common way to say it, or empty>",` +
+    `"say":"<only when w is Italian: the SOUND of the Italian w spelled in Hebrew letters with niqqud where it helps, e.g. grazie -> גְרַצְיֶה, scarponi -> סְקַרְפּוֹנִי; empty if w is Hebrew>",` +
+    `"ex":"<one short everyday example sentence using w, in the language of w>",` +
+    `"exh":"<that example in Hebrew if w is Italian, else empty>"}. ` +
+    `If you cannot tell what word he means, return {"q":"","w":""}.`
+  );
+}
+
+// (27 Dec) The English page: English into Italian, Italian into English. Hebrew plays no part.
+function wordPromptEnIt(text: string) {
+  return (
+    `A traveller on a ski holiday in Italy needs a word in Italian. He said or typed (speech to text, may have small errors): ` +
+    `"${text.replace(/"/g, "'")}". Find the word or short phrase he asks about, ignoring words like ` +
+    `"how do you say", "in Italian", "what is", "please", "translate". If it is English, give the everyday Italian ` +
+    `(dir "en-it"); if it is Italian, give the English (dir "it-en"). ` +
+    `Return ONLY valid JSON, no markdown: {"q":"<the word he asked about, as he meant it>","dir":"en-it" or "it-en",` +
+    `"w":"<the translation, 1-4 words>","alt":"<one other common way to say it, or empty>",` +
+    `"say":"<only when w is Italian: a simple English-letters guide to saying it, stressed syllable in capitals, e.g. grazie -> GRAHT-see-eh; empty if w is English>",` +
+    `"ex":"<one short everyday example sentence using w, in the language of w>",` +
+    `"exh":"<that example in English if w is Italian, else empty>"}. ` +
+    `If you cannot tell what word he means, return {"q":"","w":""}.`
+  );
+}
+
 // The site's own texts, for the admin editor. They carry HTML, **bold**,
 // emoji and Latin place names, and all of it has to come back where it was.
 function sitePrompt(text: string) {
@@ -569,7 +601,10 @@ Deno.serve(async (req) => {
       const text = String(body.text || "").replace(/\s+/g, " ").trim();
       if (!text) return J({ ok: false, error: "text required" }, 400, origin);
       if (text.length > MAX_TEXT.word) return J({ ok: false, error: "text too long" }, 400, origin);
-      prompt = wordPrompt(text);
+      // to: "en" (default) or "it"; ui: "he" (default) or "en" - the English page goes English <-> Italian (27 Dec)
+      const to = body.to === "it" ? "it" : "en";
+      const ui = body.ui === "en" ? "en" : "he";
+      prompt = ui === "en" ? wordPromptEnIt(text) : to === "it" ? wordPromptHeIt(text) : wordPrompt(text);
       maxTokens = MAX_TOKENS.word;
 
     } else if (kind === "skitime") {

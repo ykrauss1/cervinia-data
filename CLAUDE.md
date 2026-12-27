@@ -270,6 +270,10 @@ chats must know.
   it stops and translates by itself; 8 s with no word -> "לא שמעתי כלום"; then blue again. Every start has its own number
   (micSess) and an old recogniser's events are ignored - they used to switch a new one off ("one tap did nothing, two did").
   On Android the last result holds the whole phrase (it repeats the earlier words), elsewhere the results are joined.
+- Languages (Yossi, 27.12): the Hebrew page has a switch "לאנגלית / לאיטלקית" (TO, localStorage tgTo); the English page
+  (?lang=en, or the site's cl_lang) goes English <-> Italian only (UI 'en', words in tgHistEn, mic en-US). The request
+  carries to/ui; tf-translate picks wordPrompt / wordPromptHeIt / wordPromptEnIt and answers dir he-en, en-he, he-it,
+  en-it, it-he or it-en; the voice follows the target (LANGV). The bottom bar shows it on the English site too ("Italian").
 - kind "word" (80 chars in, 260 tokens out) is in supabase/functions/tf-translate/index.ts; Yossi deploys it from the
   Supabase dashboard. Until then the page says "התרגומון עוד לא פעיל בשרת".
 - "👂 הקשבה רציפה" (24.12, Yossi): continuous SpeechRecognition rounds (WAKE in targumon/index.html); a phrase with
@@ -293,3 +297,12 @@ chats must know.
   the header clock (#local-clock-time) turns green, a green line "✓ נפתח דרך האפליקציה מ-Google Play" heads the side menu,
   and the version badge gets "✓ app". Testers use it to know they are in the app (Play counts only the app). Remove after
   production access is granted, with Yossi's OK.
+
+## Set up on 27.12.2026 (arrows and toggles, Yossi: "always do it this way")
+- A list that scrolls sideways gets sxArrows(list) (index.html, by the footer guides): a round arrow on each side, drawn like
+  the list's chips (drawn chevrons - a text arrow gets mirrored in RTL), shown only while there is more that way; the edge
+  fades only on that side. The list's parent must be position:relative. The footer guides use it; use it for every new one.
+- A button that opens something closes it on a second tap. The bottom bar: tbToggle('menu' | 'quick' | 'alerts'); while a
+  window it opened is up, body.tb-front keeps the bar above it (the window gets bottom padding).
+- Phone "more readings" button (#bar-more-btn): words centred (padding both sides for the share icon), a drawn chevron in a
+  small circle that turns over, "פחות נתונים" when open; with the resort shut (.bm-shut) only "עוד נתונים" beside the red mark.

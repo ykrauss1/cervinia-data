@@ -1444,7 +1444,10 @@ th { background: #f8f9fa; font-size: 0.9rem; color: #555; }
 #tabbar { position:fixed; left:0; right:0; bottom:0; z-index:9500; display:flex; direction:rtl; background:#0a192f;
   border-top:1px solid rgba(255,255,255,0.12); box-shadow:0 -2px 12px rgba(0,0,0,0.35); padding:4px 2px calc(4px + env(safe-area-inset-bottom)); }
 html[dir=ltr] #tabbar { direction:ltr; }
-html[lang=en] #tabbar .tb-he { display:none; }
+body.tb-front #tabbar { z-index:11002; }
+body.tb-front #quickModal, body.tb-front #alertModal { padding-bottom:64px; box-sizing:border-box; }
+body.tb-front #side-menu { padding-bottom:64px; box-sizing:border-box; }
+@media (min-width:769px) { body.tb-front #quickModal, body.tb-front #alertModal { padding-bottom:72px; } }
 #tabbar button { flex:1; border:0; background:none; font:inherit; font-size:0.66rem; font-weight:600; color:rgba(255,255,255,0.85);
   display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 0; cursor:pointer; position:relative; white-space:nowrap; }
 #tabbar .tb-i { font-size:1.3rem; line-height:1; }
@@ -2339,6 +2342,16 @@ html[dir=rtl] [dir=auto]:placeholder-shown { direction: rtl; text-align: right; 
     font: 600 0.72rem inherit; font-family: inherit; cursor: pointer; }
   #live-data-bar #bar-more-closed { background: #e74c3c; color: #fff; border-radius: 4px; padding: 0 6px; font-weight: 700; }
   body:not(.bar-more-open) #live-data-bar :is(#bar-top-cell, #bar-wind-cell, #bar-gust-wrap, #bar-snow-cell, #bar-sky-cell, #bar-hours-cell) { display: none !important; }
+  /* 27.12 (Yossi): the words in the middle, a drawn chevron in a small circle that turns over when open, "פחות נתונים" when open */
+  #live-data-bar #bar-more-btn { padding-inline: 44px !important; gap: 7px; }
+  #live-data-bar #bar-more-btn .bm-a { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.3); color: #fff; transition: transform .2s; }
+  #live-data-bar #bar-more-btn .bm-t2 { display: none; }
+  #live-data-bar #bar-more-closed { white-space: nowrap; }
+  #live-data-bar #bar-more-btn .bm-t { white-space: nowrap; }
+  #live-data-bar #bar-more-btn.bm-shut .bm-l { display: none; }
+  body.bar-more-open #live-data-bar #bar-more-btn .bm-t { display: none; }
+  body.bar-more-open #live-data-bar #bar-more-btn .bm-t2 { display: inline; }
   body.bar-more-open #live-data-bar #bar-more-btn .bm-a { transform: rotate(180deg); }
   body.bar-more-open #live-data-bar #bar-more-btn { order: 11; }
   /* rows as tall as what is in them: with equal rows (1fr) the fold button took a whole tile's height (Yossi, 20.12) */
@@ -2494,7 +2507,7 @@ html[data-panel] #kidsModal .panel-share:not(.inline) { top: -40px !important; i
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.313';
+  var v='v19.314';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2703,7 +2716,7 @@ html[data-panel] #kidsModal .panel-share:not(.inline) { top: -40px !important; i
 
 
         <!-- on a phone the first three readings show, the rest in a fold (Rabinovitz: "the first screen is too full", 20.12) -->
-        <button type="button" id="bar-more-btn" onclick="barMore()" aria-expanded="false"><span id="bar-more-closed" style="display:none;" data-en="Closed now ·">סגור עכשיו ·</span> <span class="bm-t" data-en="More readings: top, wind, snow, hours">עוד נתונים: פסגה, רוח, שלג, שעות</span> <span class="bm-a">▾</span></button>
+        <button type="button" id="bar-more-btn" onclick="barMore()" aria-expanded="false"><span id="bar-more-closed" style="display:none;" data-en="Closed now ·">סגור עכשיו ·</span> <span class="bm-t"><span data-en="More readings">עוד נתונים</span><span class="bm-l" data-en=": top, wind, snow, hours">: פסגה, רוח, שלג, שעות</span></span><span class="bm-t2" data-en="Fewer readings">פחות נתונים</span><span class="bm-a" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 4.2 6 8.2 10 4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
         <!-- today's status to the trip group (Yossi, 21.12; wording approved) -->
         <button type="button" id="bar-share" onclick="barShare()" aria-label="שלח לקבוצת הנסיעה" data-en-aria-label="Send to your trip group">📤</button>
       </div>
@@ -3037,21 +3050,30 @@ html[data-panel] #kidsModal .panel-share:not(.inline) { top: -40px !important; i
     footer { background:#2b313b !important; }
     #foot-guides { position:relative; }
     #foot-guides .fg-list { flex-wrap:nowrap !important; overflow-x:auto; justify-content:flex-start !important; scrollbar-width:none;
-      padding:1px 0 2px; -webkit-mask-image:linear-gradient(to right, transparent 0, #000 48px); mask-image:linear-gradient(to right, transparent 0, #000 48px); }
-    html[dir=ltr] #foot-guides .fg-list { -webkit-mask-image:linear-gradient(to left, transparent 0, #000 48px); mask-image:linear-gradient(to left, transparent 0, #000 48px); }
+      padding:1px 0 2px; }
     #foot-site { background:none !important; }
     #foot-guides .fg-list::-webkit-scrollbar { display:none; }
     #foot-guides .fg-more { display:inline-block !important; }
-    #fg-arrow { position:absolute; left:6px; bottom:14px; z-index:2; width:28px; height:28px; border-radius:50%; border:0; background:#fff; color:#2b313b;
-      font-size:11px; cursor:pointer; box-shadow:0 1px 6px rgba(0,0,0,0.4); display:flex; align-items:center; justify-content:center; padding:0; }
-    html[dir=ltr] #fg-arrow { left:auto; right:6px; transform:scaleX(-1); }
+    /* 27.12 (Yossi): a sideways list has a round arrow on each side, drawn like its own chips, and only where there is more
+       to see; the edge fades only on that side. sxArrows(list) in the script below - use it for every list that scrolls sideways. */
+    .sx-arr { position:absolute; z-index:2; width:30px; height:30px; margin-top:-15px; border-radius:50%; padding:0; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; font:700 17px/1 system-ui, sans-serif;
+      border:1px solid rgba(255,255,255,0.28); background:#343b46; color:rgba(255,255,255,0.92); box-shadow:0 0 0 5px #31373f; direction:ltr; unicode-bidi:isolate; }
+    .sx-arr:hover { background:#414a57; color:#fff; }
+    .sx-arr[hidden] { display:none !important; }
+    .sx-arr.sx-s { right:2px; } .sx-arr.sx-e { left:2px; }
+    html[dir=ltr] .sx-arr.sx-s { right:auto; left:2px; } html[dir=ltr] .sx-arr.sx-e { left:auto; right:2px; }
+    .sx-list.sx-fs { -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 44px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 44px), transparent); }
+    .sx-list.sx-fe { -webkit-mask-image:linear-gradient(to left, #000 calc(100% - 44px), transparent); mask-image:linear-gradient(to left, #000 calc(100% - 44px), transparent); }
+    .sx-list.sx-fs.sx-fe { -webkit-mask-image:linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent); mask-image:linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
+    html[dir=ltr] .sx-list.sx-fs { -webkit-mask-image:linear-gradient(to left, #000 calc(100% - 44px), transparent); mask-image:linear-gradient(to left, #000 calc(100% - 44px), transparent); }
+    html[dir=ltr] .sx-list.sx-fe { -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 44px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 44px), transparent); }
     footer .wa-row { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin:0 auto 14px; }
     footer .wa-row a { font-size:0.78rem; font-weight:700; padding:6px 13px; border-radius:16px; text-decoration:none; white-space:nowrap; }
     footer .wa-row #footer-updates { background:#25d366; color:#fff; }
     footer .wa-row .wa-chat { color:#7fe3a6; border:1px solid rgba(127,227,166,0.5); }
   </style>
   <nav id="foot-guides" aria-label="מדריכים" data-en-aria-label="Guides">
-    <button type="button" id="fg-arrow" aria-label="עוד מדריכים" data-en-aria-label="More guides" onclick="var l=this.parentNode.querySelector('.fg-list');l.scrollBy({left:(document.documentElement.dir==='ltr'?1:-1)*l.clientWidth*0.7,behavior:'smooth'})">◀</button>
     <span class="fg-head" role="button" tabindex="0" onclick="openGuides()" onkeydown="if(event.key==='Enter')openGuides()" data-en="🧰 Everything the site can do →">🧰 כל מה שהאתר יודע לעשות ←</span>
     <div class="fg-list">
     <a href="skipass/" data-guide="skipass" data-en="Ski pass and prices" class="fg-chip">סקי פס ומחירים</a>
@@ -3073,6 +3095,38 @@ html[data-panel] #kidsModal .panel-share:not(.inline) { top: -40px !important; i
     </div>
   </nav>
   <script>
+  // A sideways list gets a round arrow at each end, shown only while there is more that way (Yossi, 27.12).
+  // The list's parent must be position:relative; the arrows sit at the list's middle height.
+  function sxArrows(list) {
+    if (!list || list._sx) return; list._sx = 1;
+    var box = list.parentNode, rtl = function () { return document.documentElement.dir !== 'ltr'; };
+    list.classList.add('sx-list');
+    function mk(cls, he, en, dirSign) {
+      var b = document.createElement('button'); b.type = 'button'; b.dir = 'ltr'; b.className = 'sx-arr ' + cls; b.hidden = true;
+      b.setAttribute('aria-label', document.documentElement.lang === 'en' ? en : he);
+      b.onclick = function () { list.scrollBy({ left: dirSign() * list.clientWidth * 0.7, behavior: 'smooth' }); };
+      box.appendChild(b); return b;
+    }
+    // start = where the list begins (right in Hebrew); end = the far side
+    var bs = mk('sx-s', 'הקודמים', 'Previous', function () { return rtl() ? 1 : -1; });
+    var be = mk('sx-e', 'עוד', 'More', function () { return rtl() ? -1 : 1; });
+    function paint() {
+      var max = list.scrollWidth - list.clientWidth, x = Math.abs(list.scrollLeft);   // RTL scrollLeft runs 0 .. -max
+      var atS = x < 4, atE = x > max - 4 || max < 4;
+      bs.hidden = atS; be.hidden = atE;
+      // drawn chevrons, not characters: a text arrow gets mirrored in right-to-left text
+      var cvL = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M8 1.5 3.5 6 8 10.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      var cvR = cvL.replace('M8 1.5 3.5 6 8 10.5', 'M4 1.5 8.5 6 4 10.5');
+      var s1 = rtl() ? cvR : cvL, e1 = rtl() ? cvL : cvR;
+      if (bs._a !== s1) { bs.innerHTML = s1; bs._a = s1; } if (be._a !== e1) { be.innerHTML = e1; be._a = e1; }
+      list.classList.toggle('sx-fs', !atS); list.classList.toggle('sx-fe', !atE);
+      var y = list.offsetTop + list.offsetHeight / 2 + 'px'; bs.style.top = be.style.top = y;
+    }
+    list.addEventListener('scroll', paint, { passive: true });
+    window.addEventListener('resize', paint);
+    setTimeout(paint, 0); setTimeout(paint, 600);
+  }
+  document.addEventListener('DOMContentLoaded', function () { sxArrows(document.querySelector('#foot-guides .fg-list')); });
   // in English the guides are the English pages
   (function () { try { if (document.documentElement.getAttribute('lang') !== 'en') return;
     var a = document.querySelectorAll('#foot-guides a[data-guide]');
@@ -9308,6 +9362,7 @@ function closeSideMenu() {
   if (m) { m.classList.remove('on'); m.setAttribute('aria-hidden', 'true'); }
   if (o) o.classList.remove('on');
   if (b) b.setAttribute('aria-expanded', 'false');
+  document.body.classList.remove('tb-front');
   if (typeof _unlockBodyScroll === 'function') _unlockBodyScroll();
   else document.body.style.overflow = '';
 }
@@ -9593,6 +9648,7 @@ function closeM(id) {
   // next reader finds a panel with somebody else's word lit up in it.
   if (typeof clearSearchMarks === 'function') clearSearchMarks();
   const m = document.getElementById(id); if (m) m.style.display = 'none';
+  if (id === 'quickModal' || id === 'alertModal') document.body.classList.remove('tb-front');
   if (id === 'placeModal' && typeof placeVideosStop === 'function') placeVideosStop();   // a hidden player goes on playing
   if ((id === 'webcamModal' || id === 'hermonModal') && typeof wcamStopAll === 'function') wcamStopAll();   // the same for the live streams
   var b = document.getElementById('modal-float-x'); if (b) b.classList.remove('on');
@@ -22113,7 +22169,7 @@ var GUIDES = [
     ['👨‍👩‍👧', "צ'רוויניה עם ילדים", 'Cervinia with children', function () { openM('kidsModal'); }],
     ['🌙', "צ'רוויניה עם לילה בצרמט", 'Cervinia with a night in Zermatt', function () { openM('zermattStayModal'); }],
     ['💬', 'פורום', 'Forum', function () { PANEL_ACTIONS.forum(); }],
-    ['🗣️', 'תרגומון: נתקעת עם מילה באנגלית? אומרים אותה ושומעים', 'Targumon: a Hebrew word into English, by voice', function () { location.href = '/targumon/'; }, 'he'],
+    ['🗣️', 'תרגומון: נתקעת עם מילה באנגלית או באיטלקית? אומרים אותה ושומעים', 'Targumon: a word in Italian, by voice', function () { location.href = '/targumon/' + (window.LANG === 'en' ? '?lang=en' : ''); }],
     ['❓', 'עזרה', 'Help', function () { helpOpen(''); }]
   ]]
 ];
@@ -22131,7 +22187,7 @@ var QUICK = [
     ['🚨', 'מספרי חירום', 'Emergency numbers', function () { openParkEmergency(); }]
   ]],
   ['בכפר ובדרך', 'In the village and on the way', [
-    ['🗣️', 'תרגומון: איך אומרים באנגלית', 'Targumon: say it in English', function () { location.href = '/targumon/'; }],
+    ['🗣️', 'תרגומון: איך אומרים באנגלית או באיטלקית', 'Targumon: say it in Italian', function () { location.href = '/targumon/' + (window.LANG === 'en' ? '?lang=en' : ''); }],
     ['🎤', 'לשאול את העוזר', 'Ask the assistant', function () { askOpen(); }],
     ['📤', 'לשלוח את מצב היום לקבוצה', 'Send today to the trip group', function () { barShare(); }],
     ['🚗', 'מצב הכביש עכשיו', 'The road now', function () { openM('parkingModal'); setTimeout(function () { switchParkTab('parking'); var r = document.getElementById('road-live'); if (r) r.scrollIntoView({ block: 'start' }); }, 120); }],
@@ -22155,6 +22211,20 @@ function _quickRel() {
   var d = new Date().getDay(); return d === 4 || d === 5;
 }
 function quickOpen() { quickPaint(); openM('quickModal'); }
+// The bar's buttons open and close (Yossi, 27.12: a second tap on what opened something closes it). While a window that the
+// bar opened is up, the bar stays above it (body.tb-front) so that second tap can land.
+function tbToggle(k) {
+  var B = document.body;
+  if (k === 'menu') {
+    var m = document.getElementById('side-menu');
+    if (m && m.classList.contains('on')) { closeSideMenu(); return; }
+    openSideMenu(); B.classList.add('tb-front'); return;
+  }
+  var id = k === 'quick' ? 'quickModal' : 'alertModal', el = document.getElementById(id);
+  if (el && el.style.display && el.style.display !== 'none') { closeM(id); return; }
+  if (k === 'quick') quickOpen(); else openAlertPanel();
+  B.classList.add('tb-front');
+}
 // drawn on load too, so a link to cervinialive.co.il/#quick lands on a full window
 document.addEventListener('DOMContentLoaded', function () { try { quickPaint(); } catch (e) {} });
 function quickPaint() {
@@ -35893,6 +35963,7 @@ function renderLiveBar(d) {
   const hoursLbl = document.getElementById('bar-hours-label');
   if (closedEl) closedEl.style.display = mountainOpen ? 'none' : 'inline-block';
   var bmc = document.getElementById('bar-more-closed'); if (bmc) bmc.style.display = mountainOpen ? 'none' : 'inline';
+  var bmb = document.getElementById('bar-more-btn'); if (bmb) bmb.classList.toggle('bm-shut', !mountainOpen);   // short words beside the red mark
   if (hoursLbl) hoursLbl.style.display = 'inline';   // the label stays; the badge joins it
 
   // ── Forecast modal: snow points ──
@@ -41070,10 +41141,10 @@ window.addEventListener('load', function () { setTimeout(_frInviteBanner, 2500);
      It takes the place of the floating alerts button and of the quick-access pill; windows open above it. -->
 <nav id="tabbar" aria-label="קיצורים" data-en-aria-label="Shortcuts">
   <button type="button" onclick="PANEL_ACTIONS.navigate()"><span class="tb-i">🧭</span><span data-en="Navigate">ניווט</span></button>
-  <button type="button" class="tb-he" onclick="location.href='/targumon/'"><span class="tb-i tb-tg">🗣️</span><span>תרגומון</span></button>
-  <button type="button" class="tb-mid" onclick="quickOpen()"><span class="tb-i">⚡</span><span data-en="Quick">מהיר</span></button>
-  <button type="button" onclick="openAlertPanel()"><span class="tb-i">📢</span><span id="tb-badge" class="tb-b" style="display:none;"></span><span data-en="Alerts">התראות</span></button>
-  <button type="button" onclick="openSideMenu()"><span class="tb-i tb-w">☰</span><span data-en="More">עוד</span></button>
+  <button type="button" class="tb-he" onclick="location.href='/targumon/' + (window.LANG === 'en' ? '?lang=en' : '')"><span class="tb-i tb-tg">🗣️</span><span data-en="Italian">תרגומון</span></button>
+  <button type="button" class="tb-mid" onclick="tbToggle('quick')"><span class="tb-i">⚡</span><span data-en="Quick">מהיר</span></button>
+  <button type="button" onclick="tbToggle('alerts')"><span class="tb-i">📢</span><span id="tb-badge" class="tb-b" style="display:none;"></span><span data-en="Alerts">התראות</span></button>
+  <button type="button" onclick="tbToggle('menu')"><span class="tb-i tb-w">☰</span><span data-en="More">עוד</span></button>
 </nav>
 <!-- 🔴 Community Alerts Button -->
 <div id="alert-fab" onclick="openAlertPanel()"
