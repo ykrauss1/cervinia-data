@@ -129,6 +129,20 @@ function wordPrompt(text: string) {
   );
 }
 
+// (27 Dec, Yossi) Ski words must come out right: Italian instructors teach
+// Israelis with this page. The small model guessed "sci" for מגלשה and
+// "טלפריק" for seggiovia, so the basic words are given to it.
+const SKI_GLOSSARY =
+  `Ski words must be exact. When the word is one of these, use it (Hebrew = Italian = English): ` +
+  `מגלשיים = sci = skis; מגפי סקי = scarponi = ski boots; מקלות = bastoncini = poles; קסדה = casco = helmet; ` +
+  `משקפי סקי / גוגלס = maschera = goggles; מסלול (סקי) = pista = run/slope; מסלול כחול/אדום/שחור = pista blu/rossa/nera; ` +
+  `רכבל כסאות = seggiovia = chairlift; גונדולה (קרונית קטנה) = cabinovia = gondola; רכבל (קרון גדול) = funivia = cable car; ` +
+  `מעלית גרירה = skilift / sciovia = drag lift / T-bar; סקי פס = skipass = ski pass; קופה = biglietteria = ticket office; ` +
+  `מדריך סקי / מורה לסקי = maestro di sci = ski instructor; שיעור סקי = lezione di sci = ski lesson; בית ספר לסקי = scuola di sci = ski school; ` +
+  `השכרת ציוד = noleggio = rental; תור = coda = queue; שלג טרי = neve fresca = fresh snow; סנובורד = snowboard = snowboard; ` +
+  `חילוץ = soccorso = rescue; מסלול סגור = pista chiusa = closed run; מזחלת = slittino = sledge; מגלשה (במגרש משחקים) = scivolo = slide. ` +
+  `Never translate seggiovia as טלפריק; in a ski context a word near מגלשיים means skis. `;
+
 // (27 Dec) The Hebrew page, Italian chosen: Hebrew (or English) into Italian, Italian into Hebrew.
 function wordPromptHeIt(text: string) {
   return (
@@ -136,6 +150,7 @@ function wordPromptHeIt(text: string) {
     `"${text.replace(/"/g, "'")}". Find the word or short phrase he asks about, ignoring words like ` +
     `"תרגומון", "איך אומרים", "באיטלקית", "מה זה", "בבקשה". If it is Hebrew or English, give the everyday Italian for it ` +
     `(dir "he-it" or "en-it"); if it is Italian, give the Hebrew (dir "it-he"). For a verb in the infinitive give the Italian infinitive. ` +
+    SKI_GLOSSARY +
     `Return ONLY valid JSON, no markdown: {"q":"<the word he asked about, as he meant it>","dir":"he-it" or "en-it" or "it-he",` +
     `"w":"<the translation, 1-4 words>","alt":"<one other common way to say it, or empty>",` +
     `"say":"<only when w is Italian: the SOUND of the Italian w spelled in Hebrew letters with niqqud where it helps, e.g. grazie -> גְרַצְיֶה, scarponi -> סְקַרְפּוֹנִי; empty if w is Hebrew>",` +
@@ -152,6 +167,7 @@ function wordPromptEnIt(text: string) {
     `"${text.replace(/"/g, "'")}". Find the word or short phrase he asks about, ignoring words like ` +
     `"how do you say", "in Italian", "what is", "please", "translate". If it is English, give the everyday Italian ` +
     `(dir "en-it"); if it is Italian, give the English (dir "it-en"). ` +
+    SKI_GLOSSARY +
     `Return ONLY valid JSON, no markdown: {"q":"<the word he asked about, as he meant it>","dir":"en-it" or "it-en",` +
     `"w":"<the translation, 1-4 words>","alt":"<one other common way to say it, or empty>",` +
     `"say":"<only when w is Italian: a simple English-letters guide to saying it, stressed syllable in capitals, e.g. grazie -> GRAHT-see-eh; empty if w is English>",` +

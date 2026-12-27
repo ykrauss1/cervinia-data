@@ -306,3 +306,13 @@ chats must know.
   window it opened is up, body.tb-front keeps the bar above it (the window gets bottom padding).
 - Phone "more readings" button (#bar-more-btn): words centred (padding both sides for the share icon), a drawn chevron in a
   small circle that turns over, "פחות נתונים" when open; with the resort shut (.bm-shut) only "עוד נתונים" beside the red mark.
+
+## Set up on 27.12.2026 (travel insurance compared, Yossi)
+- Preparation pane: fold #ins-cmp "ביטוח נסיעות: השוואת מחירים מאתרי החברות" (Hebrew only), after the winter-sports fold: live quotes
+  taken on each insurer's own site on 27.12 (Harel, Phoenix, Migdal, Clal, PassportCard, AIG; one traveller aged 63, Italy, 6 days),
+  base + winter sports, the hire-car excess waiver (limit / price), age bands (jump at 61; extensions cost the same at any age),
+  PassportCard's pay-on-the-spot card against the others' app refunds. openInsCmp() opens it (car card #car-musts link, GUIDES, site search).
+- The cost calculator has a row "ביטוח נסיעות" (_costIns) from texts.json cost_ref.ins_usd (USD a traveller a day). The fold and
+  cost_ref.ins_usd hold the same figures: change both together. A scheduled task re-checks the prices monthly and emails Yossi.
+- The cost film (media/cost-demo.mp4) was made before this row: re-make it when Yossi asks.
+- tf-translate: SKI_GLOSSARY (exact Hebrew = Italian = English ski words) goes into both Italian word prompts. Yossi deploys it.
