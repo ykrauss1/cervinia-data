@@ -120,9 +120,10 @@ function wordPrompt(text: string) {
     `"${text.replace(/"/g, "'")}". Find what he wants translated - a word, a phrase or a whole sentence (often a question, e.g. "where is the nearest pizzeria") - ignoring words like ` +
     `"תרגומון", "איך אומרים", "באנגלית", "מה זה", "בבקשה". If it is Hebrew, give the everyday English for it; ` +
     `if it is English, give the Hebrew. For a Hebrew verb in the infinitive give the English verb with "to". ` +
+    SKI_GLOSSARY +
     `Return ONLY valid JSON, no markdown: {"q":"<the word he asked about, as he meant it>","dir":"he-en" or "en-he",` +
     `"w":"<the translation: for a word 1-4 words; for a sentence the WHOLE sentence, said naturally as a local would - never cut it down to one word>","alt":"<one other common way to say it, or empty>",` +
-    `"say":"<only when w is English: the SOUND of the English w spelled in Hebrew letters, e.g. to explain -> טוּ אֶקְסְפְּלֵיין, fork -> פוֹרְק; never the Hebrew word itself; empty if w is Hebrew>",` +
+    `"say":"<only when w is English: the SOUND of the English w (a whole sentence too) spelled in Hebrew letters, e.g. to explain -> טוּ אֶקְסְפְּלֵיין, fork -> פוֹרְק; never the Hebrew word itself; empty if w is Hebrew>",` +
     `"ex":"<one short everyday example sentence using w, in the language of w>",` +
     `"exh":"<that example in Hebrew if w is English, else empty>"}. ` +
     `For a sentence, "ex" and "exh" may be empty. If you cannot tell what he means, return {"q":"","w":""}.`
