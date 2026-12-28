@@ -2107,6 +2107,33 @@ M6.1 15.5l-3.2.9M6.1 15.5l-.9 3.2M17.9 8.5l3.2.9M17.9 8.5l.9-3.2'/></svg>") no-r
 .ic-key { font-size: 0.7rem; color: #7a8796; margin: 6px 2px 0; display: flex; gap: 5px; align-items: center; }
 .ic-dot { width: 10px; height: 10px; border-radius: 3px; background: #e8f6ec; border: 1px solid #a9d8b6; flex: none; }
 .ic-note { font-size: 0.74rem; color: #777; margin-top: 6px; text-wrap: pretty; }
+/* snow-chains guide and its button (28.12) */
+.chn-btn{display:flex;align-items:center;gap:6px;width:100%;margin:8px 0 2px;padding:10px 13px;border:none;border-radius:11px;
+  background:linear-gradient(135deg,#e8590c,#f08c00);color:#fff;font-weight:800;font-size:.86rem;cursor:pointer;font-family:inherit;
+  text-align:start;box-shadow:0 3px 10px rgba(232,89,12,.28);text-wrap:balance}
+.chn-btn span{margin-inline-start:auto}
+.chn-btn-s{width:auto;display:inline-flex;padding:6px 12px;font-size:.78rem;border-radius:16px;box-shadow:none}
+.chn-h{font-weight:bold;font-size:.96rem;color:#1a3a6c;margin:16px 0 7px}
+.chn-vids{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.chn-vids{grid-template-columns:1fr}}
+.chn-vid{border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#fff}
+.chn-vid .vid-play{display:block;position:relative;width:100%;aspect-ratio:16/9;padding:0;border:none;cursor:pointer;background:#0b1a2b center/cover no-repeat}
+.chn-play{position:absolute;inset:0;margin:auto;width:58px;height:40px;border-radius:10px;background:rgba(200,20,20,.9);color:#fff;font-size:1.2rem;display:flex;align-items:center;justify-content:center}
+.chn-vt{padding:8px 10px;font-size:.8rem;line-height:1.5}.chn-vt small{display:block;color:#888;font-size:.72rem}
+.chn-more{font-size:.78rem;color:#666;line-height:1.7;margin-top:7px}.chn-more a,#chn-footer a{color:#1a4b8c}
+.chn-list,.chn-steps{margin:0;padding-inline-start:20px;font-size:.83rem;color:#444;line-height:1.8}
+.chn-list li,.chn-steps li{margin-bottom:4px}
+.chn-steps li::marker{font-weight:bold;color:#e8590c}
+.chn-tip{margin-top:10px;font-size:.8rem;color:#5a4410;background:#fffaf0;border:1px solid #f0e0bc;border-radius:10px;padding:8px 11px}
+.chn-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.chn-links button{padding:6px 12px;border-radius:16px;border:1px solid #c5d8ee;background:#f3f8fe;color:#1a4f85;font-weight:700;font-size:.78rem;cursor:pointer;font-family:inherit}
+/* the lodging search's extra options, folded (28.12) */
+.stay-more{margin:0 0 14px;border:1px solid #e1e8ef;border-radius:10px;background:#fbfcfe}
+.stay-more>summary{cursor:pointer;padding:9px 12px;font-size:.82rem;font-weight:700;color:#3a5470;list-style:none}
+.stay-more>summary::-webkit-details-marker{display:none}
+.stay-more>summary::after{content:'▾';float:inline-end;color:#8aa0b6}
+.stay-more[open]>summary::after{content:'▴'}
+.stay-more-body{padding:2px 12px 10px}
 .prep-h { color: #0b63c5; font-weight: bold; font-size: 0.86rem;
           margin: 13px 0 4px; padding-bottom: 3px; border-bottom: 1.5px solid #dce9f6; }
 /* And a band between the five groups, so the law, the shopping, the gear,
@@ -2555,7 +2582,7 @@ html[data-panel] #webcamModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.318';
+  var v='v19.319';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -4638,22 +4665,26 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
         </label>
       </div>
       <div style="margin-bottom:12px;"></div>
+      <div id="rs-car" class="rs-row"></div>
+      <button onclick="searchCar()" style="width:100%;padding:16px 14px;color:white;border:none;border-radius:12px;font-size:1.08rem;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,40,100,0.28);letter-spacing:0.2px;background:linear-gradient(180deg,#3d5570,#2c3e50);" data-en="🔍 Search cars">
+        🔍 חפש רכב
+      </button>
+      <div id="car-results" style="display:none;margin-top:10px;"></div>
       <!-- What to settle when booking, where the booking is made (Yossi,
            29.11): it was only in the transport card, and reached from here
            only by "maybe no car?". -->
-      <div id="car-musts" style="background:#fffaf0;border:1px solid #f0e0bc;border-radius:11px;padding:10px 12px;margin-bottom:12px;font-size:0.8rem;color:#4a3a12;line-height:1.65;">
+      <div id="car-musts" style="background:#fffaf0;border:1px solid #f0e0bc;border-radius:11px;padding:10px 12px;margin:12px 0;font-size:0.8rem;color:#4a3a12;line-height:1.65;">
         <b style="display:block;margin-bottom:4px;color:#7a5a10;" data-en="🚗 Settle these when you book">🚗 מה לסגור בהזמנה</b>
         <div data-en="🛡️ &lt;b&gt;Excess-waiver insurance&lt;/b&gt; — a must, not an extra. In a travel policy it can usually be bought for the car days only.">🛡️ <b>ביטוח ביטול השתתפות עצמית</b> — חובה, לא תוספת. בביטוח הנסיעות אפשר בדרך כלל לקנות אותו רק לימי הרכב. <a href="#" class="he-only" onclick="openInsCmp();return false;" style="color:#1a73e8;font-weight:bold;">עד איזה סכום ובכמה, בכל חברה ←</a></div>
         <div data-en="⛓️ &lt;b&gt;Snow chains in the boot&lt;/b&gt;, always — usually included at no charge in the winter months. Check that their size matches the tyre.">⛓️ <b>שרשראות בתא המטען</b>, תמיד. בדרך כלל כלולות בלי תוספת בחודשי החורף. בדוק שהמידה תואמת את הצמיג.</div>
+        <button type="button" class="chn-btn" onclick="openChains()" data-en="⛓️ How to fit snow chains · guide and video &lt;span aria-hidden=&quot;true&quot;&gt;→&lt;/span&gt;">⛓️ איך מרכיבים שרשראות · מדריך וסרטון <span aria-hidden="true">←</span></button>
         <div data-en="❄️ &lt;b&gt;A winter tyre is not a snow tyre:&lt;/b&gt; M+S is enough for the law; a snow tyre carries the snowflake in a mountain (3PMSF). With either, take the chains — the climb to Cervinia needs them.">❄️ <b>צמיג חורף אינו צמיג שלג:</b> <bdi>M+S</bdi> מספיק לחוק; צמיג שלג נושא פתית שלג בתוך הר (<bdi>3PMSF</bdi>). עם כל אחד מהם, קח שרשראות: העלייה לצ'רוויניה צריכה אותן.</div>
         <div data-en="⛽ Petrol rather than diesel if you can — diesel can freeze on a cold mountain night.">⛽ בנזין ולא סולר, אם אפשר: סולר עלול לקפוא בלילה קר בהר.</div>
         <button type="button" onclick="openCarGuide()" style="margin-top:6px;padding:6px 12px;border-radius:16px;border:1px solid #e3cf9c;background:#fff;color:#7a5a10;font-weight:700;font-size:0.78rem;cursor:pointer;font-family:inherit;" data-en="📋 All about a hired car and winter driving ›">📋 כל מה שצריך לדעת על רכב שכור ונהיגה בחורף ‹</button>
         <button type="button" onclick="openCarShots()" style="margin-top:6px;padding:6px 12px;border-radius:16px;border:1px solid #b9d4f5;background:#fff;color:#1a5fb4;font-weight:700;font-size:0.78rem;cursor:pointer;font-family:inherit;" data-en="📸 Photograph the car at pick-up and return ›">📸 צילום הרכב באיסוף ובהחזרה ‹</button>
       </div>
-      <div id="rs-car" class="rs-row"></div>
-      <button onclick="searchCar()" style="width:100%;padding:16px 14px;color:white;border:none;border-radius:12px;font-size:1.08rem;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,40,100,0.28);letter-spacing:0.2px;background:linear-gradient(180deg,#3d5570,#2c3e50);" data-en="🔍 Search cars">
-        🔍 חפש רכב
-      </button>
+      <!-- Rental desks we picked at Malpensa (3.12), filled by _recCarRender -->
+      <div id="rec-cars" style="margin-top:14px;"></div>
       <!-- A car is one of three ways up the valley. Somebody about to hire
            one for a week may not need it at all - the transport card has the
            private transfer and the bus, with prices and times. -->
@@ -4668,9 +4699,7 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
         </span>
         <span style="color:#7a9cc0;">‹</span>
       </button>
-      <!-- Rental desks we picked at Malpensa (3.12), filled by _recCarRender -->
-      <div id="rec-cars" style="margin-top:14px;"></div>
-      <div id="car-results" style="display:none;margin-top:10px;"></div>
+      <div id="car-dh" style="margin-top:8px;"></div>
     </div>
 
     <!-- === TAB: לינה === -->
@@ -4740,12 +4769,6 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
       </div>
       <div id="h-children-ages" class="kid-ages"></div>
       <div style="margin-bottom:12px;">
-        <label style="font-size:0.78rem;color:#666;display:block;margin-bottom:4px;"><span data-en="Search radius (km from the centre):">רדיוס חיפוש (ק"מ מהמרכז):</span> <span id="radius-val">5</span></label>
-        <input type="range" min="1" max="20" value="5" id="radius-slider"
-          oninput="document.getElementById('radius-val').textContent=this.value"
-          style="width:100%;">
-      </div>
-      <div style="margin-bottom:12px;">
         <label style="font-size:0.78rem;color:#666;display:block;margin-bottom:6px;" data-en="Type of lodging">סוג לינה</label>
         <div style="display:flex;gap:6px;">
           <label style="display:flex;align-items:center;gap:5px;font-size:0.83rem;cursor:pointer;padding:6px 10px;border:1px solid #ddd;border-radius:7px;"><input type="radio" name="acc-type" value="hotel" onchange="_refreshAllResults()" checked> <span data-en="Hotel">מלון</span></label>
@@ -4754,12 +4777,17 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
         </div>
       </div>
 
+      <!-- Budget, kitchen and the map's size folded under one line (Yossi, 28.12: the lodging search
+           "confuses someone who doesn't know it"). -->
+      <details class="stay-more">
+        <summary data-en="⚙️ More options: budget, kitchen, map area">⚙️ עוד אפשרויות: תקציב, מטבח, גודל המפה</summary>
+        <div class="stay-more-body">
       <!-- Both of these really do travel in the URL - checked against
            Booking's and Airbnb's own filter panels, which come back with the
            boxes ticked. The currency is handed to the sites as-is; no rate is
            applied here, because a baked-in rate goes stale and then disagrees
            with the prices on the page it links to. -->
-      <div class="stay-filters" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
+      <div class="stay-filters" style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
         <div>
           <label style="font-size:0.75rem;color:#888;display:block;margin-bottom:5px;" data-en="💶 Budget per night (optional)">💶 תקציב ללילה (אופציונלי)</label>
           <div style="display:flex;align-items:center;gap:6px;">
@@ -4780,6 +4808,14 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
           <input class="sf-kitchen" type="checkbox" onchange="_refreshAllResults()" style="width:15px;height:15px;"> <span data-en="🍳 With kitchen">🍳 עם מטבח</span>
         </label>
       </div>
+      <div style="margin-bottom:2px;">
+        <label style="font-size:0.78rem;color:#666;display:block;margin-bottom:4px;"><span data-en="Map area around the place (km):">גודל המפה סביב המקום (ק"מ):</span> <span id="radius-val">5</span></label>
+        <input type="range" min="1" max="20" value="5" id="radius-slider"
+          oninput="document.getElementById('radius-val').textContent=this.value"
+          style="width:100%;">
+      </div>
+        </div>
+      </details>
       <!-- A stay found by writing to an agency has no search to run: its
            button writes the letter, for this stay's dates and people. -->
       <button id="stay-letter-btn" onclick="_stayLetter()" style="display:none;width:100%;padding:12px;background:#7a5a1c;color:white;border:none;border-radius:9px;font-size:0.9rem;font-weight:bold;cursor:pointer;margin-bottom:0;" data-en="✉️ A letter of enquiry for this stay">
@@ -4789,6 +4825,7 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
       <button id="hotel-search-btn" onclick="searchHotel()" style="width:100%;padding:16px 14px;color:white;border:none;border-radius:12px;font-size:1.08rem;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,40,100,0.28);letter-spacing:0.2px;background:linear-gradient(180deg,#0a4aa6,#003580);" data-en="🔍 Search lodging">
         🔍 חפש לינה
       </button>
+      <div id="hotel-results" style="display:none;margin-top:10px;"></div>
       <div class="see-also-slot" data-from="hotelModal" data-keys="kids zn"></div>
       <!-- Most of the apartment stock in an Italian ski village never
            reaches Booking at all. Somebody who searched and found little
@@ -4815,7 +4852,6 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
       </button>
       <!-- Places we picked (3.12): our own cards, filled by _recRender -->
       <div id="rec-stays" style="margin-top:14px;"></div>
-      <div id="hotel-results" style="display:none;margin-top:10px;"></div>
     </div>
 
       <!-- The next stage, at the foot of the results. On a phone the results
@@ -6354,6 +6390,21 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
     <div id="sw-safety-title" style="font-weight:bold;font-size:0.95rem;color:#8a4b08;margin:14px 0 8px;"></div>
     <div id="sw-safety" style="font-size:0.82rem;color:#444;line-height:1.8;background:#fffaf0;border:1px solid #f0e0bc;border-radius:11px;padding:10px 14px;"></div>
     <div id="sw-footer" style="font-size:0.74rem;color:#888;line-height:1.7;margin-top:12px;"></div>
+  </div>
+</div>
+
+<!-- Fitting snow chains (Yossi, 28.12: "not prominent and not everywhere it should be, and it matters a lot").
+     The words are texts.json chains; openChains() opens it from the car search, the transport card, the road board,
+     the lists, the timeline and quick access. Address: #chains. -->
+<div id="chainsModal" class="modal" onclick="if(event.target===this)closeM('chainsModal')">
+  <div class="modal-content" style="max-width:600px;max-height:92vh;overflow-y:auto;">
+    <span class="close-btn" onclick="closeM('chainsModal')">×</span>
+    <h3 id="chn-title" style="margin:0 0 4px;font-size:1.1rem;"></h3>
+    <div id="chn-sub" style="font-size:0.8rem;color:#888;margin-bottom:12px;"></div>
+    <div id="chn-intro" style="font-size:0.84rem;color:#555;line-height:1.85;margin-bottom:12px;"></div>
+    <div id="chn-body"></div>
+    <div id="chn-links" class="chn-links"></div>
+    <div id="chn-footer" style="font-size:0.72rem;color:#888;line-height:1.7;margin-top:12px;"></div>
   </div>
 </div>
 
@@ -8194,6 +8245,7 @@ var PANEL_LINKS = {
   'ski-italy': 'skiItalyModal',
   'ski-finder': 'skiFinderModal',
   'snow-walks': 'snowWalkModal',
+  chains: 'chainsModal',
   why:      'placeModal',      about:   'aboutModal',
   sources:  'sourcesModal',  contact: 'contactModal',
   forecast: 'forecastModal', alerts:  'alertModal',
@@ -9231,7 +9283,7 @@ function _roadsRender() {
   var condNote = showI && r.sr46 && r.sr46.cond
     ? '<div style="background:linear-gradient(135deg,#0d47a1,#1e88e5);color:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px;font-size:0.85rem;font-weight:bold;box-shadow:0 3px 12px rgba(0,0,0,.18);">❄️ '
       + L('תנאי כביש קשים בעמק: שלג, קרח או ערפל. ייתכן שיידרשו צמיגי חורף או שרשראות.',
-          'Hard road conditions in the valley: snow, ice or fog. Winter tyres or chains may be needed.') + '</div>'
+          'Hard road conditions in the valley: snow, ice or fog. Winter tyres or chains may be needed.') + '</div>' + _chainsBtn()
     : '';
   var live = '<div style="display:flex;align-items:center;gap:7px;margin-bottom:8px;font-size:0.78rem;color:#0b2a4a;">'
     + '<span class="road-pulse" style="width:10px;height:10px;border-radius:50%;background:#e53935;display:inline-block;"></span>'
@@ -20203,12 +20255,12 @@ var CHECKLISTS = [
   ]); } },
   { k: 'arrive', ico: '🛬', he: 'בהגעה', en: 'On arrival', cats: function () { return L([
     ['בשדה', ['לאסוף את המזוודות ולוודא שהכול הגיע, גם מגלשיים ותיק מגפיים בחריגים', 'לקנות SIM מקומי או להפעיל את ה-eSIM', 'יורו במזומן, אם לא משכת בארץ: בכספומט בשדה']],
-    ['באיסוף הרכב', [['צילום הרכב: הסבב המלא והסרטון', [['📸 לצילום', "js:openCarShots()"]]], ['לסרוק את החוזה או הוואוצ\'ר באתר', [['📄 לסריקה', "js:openCarShots()"]]], 'לוודא שיש שרשראות בתא המטען, ואיזה דלק', 'לבדוק שמד הדלק תואם לחוזה (לרוב מיכל מלא). אם לא, לומר בדלפק לפני שיוצאים', 'לבדוק בחוזה את שעת ההחזרה ואת מדיניות הדלק']],
+    ['באיסוף הרכב', [['צילום הרכב: הסבב המלא והסרטון', [['📸 לצילום', "js:openCarShots()"]]], ['לסרוק את החוזה או הוואוצ\'ר באתר', [['📄 לסריקה', "js:openCarShots()"]]], ['לוודא שיש שרשראות בתא המטען, ואיזה דלק', [['⛓️ איך מרכיבים', "js:openChains()"]]], 'לבדוק שמד הדלק תואם לחוזה (לרוב מיכל מלא). אם לא, לומר בדלפק לפני שיוצאים', 'לבדוק בחוזה את שעת ההחזרה ואת מדיניות הדלק']],
     ['בדרך לכפר', ['לקנות אוכל בדרך, לפני העלייה', 'לבדוק את מצב הכביש לפני העלייה', 'להודיע לבעל הדירה מתי מגיעים', 'בדירה: לקבוע אותה כ"בית" בניווט']],
     ['בכפר, לפני שהחנויות נסגרות', ['מגיעים מוקדם? לגשת לחנות ההשכרה ולמדוד ציוד כבר היום, וכך חוסכים את התור של הבוקר. רוב החנויות נסגרות בין 18:00 ל-19:00, ויש שסגורות בצהריים', 'קניות לערב ולבוקר: Crai בכפר פתוח עד 19:30, ובראשון רק עד 12:30', 'סקי פס שהוזמן אונליין: לאסוף כבר היום במכונה האוטומטית או בקופה', 'כספומט בכפר, אם צריך: בניווט, בשורת סוגי המקומות']]
   ], [
     ['At the airport', ['Collect the cases and check everything came, skis and boot bags in oversized too', 'Buy a local SIM or turn on the eSIM', 'Euros in cash, if you did not draw them at home: from a cash machine at the airport']],
-    ['Picking up the car', [['Photograph the car: the full round and the video', [['📸 Open', "js:openCarShots()"]]], ['Scan the agreement or voucher in the site', [['📄 Scan', "js:openCarShots()"]]], 'Check there are chains in the boot, and which fuel', 'Check the fuel gauge matches the agreement (usually a full tank). If not, tell the desk before you leave', 'Check the return time and the fuel policy in the agreement']],
+    ['Picking up the car', [['Photograph the car: the full round and the video', [['📸 Open', "js:openCarShots()"]]], ['Scan the agreement or voucher in the site', [['📄 Scan', "js:openCarShots()"]]], ['Check there are chains in the boot, and which fuel', [['⛓️ How to fit them', "js:openChains()"]]], 'Check the fuel gauge matches the agreement (usually a full tank). If not, tell the desk before you leave', 'Check the return time and the fuel policy in the agreement']],
     ['On the way up', ['Buy food on the way, before the climb', 'Check the road before going up', 'Tell the apartment owner when you will arrive', 'At the apartment: set it as "home" in the navigation']],
     ['In the village, before the shops close', ['Arrived early? Go to the hire shop and get fitted today, and skip the morning queue. Most shops close between 18:00 and 19:00, and some close at midday', 'Food for the evening and the morning: Crai in the village is open until 19:30, and on Sunday only until 12:30', 'A ski pass bought online: collect it today at the machine or the ticket office', 'A cash machine in the village, if you need one: in the navigation, in the row of place types']]
   ]); } },
@@ -20307,6 +20359,7 @@ var TL_STEPS = [
   ['kosher', 'go', -14, '🥘', 'אוכל כשר וחגורת שבת', 'Kosher food and a Shabbat belt', 'משלוח או קנייה במילאנו בדרך; החגורה בדואר לוקחת זמן.', 'A delivery or shopping in Milan on the way; the belt by post takes time.', "openM('kosherModal')", 1],
   ['friends', 'go', -14, '🤝', 'מי מביא מה', 'Who brings what', 'רשימה משותפת עם החברים לנסיעה.', 'A list shared with your trip friends.', "openLists('group')"],
   ['before', 'go', -7, '🗓️', 'רשימת "לפני הנסיעה"', 'The "Before the trip" list', 'כסף, גלישה בחו"ל, מסמכים.', 'Money, mobile data, documents.', "openLists('before')"],
+  ['chains', 'go', -3, '⛓️', 'שרשראות: מדריך וסרטון', 'Snow chains: guide and video', 'אם נוסעים ברכב: חמש דקות עכשיו חוסכות התלבטות בשלג.', 'If you drive: five minutes now save a struggle in the snow.', "openChains()"],
   ['pack', 'go', -3, '🧳', 'אריזה', 'Packing', 'הרשימה המלאה, עם סימון.', 'The full list, to tick off.', "openLists('pack')"],
   ['go', 'go', 0, '🛬', 'יום הנסיעה', 'Travel day', 'הדרך לצ\'רוויניה והרשימה לנחיתה.', 'The way to Cervinia and the landing list.', "openLists('arrive')"],
   ['ski', 'ski', 0, '⛷️', 'ימי הסקי', 'Ski days', 'כל בוקר: מה פתוח, ורשימת היציאה לגלוש.', 'Every morning: what is open, and the list for going out to ski.', "openLists('ski')"],
@@ -21009,7 +21062,7 @@ function searchCar() {
   try { _rsSave('car', { at: cCode, ci: dr.ci, co: dr.co, up: pickup, back: dropoff, auto: !!automatic, term: !!atTerminal }); } catch (e) {}
   const res = document.getElementById('car-results');
   showResults(res);
-  res.innerHTML = '<div style="font-size:0.8rem;color:#888;margin-bottom:8px;">' + L('לחץ על אתר לפתיחה:', 'Tap a site to open it:') + '</div>' + makeResultLinks(links) + _carWarn() + (TP_LINKS.car[cCode] ? _affNote() : '');
+  res.innerHTML = makeResultLinks(links) + _carWarn() + (TP_LINKS.car[cCode] ? _affNote() : '');
 }
 
 // Filter tokens read off Booking's and Airbnb's own filter sidebars rather
@@ -21023,7 +21076,7 @@ var CUR_SIGN = {EUR: '\u20ac', ILS: '\u20aa', USD: '$', CHF: 'CHF\u00a0'};
 // actually see, so a figure typed in a hidden tab never silently filters.
 function _stayFilters() {
   var boxes = [].slice.call(document.querySelectorAll('.stay-filters'));
-  var box = boxes.filter(function (el) { return el.offsetParent !== null; })[0] || boxes[0];
+  var box = boxes.filter(function (el) { var d = el.closest('details'); return (d && !d.open ? d : el).offsetParent !== null; })[0] || boxes[0];
   if (!box) return {min: null, max: null, cur: 'EUR', kitchen: false};
   var n = function (sel) {
     var el = box.querySelector(sel);
@@ -21504,6 +21557,9 @@ var REC_CHECKED = '2026-12-03';
 // The rental desks have their own sample dates and day, read daily on
 // GitHub (cars.yml, 6.12); until the file says otherwise, the lodging's.
 var REC_CAR_DATES = null, REC_CAR_CHECKED = null;
+// The jobs move the sample a month on a week before it comes (stays/cars-update.mjs); if they stop, the page
+// hides the sample once its first day has come, rather than show prices for days already gone (Yossi, 28.12).
+function _recPast(d) { var t = new Date(), iso = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); return !!(d && d.ci && d.ci <= iso); }
 function _recDmy(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? (+p[2]) + '.' + (+p[1]) + '.' + p[0] : ''; }
 function _recRange() {
   var a = String(REC_DATES.ci).split('-'), b = String(REC_DATES.co).split('-');
@@ -21614,6 +21670,8 @@ function _recRender() {
   // the same frame in two places: the lodging search and the lodging guide
   var boxes = ['rec-stays', 'rec-stays-2'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
   if (!boxes.length) return;
+  // sample dates already past (the daily job failed for a week): no stale prices or dead links (28.12)
+  if (_recPast(REC_DATES)) { boxes.forEach(function (b) { b.innerHTML = ''; }); return; }
   var list = REC.filter(function (r) { return r.who.indexOf(REC_WHO) >= 0 && r.price[REC_WHO]; });
   var cards = list.map(function (r) {
     var p = REC_PIC[r.pic], tot = r.price[REC_WHO];
@@ -21730,21 +21788,37 @@ var REC_CARS_AP = { MXP: REC_CARS, BGY: REC_CARS_BGY, TRN: REC_CARS_TRN };
 // Dereh Haski's transfer prices (see _derehHaski): each way, a van for up to 8
 var DH = { TRN: 320, MXP: 430, BGY: 520, phone: '972506623395', mail: 'reservations@dereh-haski.co.il' };
 var REC_CAR_AP = (function () { try { var a = localStorage.getItem('cl_car_ap'); return REC_CARS_AP[a] ? a : 'MXP'; } catch (e) { return 'MXP'; } })();
-function _recCarAp(a) { if (!REC_CARS_AP[a]) return; REC_CAR_AP = a; try { localStorage.setItem('cl_car_ap', a); } catch (e) {} _recCarRender(); }
+function _recCarAp(a) { if (!REC_CARS_AP[a]) return; REC_CAR_AP = a; try { localStorage.setItem('cl_car_ap', a); } catch (e) {} var sel = document.getElementById('airport-select-car'); if (sel && sel.value !== a) sel.value = a; _recCarRender(); }
 // picking the airport in the car search shows that airport's cards
 document.addEventListener('change', function (e) {
   if (e.target && e.target.id === 'airport-select-car' && REC_CARS_AP[e.target.value]) _recCarAp(e.target.value);
 });
-var REC_CAR_AUTO = false;
+var REC_CAR_AUTO = true;   // the form's "automatic" box is ticked by default; the cards follow it (28.12)
 function _recCarAuto(on) { REC_CAR_AUTO = !!on; _recCarRender(); }
+document.addEventListener('change', function (e) {
+  if (e.target && e.target.id === 'car-automatic') _recCarAuto(e.target.checked);
+});
 // the companies as EconomyBookings' filter names them
 var _EB_SUP = { locauto: 'locauto', sbc: 'sicily by car', goldcar: 'goldcar', icr: 'italy car rent', sixt: 'sixt',
                 ecovia: 'ecovia', maggiore: 'maggiore', alamo: 'alamo', europcar: 'europcar' };
+// not driving in the snow at all (6.12): the Israeli transfer firm, under "maybe no car?" (#car-dh, 28.12)
+function _carDhRender(AP) {
+  var dh = document.getElementById('car-dh');
+  if (dh) dh.innerHTML = DH[AP] ? '<div class="rcar-dh dh-box"><span class="dh-tag">' + L('🗣️ שירות בעברית', '🗣️ Service in Hebrew') + '</span><img src="img/dereh-haski-icon.png" class="dh-ico" alt=""> ' + L('לא רוצה לנהוג בשלג? הסעה פרטית מ' + TP_AP_HE[AP] + ' עד צ\'רוויניה עם <b>דרך הסקי</b>, חברה ישראלית עם שירות בעברית: <b><bdi>€' + DH[AP] + '</bdi></b> לכיוון לרכב עד 8 נוסעים. ',
+        'Rather not drive in the snow? A private transfer from ' + TP_AP_EN[AP] + ' to Cervinia with <b>Dereh Haski</b>, an Israeli firm: <b><bdi>€' + DH[AP] + '</bdi></b> each way for up to 8. ')
+      + '<a href="https://wa.me/' + DH.phone + '?text=' + encodeURIComponent(L('שלום, הגעתי מ-CerviniaLive. אשמח להצעה להסעה מ' + TP_AP_HE[AP] + ' לצ\'רוויניה.', 'Hello, I came from CerviniaLive. I would like a quote for a transfer from ' + TP_AP_EN[AP] + ' to Cervinia.')) + '" target="_blank" rel="noopener">' + L('💬 וואטסאפ', '💬 WhatsApp') + '</a></div>' : '';
+}
 function _recCarRender() {
   var box = document.getElementById('rec-cars');
   if (!box) return;
   var CD = REC_CAR_DATES || REC_DATES, CK = REC_CAR_CHECKED || REC_CHECKED;
+  // the search form is the one place the airport and the gearbox are chosen (28.12)
+  var sel = document.getElementById('airport-select-car'), ab = document.getElementById('car-automatic');
+  if (sel && !box.dataset.apSet) { box.dataset.apSet = '1'; sel.value = REC_CAR_AP; }
+  else if (sel && REC_CARS_AP[sel.value]) REC_CAR_AP = sel.value;
+  if (ab) REC_CAR_AUTO = ab.checked;
   var AP = REC_CAR_AP, LIST = REC_CARS_AP[AP];
+  if (_recPast(CD)) { box.innerHTML = ''; _carDhRender(AP); return; }
   // the cheapest of the two searches gets the 'cheapest' ribbon
   var low = Math.min.apply(null, LIST.map(function (c) { return (REC_CAR_AUTO ? c.auto : c.price) || 1e9; }));
   var cards = LIST.filter(function (c) { return REC_CAR_AUTO ? c.auto : c.price; }).map(function (c) {
@@ -21769,24 +21843,20 @@ function _recCarRender() {
       + '<a class="rec-cta" href="' + esc(_ebResults({ ap: AP, ci: CD.ci, co: CD.co, supplier: _EB_SUP[c.id], auto: !!REC_CAR_AUTO })) + '" target="_blank" rel="noopener sponsored">' + L('להצעה של ' + c.name + ' ←', 'See the ' + c.name + ' offer →') + '</a>'
       + '</div></div>';
   }).join('');
+  // Tidied 28.12 (Yossi: "look at the mess"): the airport and the gearbox are the search form's own (no second
+  // set of buttons here), the transfer offer went down to "maybe no car?" (#car-dh), and the small print is short.
   box.innerHTML = '<div class="rec-car-wrap">'
-    + '<div class="rec-head"><b>🚗 ' + L('חברות השכרה שבחרנו ב' + TP_AP_HE[AP], 'Rental desks we picked at ' + TP_AP_EN[AP]) + '</b>'
-    + '<label class="rcar-auto"><input type="checkbox"' + (REC_CAR_AUTO ? ' checked' : '') + ' onchange="_recCarAuto(this.checked)"> 🔄 ' + L('אוטומטי', 'Automatic') + '</label></div>'
-    // which airport (6.12): Malpensa first, the choice remembered
-    + '<div class="rcar-aps">' + ['MXP', 'BGY', 'TRN'].map(function (a) { return '<button type="button"' + (a === AP ? ' class="on"' : '') + ' onclick="_recCarAp(\'' + a + '\')">' + L(TP_AP_HE[a], TP_AP_EN[a]) + '</button>'; }).join('') + '</div>'
-    + '<div class="rec-sub">' + L('כולן עם דלפק בתוך הטרמינל. מחירים לדוגמה לרכב הזול של כל חברה' + (REC_CAR_AUTO ? ' עם גיר אוטומטי' : ', גיר ידני') + ': איסוף ביום ראשון <bdi>' + _recDmy(CD.ci) + '</bdi> ב-<bdi>10:00</bdi>, החזרה ביום שישי <bdi>' + _recDmy(CD.co) + '</bdi> ב-<bdi>10:00</bdi>, כולל מסים. נבדק ב-<bdi>' + _recDmy(CK) + '</bdi>; המחיר משתנה.',
-        'All with a desk inside the terminal. Sample prices for each company\'s cheapest ' + (REC_CAR_AUTO ? 'automatic' : 'manual') + ' car: pick-up Sunday <bdi>' + _recDmy(CD.ci) + '</bdi> at <bdi>10:00</bdi>, back Friday <bdi>' + _recDmy(CD.co) + '</bdi> at <bdi>10:00</bdi>, taxes in. Checked on <bdi>' + _recDmy(CK) + '</bdi>; prices change.') + '</div>'
+    + '<div class="rec-head"><b>🚗 ' + L('חברות השכרה שבחרנו ב' + TP_AP_HE[AP], 'Rental desks we picked at ' + TP_AP_EN[AP]) + '</b></div>'
+    + '<div class="rec-sub">' + L('כולן עם דלפק בתוך הטרמינל. מחיר לדוגמה לרכב הזול של כל חברה, ' + (REC_CAR_AUTO ? 'גיר אוטומטי' : 'גיר ידני') + ', 5 ימים: <bdi>' + _recDmy(CD.ci) + '</bdi> עד <bdi>' + _recDmy(CD.co) + '</bdi>, כולל מסים. נבדק ב-<bdi>' + _recDmy(CK) + '</bdi>.',
+        'All with a desk inside the terminal. A sample price for each company\'s cheapest ' + (REC_CAR_AUTO ? 'automatic' : 'manual') + ' car, 5 days: <bdi>' + _recDmy(CD.ci) + '</bdi> to <bdi>' + _recDmy(CD.co) + '</bdi>, taxes in. Checked on <bdi>' + _recDmy(CK) + '</bdi>.') + '</div>'
     + '<div class="rec-row">' + cards + '</div>'
-    // not driving in the snow at all (6.12): the Israeli transfer firm's price
-    + (DH[AP] ? '<div class="rcar-dh dh-box"><span class="dh-tag">' + L('🗣️ שירות בעברית', '🗣️ Service in Hebrew') + '</span><img src="img/dereh-haski-icon.png" class="dh-ico" alt=""> ' + L('לא רוצה לנהוג בשלג? הסעה פרטית מ' + TP_AP_HE[AP] + ' עד צ\'רוויניה עם <b>דרך הסקי</b>, חברה ישראלית עם שירות בעברית: <b><bdi>€' + DH[AP] + '</bdi></b> לכיוון לרכב עד 8 נוסעים. ',
-        'Rather not drive in the snow? A private transfer from ' + TP_AP_EN[AP] + ' to Cervinia with <b>Dereh Haski</b>, an Israeli firm: <b><bdi>€' + DH[AP] + '</bdi></b> each way for up to 8. ')
-      + '<a href="https://wa.me/' + DH.phone + '?text=' + encodeURIComponent(L('שלום, הגעתי מ-CerviniaLive. אשמח להצעה להסעה מ' + TP_AP_HE[AP] + ' לצ\'רוויניה.', 'Hello, I came from CerviniaLive. I would like a quote for a transfer from ' + TP_AP_EN[AP] + ' to Cervinia.')) + '" target="_blank" rel="noopener">' + L('💬 וואטסאפ', '💬 WhatsApp') + '</a></div>' : '')
     // every company with a desk in the terminal, not just our five (6.12)
     + '<a class="rcar-all" href="' + esc(_ebResults({ ap: AP, ci: CD.ci, co: CD.co, auto: REC_CAR_AUTO ? true : null })) + '" target="_blank" rel="noopener sponsored">'
     + L('לכל החברות עם דלפק בטרמינל ב' + TP_AP_HE[AP] + ', מהזול ליקר ←', 'Every company with a desk in the terminal at ' + TP_AP_EN[AP] + ', cheapest first →') + '</a>'
-    + '<div class="rec-foot">' + L('בחורף חובה ציוד שלג בעמק אאוסטה: בהשוואה סמן "Winter tires / snow chains"' + (AP === 'MXP' ? ' (באותם תאריכים מ-<bdi>112 €</bdi>)' : '') + '. הקישור בכל כרטיס פותח את הרכבים של אותה חברה בתאריכים האלה; את התאריכים אפשר לשנות שם. הציונים מ-EconomyBookings; הקישור הוא קישור שותפים – בלי תוספת למחיר שלך, והאתר מקבל עמלה קטנה.',
-        'In winter snow gear is the law in the Aosta Valley: tick "Winter tires / snow chains"' + (AP === 'MXP' ? ' (from <bdi>€112</bdi> for the same dates)' : '') + '. Each card\'s link opens that company\'s cars for these dates; you can change the dates there. Scores from EconomyBookings; the link is an affiliate link – no extra cost to you, the site earns a small commission.') + '</div>'
+    + '<div class="rec-foot">' + L('בחורף חובה ציוד שלג: בהשוואה סמן "Winter tires / snow chains"' + (AP === 'MXP' ? ' (מ-<bdi>112 €</bdi>)' : '') + '. התאריכים משתנים באתר. קישורי שותפים: בלי תוספת למחיר שלך.',
+        'In winter snow gear is the law: tick "Winter tires / snow chains"' + (AP === 'MXP' ? ' (from <bdi>€112</bdi>)' : '') + '. You can change the dates on the site. Affiliate links: no extra cost to you.') + '</div>'
     + '</div>';
+  _carDhRender(AP);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { try { _recCarRender(); } catch (e) {} });
 else try { _recCarRender(); } catch (e) {}
@@ -22251,6 +22321,7 @@ var GUIDES = [
     ['🏨', 'לינה', 'Lodging', function () { openM('lodgingModal'); }],
     ['🚗', 'איך מגיעים', 'Getting there', function () { openM('parkingModal'); }],
     ['📸', 'צילום רכב שכור, באיסוף ובהחזרה', 'Photographing a hire car, at pick-up and return', function () { openCarShots(); }],
+    ['⛓️', 'איך מרכיבים שרשראות שלג · מדריך וסרטון', 'How to fit snow chains · guide and video', function () { openChains(); }],
     ['🎫', 'סקיפס ומחירים', 'Ski pass and prices', function () { openM('skipassModal'); }],
     ['🎿', 'השכרת ציוד', 'Equipment rental', function () { openM('rentalModal'); }],
     ['👨‍🏫', 'בית ספר לסקי', 'Ski school', function () { openM('lessonsModal'); }],
@@ -22326,6 +22397,7 @@ var QUICK = [
     ['📤', 'לשלוח את מצב היום לקבוצה', 'Send today to the trip group', function () { barShare(); }],
     ['🚗', 'מצב הכביש עכשיו', 'The road now', function () { openM('parkingModal'); setTimeout(function () { switchParkTab('parking'); var r = document.getElementById('road-live'); if (r) r.scrollIntoView({ block: 'start' }); }, 120); }],
     ['📸', 'צילום הרכב השכור', 'Photograph the hire car', function () { openCarShots(); }],
+    ['⛓️', 'איך מרכיבים שרשראות', 'How to fit snow chains', function () { openChains(); }],
     ['🚌', 'אוטובוסים, מוניות והסעות', 'Buses, taxis and transfers', function () { openM('parkingModal'); setTimeout(function () { switchParkTab('transport'); }, 60); }],
     // Yossi, 25.12: the Italian list and its barcode scan are of more use in the shop than the Swiss list
     ['📷', 'סריקת ברקוד: כשר באיטליה?', 'Scan a barcode: kosher in Italy?', function () { window.open('https://www.comunitaebraicabologna.it/en/culture/kashrut/kosher-products', '_blank', 'noopener'); }],
@@ -33556,6 +33628,41 @@ function renderSnowWalk(w) {
       + cards;
   }).join('') + _swRentals(w));
 }
+// The snow-chains guide (28.12): videos first (a tap loads the player), then what to check when the car is
+// collected, the steps, driving and taking them off. The video in the site's language comes first.
+function renderChains(c) {
+  if (!c) return;
+  function put(id, v) { var e = document.getElementById(id); if (e && v !== undefined) e.innerHTML = v; }
+  put('chn-title', c.title); put('chn-sub', c.sub); put('chn-intro', c.intro); put('chn-footer', c.footer);
+  var lang = window.LANG === 'en' ? 'en' : 'he';
+  var vids = (c.videos || []).slice().sort(function (a, b) { return (a.lang === lang ? 0 : 1) - (b.lang === lang ? 0 : 1); });
+  function list(t, rows, ol) {
+    if (!rows || !rows.length) return '';
+    return '<div class="chn-h">' + t + '</div>' + (ol ? '<ol class="chn-steps">' : '<ul class="chn-list">')
+      + rows.map(function (r) { return '<li>' + r + '</li>'; }).join('') + (ol ? '</ol>' : '</ul>');
+  }
+  put('chn-body', '<div class="chn-h">' + (c.videos_title || '') + '</div>'
+    + '<div class="chn-vids">' + vids.map(function (v) {
+      return '<div class="chn-vid"><button type="button" class="vid-play" data-id="' + v.id + '" onclick="placeVideoPlay(this)"'
+        + ' aria-label="' + escHtml(L('נגן: ', 'Play: ') + v.t) + '" style="background-image:url(https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg);">'
+        + '<span class="chn-play">▶</span></button>'
+        + '<div class="chn-vt"><b>' + escHtml(v.t) + '</b><small>' + escHtml(v.by || '') + '</small></div></div>';
+    }).join('') + '</div>'
+    + (c.more_video ? '<div class="chn-more">' + c.more_video + '</div>' : '')
+    + list(c.before_title, c.before) + list(c.steps_title, c.steps, true) + list(c.drive_title, c.drive)
+    + list(c.remove_title, c.remove) + (c.tip ? '<div class="chn-tip">' + c.tip + '</div>' : ''));
+  put('chn-links', '<button type="button" onclick="openFrom(\'chainsModal\',\'parkingModal\');switchParkTab(\'parking\')">🚦 ' + L('מצב הכביש עכשיו', 'The road now') + '</button>'
+    + '<button type="button" onclick="closeM(\'chainsModal\');openCarGuide();setTimeout(function(){goGroup(\'winter\')},420)">❄️ ' + L('נהיגה בחורף: החוק', 'Winter driving: the law') + '</button>'
+    + '<button type="button" onclick="closeM(\'chainsModal\');openCarShots()">📸 ' + L('צילום הרכב השכור', 'Photograph the hire car') + '</button>');
+}
+function openChains() {
+  openM('chainsModal');
+}
+// the same button wherever chains come up: orange, so it is seen (Yossi, 28.12)
+function _chainsBtn(small) {
+  return '<button type="button" class="chn-btn' + (small ? ' chn-btn-s' : '') + '" onclick="openChains()">⛓️ '
+    + L('איך מרכיבים שרשראות · מדריך וסרטון', 'How to fit snow chains · guide and video') + ' <span aria-hidden="true">' + L('←', '→') + '</span></button>';
+}
 // Where to hire snowshoes and cross-country skis (Yossi, 23.12): each place from its own site,
 // cervinia.it or the region's tourist database (lovevda.it).
 function _swRentals(w) {
@@ -33971,6 +34078,7 @@ function _applyTexts(t) {
   if (t.around) renderAround(t.around);
   if (t.ski_areas) renderSkiAreas(t.ski_areas);
   if (t.snow_walk) renderSnowWalk(t.snow_walk);
+  if (t.chains) renderChains(t.chains);
 
   // ── כשרות ושבת: כותרות וטיפים ──
   if (t.kosher) {
@@ -36421,6 +36529,7 @@ const SEARCH_INDEX = [
   { text: 'תחבורה אוטובוס הסעה שאטל linea blu רכבת תחנה', action: "openParkTransport()", icon: '🚌', label: 'תחבורה והסעות' },
   { text: 'נחתתי נחיתה טיסה הגעה משדה התעופה מלפנסה מתכנן', action: "openArrivalPlanner()", icon: '🛬', label: 'נחתתי — איך אני מגיע?' },
   { text: 'השכרת רכב שרשראות צמיגי חורף גבול שוויץ צרפת', action: "openParkTransport()", icon: '🚗', label: 'רכב שכור וחוקי החורף' },
+  { text: 'שרשראות שלג הרכבה איך מרכיבים סרטון שרשרת catene neve', action: "openChains()", icon: '⛓️', label: 'איך מרכיבים שרשראות שלג', en: ['snow chains fit fitting how to video catene', 'How to fit snow chains'] },
   { text: 'מונית מוניות taxi', action: "openParkTransport()", icon: '🚕', label: 'מוניות' },
   { text: 'מתי לנסוע עונה שלג עומס חופשות חגים פברואר מרץ settimana bianca', action: "openWhenToGo()", icon: '📅', label: 'מתי כדאי לנסוע' },
   { text: 'חירום מוקד משטרה הצלה אמבולנס מד"א', action: "openParkEmergency()", icon: '🚨', label: 'מספרי חירום' },
@@ -39249,6 +39358,7 @@ async function _admRenderUsers() {
             🗺️ ניווט ל-Cervinia — Google Maps
           </a>
         </div>
+        <button type="button" class="chn-btn" onclick="openChains()" data-en="⛓️ How to fit snow chains · guide and video &lt;span aria-hidden=&quot;true&quot;&gt;→&lt;/span&gt;">⛓️ איך מרכיבים שרשראות · מדריך וסרטון <span aria-hidden="true">←</span></button>
         <div style="margin-top:9px;font-size:0.76rem;color:#888;line-height:1.7;" data-en="📻 VDA radio: &lt;bdi dir=&quot;ltr&quot;&gt;FM 97.8&lt;/bdi&gt; · road closures: &lt;a href=&quot;tel:800007772&quot; style=&quot;color:#1a73e8;&quot;&gt;&lt;bdi dir=&quot;ltr&quot;&gt;800 007 772&lt;/bdi&gt;&lt;/a&gt;">
           📻 רדיו VDA: <bdi dir="ltr">FM 97.8</bdi> · חסימות דרכים: <a href="tel:800007772" style="color:#1a73e8;"><bdi dir="ltr">800 007 772</bdi></a>
         </div>
@@ -39334,6 +39444,7 @@ async function _admRenderUsers() {
           🏨 <b>אורחי מלון</b> — בדקו אם החניה כלולה במחיר<br>
           ⚡ יש תחנות טעינה לרכב חשמלי בחניון הראשי
         </div>
+        <button type="button" class="chn-btn chn-btn-s" onclick="openChains()" data-en="⛓️ How to fit snow chains · guide and video &lt;span aria-hidden=&quot;true&quot;&gt;→&lt;/span&gt;">⛓️ איך מרכיבים שרשראות · מדריך וסרטון <span aria-hidden="true">←</span></button>
 
       </div>
         </div>

@@ -325,3 +325,17 @@ chats must know.
 - Targumon phrase reading (27.12, Yossi: "be forgiving"): readAsk() in targumon/index.html takes a language said in the phrase
   ("תרגם לי לאיטלקית ...", "... באנגלית", "איטלקית: ...") - the last one named wins and the switch TO follows it - and takes out the
   language word and a leading "תרגם/תתרגם/תרגמי/תרגמו (לי/לנו)". TRIG_RE no longer needs "לי". Page title "תרגומון · תרגם לי" (both languages).
+
+## Set up on 28.12.2026 (snow chains, car and lodging search tidied, Yossi)
+- chainsModal "⛓️ איך מרכיבים שרשראות שלג" (#chains): texts.json chains (videos, before/steps/drive/remove, sources), renderChains().
+  Videos: zLpjLfwZZZM (Hebrew, כל-נגרר) and 7CPVDbfn0Ow (Les Schwab, quick-fit); the site's language first (field lang).
+  openChains() / _chainsBtn() (orange .chn-btn) sit in #car-musts, the road fold, the parking tips, the road board's
+  hard-conditions note, the transport card's car and winter groups, the "on arrival" list, the timeline (step 'chains',
+  3 days before), quick access, GUIDES and site search. Wherever chains come up, link the guide.
+- Car search order: form -> search -> results -> #car-musts -> picked desks (#rec-cars) -> "maybe no car?" -> Dereh Haski
+  (#car-dh, _carDhRender). The picked desks follow the form's airport select and "automatic" box (no second set of buttons).
+- Lodging search: budget, kitchen and the map's size ("radius" - it only sets the Stay22 map's zoom) are folded in
+  .stay-more; the results come right under the search button.
+- Sample dates: stays/cars-update.mjs move the sample a month on a week before it; if the jobs stop, _recPast() hides the
+  sample cards once their first day has come. Both jobs now merge only their own keys into main's newest data/rec.json
+  (scripts/rec-merge.mjs) - stays.yml failed every other day on a rebase conflict with cars.yml.

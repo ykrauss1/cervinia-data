@@ -214,6 +214,6 @@ rec.picks = picks;
 if (PICK) rec.picks_checked = iso(today);
 rec.stays = Object.fromEntries(picks.map(p => [p.id, p.price]));
 rec.ci = CI; rec.co = CO; rec.checked = iso(today);
-rec._comment = 'Sample prices for the picked places and rental desks, read daily on GitHub by a headless browser. picks: the lodging cards, picked again from Booking every 3 days by the criteria in scripts/stays-update.mjs (picks_checked); stays/ci/co/checked: their prices for the sample stay, Sunday to Friday (stays.yml). cars/cars_ap/cars_ci/cars_co/cars_checked: the rental desks (cars.yml, EconomyBookings). A place or company without a price is left out and its card hides.';
+rec._comment = 'Sample prices for the picked places and rental desks, read daily on GitHub by a headless browser. picks: the lodging cards, picked again from Booking every 3 days by the criteria in scripts/stays-update.mjs (picks_checked); stays/ci/co/checked: their prices for the sample stay, Sunday to Friday (stays.yml). cars/cars_ap/cars_ci/cars_co/cars_checked: the rental desks (cars.yml, EconomyBookings). A place or company without a price is left out and its card hides. Both jobs merge their own keys into the newest copy (scripts/rec-merge.mjs).';
 writeFileSync(FILE, JSON.stringify(rec, null, 1) + '\n');
 console.log('written', CI, CO);

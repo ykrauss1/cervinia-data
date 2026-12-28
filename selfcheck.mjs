@@ -9654,8 +9654,10 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     out.widestGone = !/הרחב ביותר/.test(t);
     // (29.11: and that a winter tyre is not a snow tyre - M+S against 3PMSF)
     out.chainsAlways = /מה שעובד תמיד/.test(t) && /מעט חברות משכירות רכב עם צמיגי חורף/.test(t) && /צמיג חורף אינו צמיג שלג/.test(t) && /3PMSF/.test(t) && /השרשראות נשארות בתא המטען/.test(t);
-    // the fitting videos have a button of their own, not only a link in a sentence
-    out.chainsButton = [...body.querySelectorAll('a')].some(a => /snowchains\.com/.test(a.href) && /סרטוני הרכבת שרשראות/.test(a.textContent));
+    // the fitting guide has a button of their own, not only a link in a sentence (28.12: the site's own
+    // guide and videos, chainsModal, in place of the outside page)
+    out.chainsButton = [...body.querySelectorAll('button')].some(b => /openChains\(\)/.test(b.getAttribute('onclick') || '') && /איך מרכיבים שרשראות/.test(b.textContent))
+      && !!document.getElementById('chainsModal') && /שלבי ההרכבה/.test((document.getElementById('chn-footer') || {}).textContent || '');
     closeM('parkingModal');
 
     // the search entry for parking still lands on parking
