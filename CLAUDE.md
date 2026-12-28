@@ -361,3 +361,6 @@ chats must know.
   Cretaz only; not Cervinia Ski Service - Yossi never saw boards there - nor Adriano) and Yossi's own knowledge: skiing to Cervinia Ski Service's door; Noleggio Cretaz is only "near the lift"
   (not "opposite the chairlift": a stream lies between - Yossi wants no more detail than that). "מהרכבל", not
   "מהכיסאות". Arrows in Hebrew point LEFT for "forward / open" (◂ ‹ ←), right in English: check every new fold/link.
+- 28.12 (v19.324, Yossi): piste cards - one row of small buttons "🧭 נווט · ⛷️ Mapy · 🗺️ מפת האתר · 🚩 התחלה: <station>".
+  Shabbat times: the table shows 7 days; the next 7 fold under "השבוע הבא" (.zm-next / .zm-more, a second tap closes).
+  Map viewer: the reset button says "↺ איפוס" (it said "100%" beside the 100% label).

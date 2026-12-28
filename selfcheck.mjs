@@ -2102,8 +2102,9 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     return {
       rendered: cards,
       oldLabel: /נקודת היציאה/.test(html),
-      newLabel: /תחילת המסלול/.test(html),
-      namesStation: /תחילת המסלול[^<]*·\s*<bdi/.test(html)
+      // 28.12 (Yossi): the button says "🚩 התחלה: <station>" in the one row of small buttons
+      newLabel: /🚩 התחלה/.test(html),
+      namesStation: /🚩 התחלה:\s*<bdi/.test(html)
     };
   }, JSON.parse(fs.readFileSync(TEXTS, 'utf8')));
 
