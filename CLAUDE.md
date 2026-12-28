@@ -376,3 +376,5 @@ chats must know.
   country needs a new cut (pyftsubset, see the comment above body's CSS). Inside index.html the drawn <svg class=fl-xx> rule
   still holds (validate). Ski areas: "ליום אחד" and "כחלופה לחופשה כולה" in "מה עדיף ולמה" are folds (.ska-fold).
   Sport Center boot fitting moved from the medical box to rentalModal, a fold "🥾 נעל לוחצת?" under the all-shops list (Yossi).
+- 28.12 (v19.328): zermattStayModal's risk box (first, as Yossi set on 13.12) keeps the risk, the cost of a taxi from Täsch,
+  Shabbat and flexible booking in view; how to book a transfer or a local taxi folds under "איך מזמינים הסעה או מונית" (.zs-more).
