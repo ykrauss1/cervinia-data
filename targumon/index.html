@@ -25,6 +25,7 @@
        background:#1a73e8;color:#fff;font-size:3.4rem;box-shadow:0 6px 18px rgba(26,115,232,.45);touch-action:manipulation}
   .mic.on{background:#d93025;animation:pulse 1.1s ease-in-out infinite}
   @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(217,48,37,.55)}50%{box-shadow:0 0 0 18px rgba(217,48,37,0)}}
+  .autonote{font-size:.76rem;color:#7a8696;text-align:center;margin:8px 0 4px;line-height:1.5;text-wrap:balance}
   .st{text-align:center;color:#5f6b7a;font-size:.92rem;min-height:1.4em;margin-bottom:10px}
   .wake{display:block;margin:0 auto 12px;font:inherit;font-size:.86rem;padding:7px 14px;border-radius:20px;border:1.5px solid #c9d6e3;background:#fff;color:#33475b;cursor:pointer}
   .opts{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 auto 12px}
@@ -106,6 +107,8 @@
       <div class="inp"><input id="t" type="text" dir="auto" placeholder="או כתוב מילה או משפט" maxlength="200" enterkeyhint="go"><button type="button" id="clr" class="clr" aria-label="נקה" hidden>✕</button></div>
       <button type="submit" id="go">תרגם</button>
     </form>
+    <!-- Yossi, 28.12: people did not know that speaking needs no tap - the mic stops after 2 s of quiet and translates -->
+    <div id="autonote" class="autonote">כשמפסיקים לדבר, התרגום מופיע אחרי כשתי שניות</div>
     <div id="res" aria-live="polite">
       <div class="q" id="rq"></div>
       <div class="w" id="rw"></div>
@@ -472,7 +475,7 @@ $('copy').addEventListener('click', function () { if (last && navigator.clipboar
 function toPaint() {
   [].forEach.call(document.querySelectorAll('#tos button'), function (b) { b.classList.toggle('on', b.dataset.to === TO); b.setAttribute('aria-pressed', b.dataset.to === TO ? 'true' : 'false'); });
   var it = TO === 'it';
-  $('t').placeholder = UI === 'en' ? 'or type a word or a sentence' : (it ? 'או כתוב מילה או משפט, בעברית או באיטלקית' : 'או כתוב מילה או משפט, בעברית או באנגלית');
+  $('t').placeholder = UI === 'en' ? 'or type a word or a sentence' : 'או כתוב מילה או משפט';
   document.title = UI === 'en' ? 'Targumon · say it in Italian' : 'תרגומון · תרגם לי';
 }
 $('tos').addEventListener('click', function (e) {
@@ -493,6 +496,7 @@ function applyUi() {
   $('mic').setAttribute('aria-label', 'Tap and speak');
   $('autoc').textContent = '✕ Cancel';
   $('go').textContent = 'Translate';
+  $('autonote').textContent = 'When you stop speaking, the translation appears after about two seconds';
   $('again').textContent = '🔊 Again'; $('slow').textContent = '🐢 Slowly'; $('copy').textContent = '📋 Copy';
   $('hh3').textContent = 'Earlier words';
   $('wake').textContent = '👂 Keep listening: just say a word';

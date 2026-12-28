@@ -364,3 +364,7 @@ chats must know.
 - 28.12 (v19.324, Yossi): piste cards - one row of small buttons "🧭 נווט · ⛷️ Mapy · 🗺️ מפת האתר · 🚩 התחלה: <station>".
   Shabbat times: the table shows 7 days; the next 7 fold under "השבוע הבא" (.zm-next / .zm-more, a second tap closes).
   Map viewer: the reset button says "↺ איפוס" (it said "100%" beside the 100% label).
+- 28.12 (v19.325, Yossi): around cards fold hours, price, children, start and way back under "פרטים ושעות" (.shop-more);
+  what it is, the drive, the warning and the links stay. Arrival planner: "מה האפשרויות" (#ap-go) is dim (.ap-dim) until a
+  date and time are in for one direction (_apGoState); the line under it says "ניתן למלא רק כיוון אחד" (Yossi's words).
+  Targumon: #autonote under the translate row, Yossi's words: "כשמפסיקים לדבר, התרגום מופיע אחרי כשתי שניות".
