@@ -392,3 +392,5 @@ chats must know.
   opening runs, after it closing them; those days stay in the strips and counts); a green line "when the forecast said almost certain
   (85%+), the crossing opened on X of Y days" with the misses' dates. Timeline step 'car' is "רכב או הסעה" and opens "הגעה" (a car-search
   link in its note).
+- 28.12 (v19.331, Yossi): chains guide, "באיסוף הרכב": if the hire company charges a lot for chains, buy a set of your own (it serves
+  later holidays too); Hertz's "Oneri Allestimento Neve" can be turned down at pick-up (its own page, verified_urls.json). No kit prices.
