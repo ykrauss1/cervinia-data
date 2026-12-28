@@ -3,6 +3,7 @@ name: נתוני המעבר לצרמט
 # Once a day: how often the crossing to Zermatt was shut, winter days only,
 # from our own readings (Yossi, 16.12: every update should be automatic).
 # Writes data/link-stats.json; the site builds its sentences from it.
+# Then data/season.json (tools/season_stats.mjs): the season panel, day by day.
 on:
   schedule:
     # 02:23 UTC, after the day is over in Cervinia
@@ -33,13 +34,20 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node tools/link_stats.mjs
 
+      # the season day by day (28.12): data/season.json, a few seconds more
+      - name: העונה יום אחר יום
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node tools/season_stats.mjs
+
       - name: שמירה
         run: |
           set -euo pipefail
-          if [ -z "$(git status --porcelain data/link-stats.json)" ]; then exit 0; fi
+          if [ -z "$(git status --porcelain data/link-stats.json data/season.json)" ]; then exit 0; fi
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/link-stats.json
+          git add data/link-stats.json data/season.json
           git commit -m "link stats: $(date -u +%F)"
           for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done
           exit 1

@@ -378,3 +378,17 @@ chats must know.
   Sport Center boot fitting moved from the medical box to rentalModal, a fold "🥾 נעל לוחצת?" under the all-shops list (Yossi).
 - 28.12 (v19.328): zermattStayModal's risk box (first, as Yossi set on 13.12) keeps the risk, the cost of a taxi from Täsch,
   Shabbat and flexible booking in view; how to book a transfer or a local taxi folds under "איך מזמינים הסעה או מונית" (.zs-more).
+- 28.12 (v19.329, Yossi): seasonModal "📊 העונה יום אחר יום" - per winter (tabs), tiles (days the crossing opened, runs and lifts open
+  on average, our forecast right X%), how many days nearly all / most / a quarter to a half / under a quarter of runs and lifts were open,
+  and a strip per month (crossing, runs, lifts, forecast right/wrong); a tap shows the day. Data: data/season.json, written daily by
+  tools/season_stats.mjs (a step in link-stats.yml): readings 9:00-15:00, best reading of the day, winter only; runs/lifts against the
+  season's full count; the forecast is Open-Meteo's ridge forecast made a day ahead (Previous Runs API) through ZL_OPEN, read from
+  index.html - a refit counts there too. Opened from the Zermatt forecast panel, the runs panel, the ski-pass crossing paragraph
+  (_lksHtml), GUIDES, site search and #season. Not in WHATS_NEW until Yossi checked it.
+  Timeline (same version): a first step "plan" (when, for how long, the budget: openWhenToGo + the cost calculator), ticked by
+  itself once dates are in; with no dates each step says how far ahead it comes (_tlRel) under a "this is how a ski holiday gets
+  ready" box (.tl-sample), so the timeline is a full sample to tick even without dates.
+- 28.12 (v19.330, Yossi): season panel - runs and lifts averages count the full season only, 15.12-15.4 (before it the resort is still
+  opening runs, after it closing them; those days stay in the strips and counts); a green line "when the forecast said almost certain
+  (85%+), the crossing opened on X of Y days" with the misses' dates. Timeline step 'car' is "רכב או הסעה" and opens "הגעה" (a car-search
+  link in its note).
