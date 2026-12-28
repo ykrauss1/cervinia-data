@@ -361,7 +361,13 @@ try {
 <style>
 bdi.nw { white-space: nowrap; }
 :root { --dark: #0a192f; --accent: #4cc9f0; --bg: #f4f7f9; --error: #e74c3c; --success: #2ecc71; --warning: #f1c40f; }
-body { font-family: 'Segoe UI', system-ui; background: var(--bg); margin: 0; }  /* direction comes from <html dir> */
+/* Country flags as a font (28.12): Windows has no flag glyphs and shows the Swiss flag in texts.json as the letters "CH".
+   fonts/flags.woff2 is "Twemoji Country Flags" (country-flag-emoji-polyfill, TalkJS) cut down to
+   CH, IT, FR, IL - 6 KB, fetched only on a page that has a flag. Art: Twemoji, CC BY 4.0 (credited in
+   the sources panel). A new country's flag needs a new cut: pyftsubset --text=<flags> --layout-features='*'. */
+@font-face { font-family: 'CL Flags'; src: url(/fonts/flags.woff2) format('woff2');
+             unicode-range: U+1F1E6-1F1FF; font-display: swap; }
+body { font-family: 'CL Flags', 'Segoe UI', system-ui; background: var(--bg); margin: 0; }  /* direction comes from <html dir> */
 input[type=file] { display: none !important; }
 /* הכותרת ושורת ההתראה נדבקות יחד — ההתראה מתחת לכותרת ונשארת גלויה בגלילה */
 #topstick { position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 12px rgba(0,0,0,0.35); }
@@ -2153,6 +2159,14 @@ ol.chn-steps{background:#fff7ef;border:1px solid #f3d3b5;border-radius:11px;padd
 .shop-tags .st{font-size:.7rem;padding:2px 8px;border-radius:10px;background:#eef3f8;color:#3a5470;white-space:nowrap}
 .shop-tags .st-w{background:#fff0e6;color:#a4430a}
 .shop-tags .st-g{background:#e9f7ee;color:#1d7a3e}
+#ska-verdict .ska-fold { border:1px solid #d6e2f0; border-radius:10px; background:#f7fafd; margin:0 0 10px; }
+#ska-verdict .ska-fold > summary { cursor:pointer; list-style:none; padding:10px 12px; font-weight:bold; color:#1a3a6c; font-size:0.86rem; }
+#ska-verdict .ska-fold > summary::-webkit-details-marker { display:none; }
+#ska-verdict .ska-fold > summary::before { content:'◂'; display:inline-block; margin-inline-end:7px; transition:transform .2s; }
+[dir=ltr] #ska-verdict .ska-fold > summary::before { content:'▸'; }
+#ska-verdict .ska-fold[open] > summary::before { transform:rotate(-90deg); }
+[dir=ltr] #ska-verdict .ska-fold[open] > summary::before { transform:rotate(90deg); }
+#ska-verdict .ska-fold-b { padding:0 12px 4px; }
 .shop-more{margin-top:4px}
 .shop-more>summary{cursor:pointer;color:#1a4f85;font-weight:700;font-size:.76rem;list-style:none}
 .shop-more>summary::-webkit-details-marker{display:none}
@@ -2612,7 +2626,7 @@ html[data-panel] #forecastModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.326';
+  var v='v19.327';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -5838,6 +5852,16 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
       <summary style="cursor:pointer;font-size:0.84rem;font-weight:bold;color:#16314f;" data-en="📋 All the rental shops: phone and map">📋 כל חנויות ההשכרה: טלפון ומפה</summary>
       <div style="font-size:0.72rem;color:#8a95a3;margin:6px 0 2px;" data-en="From the Aosta Valley's register of rental shops. Worth calling before you go.">מתוך רשימת חנויות ההשכרה של עמק אאוסטה. כדאי להתקשר לפני שמגיעים.</div>
       <div id="rental-all-list"></div>
+    </details>
+
+    <!-- Boot fitting (Yossi, 28.12: moved here from the medical box - not a medical service) -->
+    <details class="shop-more" style="border-top:1px solid #eee;padding:12px 0 6px;margin:0;">
+      <summary style="font-size:0.84rem;color:#16314f;" data-en="🥾 A boot that presses? Ski-boot fitting">🥾 נעל לוחצת? התאמת נעלי סקי</summary>
+      <div style="font-size:0.78rem;color:#555;line-height:1.7;margin-top:6px;" data-en="&lt;b&gt;Sport Center&lt;/b&gt; · Piazza Guide Maquignaz 5&lt;br&gt;Bootfitting by the SIDAS method: a 3D scan of the foot, made-to-measure footbeds and liners, and work on the boot itself — for a boot that presses or hurts, or a foot that is hard to fit.&lt;br&gt;☎ &lt;a href=&quot;tel:+390166948077&quot; style=&quot;color:#1a73e8;text-decoration:none;&quot;&gt;&lt;bdi dir=&quot;ltr&quot;&gt;0166 948077&lt;/bdi&gt;&lt;/a&gt; · &lt;a href=&quot;https://www.sportcenter.it/index.php/en/boot-fitting-cervinia&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot; style=&quot;color:#1a73e8;&quot;&gt;Website ↗&lt;/a&gt;">
+        <b>Sport Center</b> · Piazza Guide Maquignaz 5<br>
+        Bootfitting לפי שיטת SIDAS: סריקה תלת־ממדית של כף הרגל, מדרסים ופנימיות לפי מידה, ועיבוד של הנעל עצמה — למי שהנעל לוחצת, כואבת, או לכף רגל שקשה להתאים לה נעל.<br>
+        ☎ <a href="tel:+390166948077" style="color:#1a73e8;text-decoration:none;"><bdi dir="ltr">0166 948077</bdi></a> · <a href="https://www.sportcenter.it/index.php/en/boot-fitting-cervinia" target="_blank" rel="noopener" style="color:#1a73e8;">לאתר ↗</a>
+      </div>
     </details>
 
     <!-- Shops on the way from Milan — SECOND -->
@@ -33292,9 +33316,19 @@ function renderSkiAreas(k) {
   put('ska-title', k.title); put('ska-sub', k.sub); put('ska-intro', _aEsc(k.intro));
   put('ska-verdict-title', k.verdict_title); put('ska-cards-title', k.cards_title); put('ska-footer', k.footer);
   if (k.table) put('ska-table', _trTableHtml(k.table));
-  if (k.verdict) put('ska-verdict', k.verdict.map(function (v) {
-    return '<div style="margin-bottom:9px;">' + _fixNums(_aEsc(v)) + '</div>';
-  }).join(''));
+  // "for one day" and "for the whole holiday" fold under their own headings
+  // (Yossi, 28.12: less in front of the eyes); "why Cervinia", the pass and
+  // "before you drive" stay in view
+  if (k.verdict) {
+    var vh = '', open = false;
+    k.verdict.forEach(function (v) {
+      var head = /^<b style="color:#1a3a6c;">([^<]*)<\/b>$/.exec(v);
+      if (head || (open && /^(🎟️|⚠️)/.test(v))) { if (open) vh += '</div></details>'; open = false; }
+      if (head) { vh += '<details class="ska-fold"><summary>' + head[1] + '</summary><div class="ska-fold-b">'; open = true; return; }
+      vh += '<div style="margin-bottom:9px;">' + _fixNums(_aEsc(v)) + '</div>';
+    });
+    put('ska-verdict', vh + (open ? '</div></details>' : ''));
+  }
   put('ska-table-hint', k.table_hint); put('ska-details-btn', k.details_btn); put('ska-italy-btn', k.italy_btn); put('ska-italy-top', k.italy_top);
   var keys = (k.table && k.table.keys) || [];
   var places = ((_aroundData && _aroundData.places) || []).filter(function (p) { return p.cat === 'ski'; });
@@ -39638,9 +39672,6 @@ async function _admRenderUsers() {
           &lt;div style=&quot;margin-top:8px;&quot;&gt;&lt;b&gt;💊 Farmacia Varvello — Valtournenche&lt;/b&gt;&lt;br&gt;
           Via Roma 11. The night duty rotates with Cervinia and Antey-Saint-André.&lt;br&gt;
           📞 &lt;a href=&quot;tel:+39016692094&quot; style=&quot;color:#1a4b8c;direction:ltr;unicode-bidi:embed;display:inline-block;&quot;&gt;+39 0166 92 094&lt;/a&gt;&lt;/div&gt;
-          &lt;div style=&quot;margin-top:8px;&quot;&gt;&lt;b&gt;🥾 Sport Center — ski boot fitting&lt;/b&gt;&lt;br&gt;
-          Piazza Guide Maquignaz 5. Bootfitting by the SIDAS method: a 3D scan of the foot, made-to-measure footbeds and liners, and work on the boot itself — for a boot that presses or hurts, or a foot that is hard to fit.
-          &lt;a href=&quot;https://www.sportcenter.it/index.php/en/boot-fitting-cervinia&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot; style=&quot;color:#1a4b8c;&quot;&gt;Website ↗&lt;/a&gt;&lt;/div&gt;
           &lt;div style=&quot;margin-top:6px;font-size:0.73rem;color:#888;&quot;&gt;Hours and dates change from season to season — call before you go.&lt;/div&gt;">
           <b style="font-size:0.88rem;">🩺 שירותי רפואה בכפר ובעמק</b>
           <div style="margin-top:6px;"><b>🏥 Centro Traumatologico — מרכז הטראומה של צ'רוויניה</b><br>
@@ -39652,9 +39683,6 @@ async function _admRenderUsers() {
           <div style="margin-top:8px;"><b>💊 Farmacia Varvello — ולטורננש (Valtournenche)</b><br>
           Via Roma 11. התורנות בלילה מתחלפת בינה לבין צ'רוויניה ו-Antey-Saint-André.<br>
           📞 <a href="tel:+39016692094" style="color:#1a4b8c;direction:ltr;unicode-bidi:embed;display:inline-block;">+39 0166 92 094</a></div>
-          <div style="margin-top:8px;"><b>🥾 Sport Center — התאמת נעלי סקי</b><br>
-          Piazza Guide Maquignaz 5. Bootfitting לפי שיטת SIDAS: סריקה תלת־ממדית של כף הרגל, מדרסים ופנימיות לפי מידה, ועיבוד של הנעל עצמה — למי שהנעל לוחצת, כואבת, או לכף רגל שקשה להתאים לה נעל.
-          <a href="https://www.sportcenter.it/index.php/en/boot-fitting-cervinia" target="_blank" rel="noopener" style="color:#1a4b8c;">לאתר ↗</a></div>
           <div style="margin-top:6px;font-size:0.73rem;color:#888;">שעות ותאריכים משתנים מעונה לעונה — כדאי להתקשר לפני שמגיעים.</div>
         </div>
 
@@ -41703,6 +41731,7 @@ window.addEventListener('load', function () { setTimeout(_frInviteBanner, 2500);
     <div id="src-list"></div>
     <div style="margin-top:16px;padding-top:13px;border-top:1px solid #eee;">
       <div id="src-report" style="font-size:0.82rem;color:#555;margin-bottom:8px;"></div>
+      <div style="font-size:0.72rem;color:#999;margin-bottom:8px;" data-en="Country flags on the site: Twemoji (CC BY 4.0)">דגלי המדינות באתר: Twemoji (CC BY 4.0)</div>
       <button onclick="reportDataError()" style="width:100%;padding:10px;background:#1a73e8;color:white;border:none;border-radius:9px;font-size:0.86rem;font-weight:bold;cursor:pointer;" data-en="✉️ Report a wrong figure">✉️ דיווח על נתון שגוי</button>
     </div>
   </div>

@@ -370,3 +370,9 @@ chats must know.
   Targumon: #autonote under the translate row, Yossi's words: "כשמפסיקים לדבר, התרגום מופיע אחרי כשתי שניות".
 - 28.12 (v19.326, Yossi): under the green line, a blue button #app-fb "✍️ כתוב לנו משוב ב-Google Play" opens the app's Play page
   (only inside the app, temporary like the mark). Play keeps one private feedback per account (it can be edited).
+- 28.12 (v19.327): flag emoji typed in texts.json (huts on the Swiss side, La Thuile, France, Italy Car Rent) showed on Windows as
+  bare letters. They now draw from a font: fonts/flags.woff2 ("CL Flags", Twemoji Country Flags cut to CH/IT/FR/IL, 6 KB,
+  unicode-range of the flag letters only; first in body's font-family; credit line in the sources panel). A flag of another
+  country needs a new cut (pyftsubset, see the comment above body's CSS). Inside index.html the drawn <svg class=fl-xx> rule
+  still holds (validate). Ski areas: "ליום אחד" and "כחלופה לחופשה כולה" in "מה עדיף ולמה" are folds (.ska-fold).
+  Sport Center boot fitting moved from the medical box to rentalModal, a fold "🥾 נעל לוחצת?" under the all-shops list (Yossi).
