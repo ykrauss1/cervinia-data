@@ -356,3 +356,8 @@ chats must know.
   becomes the summary). Lessons: #les-cancel moved out of the private tab, above the schools. Rental shops: _rentCompact()
   (first openM of rentalModal) folds each card's description and hours under "פרטים ושעות" (.shop-more); name, address,
   phone, coupon and buttons stay in view. A new shop card keeps the shape: info div = address<br>phone<br>the rest.
+- 28.12 (v19.323, Yossi): rental cards carry small signs under the name (RENT_TAGS by shop name, .shop-tags; .st-w orange =
+  caution, .st-g green = open straight through). Facts: the card text, the shops' own sites (snowboards: Genzianella and
+  Cretaz only; not Cervinia Ski Service - Yossi never saw boards there - nor Adriano) and Yossi's own knowledge: skiing to Cervinia Ski Service's door; Noleggio Cretaz is only "near the lift"
+  (not "opposite the chairlift": a stream lies between - Yossi wants no more detail than that). "מהרכבל", not
+  "מהכיסאות". Arrows in Hebrew point LEFT for "forward / open" (◂ ‹ ←), right in English: check every new fold/link.
