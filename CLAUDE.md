@@ -368,3 +368,5 @@ chats must know.
   what it is, the drive, the warning and the links stay. Arrival planner: "מה האפשרויות" (#ap-go) is dim (.ap-dim) until a
   date and time are in for one direction (_apGoState); the line under it says "ניתן למלא רק כיוון אחד" (Yossi's words).
   Targumon: #autonote under the translate row, Yossi's words: "כשמפסיקים לדבר, התרגום מופיע אחרי כשתי שניות".
+- 28.12 (v19.326, Yossi): under the green line, a blue button #app-fb "✍️ כתוב לנו משוב ב-Google Play" opens the app's Play page
+  (only inside the app, temporary like the mark). Play keeps one private feedback per account (it can be edited).
