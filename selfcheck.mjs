@@ -9766,7 +9766,8 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     const out = {};
     openM('skipassModal');
     const box = $('skipass-howmany');
-    out.txt = box ? box.innerText : '';
+    // textContent: since 28.12 the advice past the first two lines is in a fold (Yossi)
+    out.txt = box ? box.textContent : '';
     const fold = $('skipass-prices-fold');
     // the price list is one folded line at the top (Yossi, 15.11) - the
     // advice still comes before the long tables, which stay closed

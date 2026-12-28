@@ -2139,6 +2139,19 @@ ol.chn-steps{background:#fff7ef;border:1px solid #f3d3b5;border-radius:11px;padd
 .park-tabs{padding-inline-end:84px}
 #lodgingModal .panel-toc{margin-inline-end:78px}
 .grp-sec{margin:16px 0 8px}
+.sp-more>summary{cursor:pointer;font-weight:700;color:#1a4f85;font-size:.8rem;padding:4px 0;list-style:none}
+.sp-more>summary::-webkit-details-marker{display:none}
+.sp-more>summary::before{content:"▸ ";}
+.sp-more[open]>summary::before{content:"▾ ";}
+.sp-more[open]>summary{margin-bottom:6px}
+.shop-more{margin-top:4px}
+.shop-more>summary{cursor:pointer;color:#1a4f85;font-weight:700;font-size:.76rem;list-style:none}
+.shop-more>summary::-webkit-details-marker{display:none}
+.shop-more>summary::before{content:"▸ "}
+.shop-more[open]>summary::before{content:"▾ "}
+.shop-more>div{margin-top:4px}
+.sp-buy{margin:0 0 14px;padding:10px 12px;background:#f7f9fc;border:1px solid #e1e8ef;border-radius:11px}
+.sp-buy-h{font-size:.8rem;color:#555;font-weight:700;margin-bottom:8px}
 .prep-h { color: #0b63c5; font-weight: bold; font-size: 0.86rem;
           margin: 13px 0 4px; padding-bottom: 3px; border-bottom: 1.5px solid #dce9f6; }
 /* And a band between the five groups, so the law, the shopping, the gear,
@@ -2587,7 +2600,7 @@ html[data-panel] #snowWalkModal .panel-share:not(.inline) { top: -40px !importan
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.321';
+  var v='v19.322';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -5619,7 +5632,7 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
       <div id="rental-shops-village-title" style="font-size:0.85rem;font-weight:bold;margin-bottom:4px;" data-en="🏪 Rental shops in Cervinia">🏪 חנויות השכרה בצ'רוויניה</div>
       <!-- asking for a discount is usual (Yossi, 9.12, from a question in the Facebook group) -->
       <div style="font-size:0.78rem;color:#5a4a00;background:#fff8e1;border-radius:8px;padding:6px 10px;margin-bottom:10px;" data-en="💬 Asking for a discount at the shop is fine, and usual: generally 10%–20%, especially for several people over several days.">💬 בחנות אפשר ומקובל לבקש הנחה: בדרך כלל בין <bdi>10%</bdi> ל-<bdi>20%</bdi>, בפרט לכמה אנשים ולכמה ימים.</div>
-      <div style="display:flex;flex-direction:column;gap:10px;">
+      <div class="rent-shops" style="display:flex;flex-direction:column;gap:10px;">
 
         <!-- La Genzianella -->
         <div style="padding:13px 15px;border:1.5px solid #d0e8f8;border-radius:11px;background:#f5fbff;">
@@ -6216,8 +6229,6 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
              trade-off, and the reader is standing on it right here. -->
         <div id="les-ins-note" style="font-size:0.74rem;color:#555;line-height:1.75;
              background:#fbfaf6;border:1px solid #ece6d8;border-radius:9px;padding:10px 12px;margin-bottom:10px;"></div>
-        <!-- cancellation, weather and closed lifts, per school (Yossi, 24.12) -->
-        <details id="les-cancel" class="fold" style="font-size:0.76rem;color:#33475b;line-height:1.7;background:#f6f9fd;border:1px solid #dbe6f2;border-radius:9px;padding:8px 12px;margin-bottom:10px;"></details>
         <div class="instructors-list" style="display:flex;flex-direction:column;gap:7px;"></div>
         <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;">
           <button id="les-ins-cta" onclick="askForInstructor()"
@@ -6247,6 +6258,9 @@ An eSIM is a digital SIM: you buy it online, install it before the flight, and i
 
     <!-- Links -->
     <div style="border-top:1px solid #eee;padding-top:14px;">
+      <!-- cancellation, weather and closed lifts, per school (Yossi, 24.12). Out of the private tab since 28.12:
+           it is about the schools' group lessons too, and sat where only someone looking for a private instructor saw it. -->
+      <details id="les-cancel" class="fold" style="font-size:0.76rem;color:#33475b;line-height:1.7;background:#f6f9fd;border:1px solid #dbe6f2;border-radius:9px;padding:8px 12px;margin-bottom:12px;"></details>
 
       <div>
       <div style="font-size:0.82rem;font-weight:bold;margin-bottom:10px;" data-en="🏫 Ski schools in Cervinia">🏫 בתי ספר לסקי בצ'רוויניה</div>
@@ -9318,7 +9332,32 @@ function svcJump() {
   window.scrollTo({ top: target(), behavior: 'smooth' });
   setTimeout(function () { var t = target(); if (Math.abs(window.scrollY - t) > 4) window.scrollTo({ top: t, behavior: 'smooth' }); }, 700);
 }
+// The rental shops, compact (Yossi, 28.12: seven big open cards made a very long panel): each card shows its name,
+// address, phone, coupon and buttons; the description and the hours open under "פרטים ושעות". Done once, on the
+// first opening, after the page's language has been put in (the cards' words come from data-en).
+function _rentCompact() {
+  var box = document.querySelector('#rentalModal .rent-shops');
+  if (!box || box.dataset.compact) return;
+  box.dataset.compact = '1';
+  Array.prototype.forEach.call(box.children, function (card) {
+    var info = card.children[1];
+    if (!info || info.tagName !== 'DIV' || info.querySelector('details')) return;
+    var nodes = Array.prototype.slice.call(info.childNodes), cut = -1;
+    var tel = nodes.findIndex(function (n) { return n.nodeType === 1 && n.matches && n.matches('a[href^="tel:"]'); });
+    for (var i = tel < 0 ? 0 : tel; i < nodes.length; i++) if (nodes[i].nodeName === 'BR') { cut = i; break; }
+    if (cut < 0) return;
+    var rest = nodes.slice(cut + 1);
+    if (!rest.some(function (n) { return (n.textContent || '').trim(); })) return;
+    nodes[cut].remove();
+    var d = document.createElement('details'); d.className = 'shop-more';
+    d.innerHTML = '<summary>' + L('פרטים ושעות', 'Details and hours') + '</summary>';
+    var body = document.createElement('div');
+    rest.forEach(function (n) { body.appendChild(n); });
+    d.appendChild(body); info.appendChild(d);
+  });
+}
 function openM(id) {
+  if (id === 'rentalModal') _rentCompact();
   // which panels people open, once a visit (Yossi, 21.12: order the home cards by use)
   try { if (id && typeof _gcEvent === 'function') _gcEvent('open/' + id, 'open ' + id); } catch (e) {}
   // The guard laid down at load carries no tap, and Chrome skips such steps
@@ -34052,12 +34091,21 @@ function _applyTexts(t) {
     _set('skipass-zermatt-notice',  sp.zermatt_closure_notice);
     _set('skipass-mobile-title',    sp.mobile_pass_title);
     _set('skipass-mobile-desc',     sp.mobile_pass_desc);
-    _set('skipass-keycard',         _fixPhones(sp.keycard_note));
+    // the note's bold first line is the fold's title (28.12)
+    (function (n) {
+      var m = /^<b[^>]*>([\s\S]*?)<\/b>/.exec(n || '');
+      if (m) { _set('skipass-keycard-sum', m[1]); n = n.slice(m[0].length).replace(/^<div style="margin-top:9px;">/, '<div>'); }
+      _set('skipass-keycard', _fixPhones(n));
+    })(sp.keycard_note);
     _set('skipass-discounts-title', sp.discounts_title);
     if (typeof zcRender === 'function') zcRender();
     if (sp.howmany) _set('skipass-howmany',
       '<div style="font-weight:bold;font-size:0.9rem;color:#1a3a6c;margin-bottom:6px;">' + sp.howmany.title + '</div>'
-      + sp.howmany.items.map(function (x) { return /^📊/.test(x) ? '<div id="lks-skipass" style="margin-bottom:6px;">' + (LKS.d ? _lksHtml() : _fixNums(x)) + '</div>' : '<div style="margin-bottom:6px;">' + _fixNums(x) + '</div>'; }).join(''));
+      // the first two (the weather, what the figures showed) stay in view; the rest fold under "עוד שיקולים" (Yossi, 28.12)
+      + (function (rows) {
+        var html = rows.map(function (x) { return /^📊/.test(x) ? '<div id="lks-skipass" style="margin-bottom:6px;">' + (LKS.d ? _lksHtml() : _fixNums(x)) + '</div>' : '<div style="margin-bottom:6px;">' + _fixNums(x) + '</div>'; });
+        return html.slice(0, 2).join('') + (html.length > 2 ? '<details class="sp-more"><summary>' + L('עוד שיקולים: מחיר, משפחה, ולטורננש, אתרים אחרים, בינלאומי', 'More to weigh: price, families, Valtournenche, other areas, international') + '</summary>' + html.slice(2).join('') + '</details>' : '');
+      })(sp.howmany.items));
     _lksLoad();
     if (sp.discounts) {
       var discEl = document.getElementById('skipass-discounts-list');
@@ -39008,6 +39056,21 @@ async function _admRenderUsers() {
     <div class="see-also-slot" data-from="skipassModal" data-keys="zn"></div>
 
 
+    <!-- Buy online buttons: up here since 28.12 (Yossi: "everything needed, within reach") - they were the last thing in the panel -->
+    <div class="sp-buy">
+      <div class="sp-buy-h" data-en="🛒 Buy in advance online:">🛒 קנייה מראש אונליין:</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="https://shop.cervinoskiparadise.it/" target="_blank"
+          style="padding:9px 16px;background:#0a192f;color:white;border-radius:9px;text-decoration:none;font-size:0.85rem;font-weight:bold;" data-en="🌐 Official Cervinia website">
+          🌐 אתר רשמי Cervinia
+        </a>
+        <a href="https://www.matterhornparadise.ch/en/book/tickets" target="_blank"
+          style="padding:9px 16px;background:#e74c3c;color:white;border-radius:9px;text-decoration:none;font-size:0.85rem;font-weight:bold;">
+          <svg class=fl-ch aria-hidden=true><use href=#flag-ch></use></svg> Matterhorn Ski Paradise
+        </a>
+      </div>
+    </div>
+
     <!-- How many days to buy (Yossi, 11.11): the weather turns, a closed day
          is not refunded, and the link to Zermatt opens day by day - the
          question people ask most, answered before the tariff. -->
@@ -39042,7 +39105,11 @@ async function _admRenderUsers() {
     </div>
     </details>
 
-    <div id="skipass-keycard" style="padding:13px 15px;background:#fffdf5;border:1.5px solid #e8d9a8;border-radius:11px;margin-bottom:14px;font-size:0.78rem;color:#444;line-height:1.75;"></div>
+    <!-- The keycard (three ways to get it) folds under its own first line (28.12: it was a long open box) -->
+    <details class="fold" id="skipass-keycard-fold" style="margin-bottom:14px;background:#fffdf5;border-color:#e8d9a8;">
+      <summary id="skipass-keycard-sum" style="color:#8a6d1b;" data-en="🎟️ The hard card (keycard) — three ways to get it">🎟️ הכרטיס הקשיח (keycard) — ניתן להשיג בשלוש דרכים</summary>
+      <div id="skipass-keycard" class="fold-body" style="font-size:0.78rem;color:#444;line-height:1.75;"></div>
+    </details>
 
     <!-- Skipas Mobile -->
     <div style="padding:13px 15px;background:linear-gradient(135deg,#f0f8ff,#e8f4fd);border:1.5px solid #4cc9f0;border-radius:11px;margin-bottom:14px;">
@@ -39073,20 +39140,6 @@ async function _admRenderUsers() {
       </div>
     </details>
 
-    <!-- Buy online buttons -->
-    <div style="border-top:1px solid #eee;padding-top:14px;">
-      <div style="font-size:0.78rem;color:#888;margin-bottom:8px;" data-en="Buy in advance online:">רכישה מראש אונליין:</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a href="https://shop.cervinoskiparadise.it/" target="_blank"
-          style="padding:9px 16px;background:#0a192f;color:white;border-radius:9px;text-decoration:none;font-size:0.85rem;font-weight:bold;" data-en="🌐 Official Cervinia website">
-          🌐 אתר רשמי Cervinia
-        </a>
-        <a href="https://www.matterhornparadise.ch/en/book/tickets" target="_blank"
-          style="padding:9px 16px;background:#e74c3c;color:white;border-radius:9px;text-decoration:none;font-size:0.85rem;font-weight:bold;">
-          <svg class=fl-ch aria-hidden=true><use href=#flag-ch></use></svg> Matterhorn Ski Paradise
-        </a>
-      </div>
-    </div>
 
   </div>
 </div>

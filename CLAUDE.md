@@ -351,3 +351,8 @@ chats must know.
 - Targumon (28.12, Yossi: "it does not translate short sentences"): kind "word" takes a whole sentence (200 chars in,
   450 tokens out; the three word prompts translate a sentence whole, never cut to a word); "סקיפס" is in SKI_GLOSSARY
   (it came back as "Skype"). Long answers get .w.long. Yossi deploys tf-translate.
+- 28.12 (v19.322, Yossi): skipassModal - the buy-online buttons sit under the price list (.sp-buy); "לכמה ימים לקנות פס?"
+  shows its first two items, the rest fold in .sp-more; the keycard note folds (#skipass-keycard-fold, its bold first line
+  becomes the summary). Lessons: #les-cancel moved out of the private tab, above the schools. Rental shops: _rentCompact()
+  (first openM of rentalModal) folds each card's description and hours under "פרטים ושעות" (.shop-more); name, address,
+  phone, coupon and buttons stay in view. A new shop card keeps the shape: info div = address<br>phone<br>the rest.
