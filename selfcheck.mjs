@@ -5189,7 +5189,7 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     planGo('search');
     const free = document.getElementById('trip-free');
     const card2 = free ? free.closest('div').parentElement : null;
-    out.freeLabelled = !!(card2 && /כתבו במילים שלכם/.test(card2.textContent));
+    out.freeLabelled = !!(card2 && /כתוב במילים שלך/.test(card2.textContent));
     out.freeExplains = !!(card2 && /משפט אחד/.test(card2.textContent));
     const btn = card2 ? [...card2.querySelectorAll('button')]
                           .find(b => /applyTripText/.test(b.getAttribute('onclick') || '')) : null;
@@ -6382,7 +6382,7 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     out.flex      = /פלקס/.test(htext) && /110–130|110-130/.test(htext);
     out.mondo     = /Mondopoint/i.test(htext);
     out.din       = /DIN/.test(htext) && /לעולם לא לכוון בעצמכם/.test(htext);
-    out.ownSocks  = /עם גרבי הסקי שלכם/.test(htext);
+    out.ownSocks  = /עם גרבי הסקי שלך/.test(htext);
     // snowboard
     out.wrist     = /מגני פרקי כף יד/.test(htext);
     out.regular   = /Regular/.test(htext) && /Goofy/.test(htext);
@@ -10555,7 +10555,7 @@ for (const [w, h] of [[360, 740], [390, 800], [1366, 800]]) {
   if (two.open.length !== 0 || !/file:/.test(two.url)) fail(T,
     `a second back did not close the last panel: ${two.open}`); else ok();
   if (side.side || !/file:/.test(side.url)) fail(T, 'back does not close the side menu'); else ok();
-  if (!/file:/.test(warn.url) || !/לחצו שוב/.test(warn.toast)) fail(T,
+  if (!/file:/.test(warn.url) || !/לחץ שוב/.test(warn.toast)) fail(T,
     `with nothing open, back left or said nothing ("${warn.toast}", ${warn.url})`); else ok();
   if (/file:/.test(gone)) fail(T, `a second back right after the warning did not leave (${gone})`); else ok();
 }

@@ -339,3 +339,7 @@ chats must know.
 - Sample dates: stays/cars-update.mjs move the sample a month on a week before it; if the jobs stop, _recPast() hides the
   sample cards once their first day has come. Both jobs now merge only their own keys into main's newest data/rec.json
   (scripts/rec-merge.mjs) - stays.yml failed every other day on a rebase conflict with cars.yml.
+- 28.12 (v19.320): the chains guide shows the written steps first (framed ol.chn-steps), then drive/remove, then the videos -
+  there may be no signal for a video on the road up. Preparations: insurance has its own group "🛡️ ביטוח נסיעות" (calculator
+  and comparison first, then the winter-sports fold); the Shabbat signpost is last. Plural texts ("בדקו", "שלכם") are left
+  as they are for now: Yossi will have them changed to singular in one go, later.
