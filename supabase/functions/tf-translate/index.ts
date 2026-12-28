@@ -117,7 +117,7 @@ function translatePrompt(text: string, to: keyof typeof LANG) {
 function wordPrompt(text: string) {
   return (
     `An Israeli whose English is basic is stuck on a word. He said (speech to text, may have small errors): ` +
-    `"${text.replace(/"/g, "'")}". Find what he wants translated - a word, a phrase or a whole sentence (often a question, e.g. "where is the nearest pizzeria") - ignoring words like ` +
+    `"${text.replace(/"/g, "'")}". Find what he wants translated - a word, a phrase or a whole sentence (often a question, e.g. "where is the nearest pizzeria"). When he says a whole sentence (a question word, a verb, several words), translate ALL of it as one sentence; take out a single word only when he asks how to say that word. Ignore words like ` +
     `"תרגומון", "איך אומרים", "באנגלית", "מה זה", "בבקשה". If it is Hebrew, give the everyday English for it; ` +
     `if it is English, give the Hebrew. For a Hebrew verb in the infinitive give the English verb with "to". ` +
     SKI_GLOSSARY +
@@ -148,7 +148,7 @@ const SKI_GLOSSARY =
 function wordPromptHeIt(text: string) {
   return (
     `An Israeli on a ski holiday in Italy needs a word in Italian. He said (speech to text, may have small errors): ` +
-    `"${text.replace(/"/g, "'")}". Find what he wants translated - a word, a phrase or a whole sentence (often a question, e.g. "where is the nearest pizzeria") - ignoring words like ` +
+    `"${text.replace(/"/g, "'")}". Find what he wants translated - a word, a phrase or a whole sentence (often a question, e.g. "where is the nearest pizzeria"). When he says a whole sentence (a question word, a verb, several words), translate ALL of it as one sentence; take out a single word only when he asks how to say that word. Ignore words like ` +
     `"תרגומון", "איך אומרים", "באיטלקית", "מה זה", "בבקשה". If it is Hebrew or English, give the everyday Italian for it ` +
     `(dir "he-it" or "en-it"); if it is Italian, give the Hebrew (dir "it-he"). For a verb in the infinitive give the Italian infinitive. ` +
     SKI_GLOSSARY +
@@ -165,7 +165,7 @@ function wordPromptHeIt(text: string) {
 function wordPromptEnIt(text: string) {
   return (
     `A traveller on a ski holiday in Italy needs a word in Italian. He said or typed (speech to text, may have small errors): ` +
-    `"${text.replace(/"/g, "'")}". Find what he wants translated - a word, a phrase or a whole sentence (often a question, e.g. "where is the nearest pizzeria") - ignoring words like ` +
+    `"${text.replace(/"/g, "'")}". Find what he wants translated - a word, a phrase or a whole sentence (often a question, e.g. "where is the nearest pizzeria"). When he says a whole sentence (a question word, a verb, several words), translate ALL of it as one sentence; take out a single word only when he asks how to say that word. Ignore words like ` +
     `"how do you say", "in Italian", "what is", "please", "translate". If it is English, give the everyday Italian ` +
     `(dir "en-it"); if it is Italian, give the English (dir "it-en"). ` +
     SKI_GLOSSARY +
