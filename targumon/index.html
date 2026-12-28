@@ -56,6 +56,7 @@
   .q{color:#5f6b7a;font-size:.95rem}
   .w{direction:ltr;text-align:center;font-size:2.4rem;font-weight:800;color:#0b2a4a;margin:6px 0 2px;line-height:1.2;word-break:break-word}
   .w.he{direction:rtl}
+  .w.long{font-size:1.45rem;line-height:1.35;text-wrap:balance}
   .say{text-align:center;font-size:1.25rem;color:#1a5fb4;margin-bottom:8px}
   .alt{text-align:center;color:#33475b;font-size:.95rem;margin-bottom:8px}
   .alt bdi{font-weight:700}
@@ -102,7 +103,7 @@
       <button type="button" id="snd" class="wake" aria-pressed="true">🔊 התשובה גם בקול</button>
     </div>
     <form id="f" class="row" autocomplete="off">
-      <div class="inp"><input id="t" type="text" dir="auto" placeholder="או כתוב מילה, בעברית או באנגלית" maxlength="80" enterkeyhint="go"><button type="button" id="clr" class="clr" aria-label="נקה" hidden>✕</button></div>
+      <div class="inp"><input id="t" type="text" dir="auto" placeholder="או כתוב מילה או משפט" maxlength="200" enterkeyhint="go"><button type="button" id="clr" class="clr" aria-label="נקה" hidden>✕</button></div>
       <button type="submit" id="go">תרגם</button>
     </form>
     <div id="res" aria-live="polite">
@@ -196,7 +197,7 @@ function readAsk(text) {
 }
 var busyAt = 0, nextQ = '';
 async function ask(text) {
-  text = readAsk(String(text || '').replace(/\s+/g, ' ').trim()).slice(0, 80);
+  text = readAsk(String(text || '').replace(/\s+/g, ' ').trim()).slice(0, 200);
   if (!text) { st(L('אין מה לתרגם: אמור או כתוב מילה.','Nothing to translate: say or type a word.'), true); return; }
   autoCancel();
   // one question at a time; a new one waits for the one that is out (Yossi, 25.12: "תרגם" did nothing)
@@ -226,7 +227,7 @@ function show(o, fresh) {
   $('res').style.display = 'block';
   var tg = tgt(o), home = tg === UI || (UI === 'he' && tg === 'he');
   $('rq').innerHTML = (home ? L('מה זה ', 'What is ') : L('איך אומרים ', 'How do you say ')) + '<b><bdi>' + esc(o.q) + '</bdi></b>' + (home ? '' : L(tg === 'it' ? ' באיטלקית' : ' באנגלית', ' in Italian')) + '?';
-  $('rw').textContent = o.w; $('rw').className = 'w' + (tg === 'he' ? ' he' : '');
+  $('rw').textContent = o.w; $('rw').className = 'w' + (tg === 'he' ? ' he' : '') + (o.w.length > 24 ? ' long' : '');
   // a "say" that is just the Hebrew word again (niqqud aside) is no help: hide it
   var bare = function (x) { return String(x).replace(/[\u0591-\u05C7\s]/g, ''); };
   $('rs').textContent = o.say && bare(o.say) !== bare(o.q) ? '(' + o.say + ')' : '';
@@ -471,7 +472,7 @@ $('copy').addEventListener('click', function () { if (last && navigator.clipboar
 function toPaint() {
   [].forEach.call(document.querySelectorAll('#tos button'), function (b) { b.classList.toggle('on', b.dataset.to === TO); b.setAttribute('aria-pressed', b.dataset.to === TO ? 'true' : 'false'); });
   var it = TO === 'it';
-  $('t').placeholder = UI === 'en' ? 'or type a word, in English or Italian' : (it ? 'או כתוב מילה, בעברית או באיטלקית' : 'או כתוב מילה, בעברית או באנגלית');
+  $('t').placeholder = UI === 'en' ? 'or type a word or a sentence' : (it ? 'או כתוב מילה או משפט, בעברית או באיטלקית' : 'או כתוב מילה או משפט, בעברית או באנגלית');
   document.title = UI === 'en' ? 'Targumon · say it in Italian' : 'תרגומון · תרגם לי';
 }
 $('tos').addEventListener('click', function (e) {

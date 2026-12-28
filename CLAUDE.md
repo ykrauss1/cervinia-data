@@ -343,3 +343,11 @@ chats must know.
   there may be no signal for a video on the road up. Preparations: insurance has its own group "🛡️ ביטוח נסיעות" (calculator
   and comparison first, then the winter-sports fold); the Shabbat signpost is last. Plural texts ("בדקו", "שלכם") are left
   as they are for now: Yossi will have them changed to singular in one go, later.
+- 28.12 (v19.321): sign-in looks the username up exactly (cl_login_email is case-sensitive), so supabaseLogin trims it and
+  tries the usual casings ("yossi" -> "Yossi"); a failed lookup says "could not check", not "no such user".
+  "Getting there" groups open sections (texts.json transport.groups[].section -> .grp-sec): the flight and the airport,
+  without a car, by hire car; airport_stay moved up beside the flights. parkingModal's tabs and the lodging guide's chips
+  leave room for the close/link buttons (.park-tabs, #lodgingModal .panel-toc).
+- Targumon (28.12, Yossi: "it does not translate short sentences"): kind "word" takes a whole sentence (200 chars in,
+  450 tokens out; the three word prompts translate a sentence whole, never cut to a word); "סקיפס" is in SKI_GLOSSARY
+  (it came back as "Skype"). Long answers get .w.long. Yossi deploys tf-translate.

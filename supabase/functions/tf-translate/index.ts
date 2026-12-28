@@ -65,8 +65,8 @@ const ALLOW_ORIGINS = [
 // Short on purpose. The real sentences are one line; the trip parser caps
 // its own input at 400 characters. A cap is what makes the endpoint useless
 // as a general-purpose model.
-const MAX_TEXT = { trip: 400, translate: 600, kosherfly: 600, legacy: 1200, site: 4000, skitime: 300, word: 80 };
-const MAX_TOKENS = { trip: 900, translate: 400, kosherfly: 900, legacy: 500, site: 3000, skitime: 300, word: 260 };
+const MAX_TEXT = { trip: 400, translate: 600, kosherfly: 600, legacy: 1200, site: 4000, skitime: 300, word: 200 };
+const MAX_TOKENS = { trip: 900, translate: 400, kosherfly: 900, legacy: 500, site: 3000, skitime: 300, word: 450 };
 
 // Per IP per hour, and for everybody together per day. The daily one is the
 // number that matters: it is the most this function can cost in 24 hours
@@ -117,15 +117,15 @@ function translatePrompt(text: string, to: keyof typeof LANG) {
 function wordPrompt(text: string) {
   return (
     `An Israeli whose English is basic is stuck on a word. He said (speech to text, may have small errors): ` +
-    `"${text.replace(/"/g, "'")}". Find the word or short phrase he asks about, ignoring words like ` +
+    `"${text.replace(/"/g, "'")}". Find what he wants translated - a word, a phrase or a whole sentence (often a question, e.g. "where is the nearest pizzeria") - ignoring words like ` +
     `"תרגומון", "איך אומרים", "באנגלית", "מה זה", "בבקשה". If it is Hebrew, give the everyday English for it; ` +
     `if it is English, give the Hebrew. For a Hebrew verb in the infinitive give the English verb with "to". ` +
     `Return ONLY valid JSON, no markdown: {"q":"<the word he asked about, as he meant it>","dir":"he-en" or "en-he",` +
-    `"w":"<the translation, 1-4 words>","alt":"<one other common way to say it, or empty>",` +
+    `"w":"<the translation: for a word 1-4 words; for a sentence the WHOLE sentence, said naturally as a local would - never cut it down to one word>","alt":"<one other common way to say it, or empty>",` +
     `"say":"<only when w is English: the SOUND of the English w spelled in Hebrew letters, e.g. to explain -> טוּ אֶקְסְפְּלֵיין, fork -> פוֹרְק; never the Hebrew word itself; empty if w is Hebrew>",` +
     `"ex":"<one short everyday example sentence using w, in the language of w>",` +
     `"exh":"<that example in Hebrew if w is English, else empty>"}. ` +
-    `If you cannot tell what word he means, return {"q":"","w":""}.`
+    `For a sentence, "ex" and "exh" may be empty. If you cannot tell what he means, return {"q":"","w":""}.`
   );
 }
 
@@ -137,7 +137,7 @@ const SKI_GLOSSARY =
   `מגלשיים = sci = skis; מגפי סקי = scarponi = ski boots; מקלות = bastoncini = poles; קסדה = casco = helmet; ` +
   `משקפי סקי / גוגלס = maschera = goggles; מסלול (סקי) = pista = run/slope; מסלול כחול/אדום/שחור = pista blu/rossa/nera; ` +
   `רכבל כסאות = seggiovia = chairlift; גונדולה (קרונית קטנה) = cabinovia = gondola; רכבל (קרון גדול) = funivia = cable car; ` +
-  `מעלית גרירה = skilift / sciovia = drag lift / T-bar; סקי פס = skipass = ski pass; קופה = biglietteria = ticket office; ` +
+  `מעלית גרירה = skilift / sciovia = drag lift / T-bar; סקי פס / סקיפס = skipass = ski pass (never Skype); משרד הסקי פס = biglietteria dello skipass = ski pass office; קופה = biglietteria = ticket office; ` +
   `מדריך סקי / מורה לסקי = maestro di sci = ski instructor; שיעור סקי = lezione di sci = ski lesson; בית ספר לסקי = scuola di sci = ski school; ` +
   `השכרת ציוד = noleggio = rental; תור = coda = queue; שלג טרי = neve fresca = fresh snow; סנובורד = snowboard = snowboard; ` +
   `חילוץ = soccorso = rescue; מסלול סגור = pista chiusa = closed run; מזחלת = slittino = sledge; מגלשה (במגרש משחקים) = scivolo = slide. ` +
@@ -147,16 +147,16 @@ const SKI_GLOSSARY =
 function wordPromptHeIt(text: string) {
   return (
     `An Israeli on a ski holiday in Italy needs a word in Italian. He said (speech to text, may have small errors): ` +
-    `"${text.replace(/"/g, "'")}". Find the word or short phrase he asks about, ignoring words like ` +
+    `"${text.replace(/"/g, "'")}". Find what he wants translated - a word, a phrase or a whole sentence (often a question, e.g. "where is the nearest pizzeria") - ignoring words like ` +
     `"תרגומון", "איך אומרים", "באיטלקית", "מה זה", "בבקשה". If it is Hebrew or English, give the everyday Italian for it ` +
     `(dir "he-it" or "en-it"); if it is Italian, give the Hebrew (dir "it-he"). For a verb in the infinitive give the Italian infinitive. ` +
     SKI_GLOSSARY +
     `Return ONLY valid JSON, no markdown: {"q":"<the word he asked about, as he meant it>","dir":"he-it" or "en-it" or "it-he",` +
-    `"w":"<the translation, 1-4 words>","alt":"<one other common way to say it, or empty>",` +
+    `"w":"<the translation: for a word 1-4 words; for a sentence the WHOLE sentence, said naturally as a local would - never cut it down to one word>","alt":"<one other common way to say it, or empty>",` +
     `"say":"<only when w is Italian: the SOUND of the Italian w spelled in Hebrew letters with niqqud where it helps, e.g. grazie -> גְרַצְיֶה, scarponi -> סְקַרְפּוֹנִי; empty if w is Hebrew>",` +
     `"ex":"<one short everyday example sentence using w, in the language of w>",` +
     `"exh":"<that example in Hebrew if w is Italian, else empty>"}. ` +
-    `If you cannot tell what word he means, return {"q":"","w":""}.`
+    `For a sentence, "ex" and "exh" may be empty. If you cannot tell what he means, return {"q":"","w":""}.`
   );
 }
 
@@ -164,16 +164,16 @@ function wordPromptHeIt(text: string) {
 function wordPromptEnIt(text: string) {
   return (
     `A traveller on a ski holiday in Italy needs a word in Italian. He said or typed (speech to text, may have small errors): ` +
-    `"${text.replace(/"/g, "'")}". Find the word or short phrase he asks about, ignoring words like ` +
+    `"${text.replace(/"/g, "'")}". Find what he wants translated - a word, a phrase or a whole sentence (often a question, e.g. "where is the nearest pizzeria") - ignoring words like ` +
     `"how do you say", "in Italian", "what is", "please", "translate". If it is English, give the everyday Italian ` +
     `(dir "en-it"); if it is Italian, give the English (dir "it-en"). ` +
     SKI_GLOSSARY +
     `Return ONLY valid JSON, no markdown: {"q":"<the word he asked about, as he meant it>","dir":"en-it" or "it-en",` +
-    `"w":"<the translation, 1-4 words>","alt":"<one other common way to say it, or empty>",` +
+    `"w":"<the translation: for a word 1-4 words; for a sentence the WHOLE sentence, said naturally as a local would - never cut it down to one word>","alt":"<one other common way to say it, or empty>",` +
     `"say":"<only when w is Italian: a simple English-letters guide to saying it, stressed syllable in capitals, e.g. grazie -> GRAHT-see-eh; empty if w is English>",` +
     `"ex":"<one short everyday example sentence using w, in the language of w>",` +
     `"exh":"<that example in English if w is Italian, else empty>"}. ` +
-    `If you cannot tell what word he means, return {"q":"","w":""}.`
+    `For a sentence, "ex" and "exh" may be empty. If you cannot tell what he means, return {"q":"","w":""}.`
   );
 }
 

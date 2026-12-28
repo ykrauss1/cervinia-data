@@ -2136,6 +2136,9 @@ ol.chn-steps{background:#fff7ef;border:1px solid #f3d3b5;border-radius:11px;padd
 .stay-more>summary::after{content:'▾';float:inline-end;color:#8aa0b6}
 .stay-more[open]>summary::after{content:'▴'}
 .stay-more-body{padding:2px 12px 10px}
+.park-tabs{padding-inline-end:84px}
+#lodgingModal .panel-toc{margin-inline-end:78px}
+.grp-sec{margin:16px 0 8px}
 .prep-h { color: #0b63c5; font-weight: bold; font-size: 0.86rem;
           margin: 13px 0 4px; padding-bottom: 3px; border-bottom: 1.5px solid #dce9f6; }
 /* And a band between the five groups, so the law, the shopping, the gear,
@@ -2584,7 +2587,7 @@ html[data-panel] #costModal .panel-share:not(.inline) { top: -40px !important; i
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.320';
+  var v='v19.321';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -30947,7 +30950,20 @@ async function supabaseRegister(username, email, password) {
 async function supabaseLogin(username, password) {
   const sb = getSB(); if (!sb) return { error: 'Supabase not ready' };
   // מצא את המייל הפנימי מהפרופיל
-  const { data: internalEmail } = await sb.rpc('cl_login_email', { p_username: username });
+  // The name is looked up exactly as typed, so a phone keyboard's trailing space or capital letter
+  // ("yossi " for "Yossi") said "does not exist" (Yossi, 28.12). Trim it, then try the usual casings.
+  username = String(username || '').replace(/\s+/g, ' ').trim();
+  const tries = [username, username.charAt(0).toUpperCase() + username.slice(1), username.toLowerCase(),
+                 username.charAt(0).toUpperCase() + username.slice(1).toLowerCase(), username.toUpperCase()]
+    .filter(function (u, i, a) { return u && a.indexOf(u) === i; });
+  let internalEmail = null, lookErr = null;
+  for (const u of tries) {
+    const r = await sb.rpc('cl_login_email', { p_username: u });
+    if (r.error) { lookErr = r.error; break; }
+    if (r.data) { internalEmail = r.data; break; }
+  }
+  // a failed lookup (no connection, server error) is not "no such user"
+  if (lookErr) return { error: L('לא הצלחנו לבדוק את שם המשתמש כרגע. נסה שוב בעוד רגע.', 'Could not check the username just now. Try again in a moment.') };
   if (!internalEmail) return { error: L('שם משתמש לא קיים במערכת', 'This username does not exist') };
   const { data, error } = await sb.auth.signInWithPassword({ email: internalEmail, password, options: await clAuthOpts() });
   if (error) return { error: L('שם משתמש או סיסמה שגויים', 'Wrong username or password') };
@@ -32675,6 +32691,8 @@ function _groupsHtml(tr, opt) {
                    + _fixNums(_aEsc(tr.alert)) + '</div>';
 
   (tr.groups || []).forEach(function (g) {
+    // a group can open a section of its own (28.12: sixteen folds in one column were too many to scan)
+    if (g.section) h += '<div class="prep-group grp-sec">' + _aEsc(g.section) + '</div>';
     // the id lets a line in another card link straight here (goGroup)
     var gid = g.id ? ' id="grp-' + _aEsc(g.id) + '"' : '';
     var head = _aEsc((g.icon ? g.icon + ' ' : '') + (g.title || ''));
@@ -39329,8 +39347,8 @@ async function _admRenderUsers() {
   <div class="modal-content" style="max-width:540px;max-height:92vh;overflow-y:auto;padding:26px 24px;">
     <span class="close-btn" onclick="closeM('parkingModal')">×</span>
 
-    <!-- Tabs -->
-    <div style="display:flex;gap:6px;margin-bottom:18px;">
+    <!-- Tabs: room at the end for the close and link buttons, which sat on "חירום" (28.12) -->
+    <div class="park-tabs" style="display:flex;gap:6px;margin-bottom:18px;">
       <!-- Getting there first (Yossi, 10.11): most people open this card
            before the trip, and parking matters only once there with a car. -->
       <button id="park-tab-transport" onclick="switchParkTab('transport')" class="ttab-btn ttab-active" style="flex:1;" data-en="🚌 Getting there">🚌 הגעה</button>
