@@ -401,3 +401,19 @@ chats must know.
   #terms-bar above #whats-new "השימוש באתר כפוף לתנאי השימוש ☐ קראתי ואני מסכים" until ticked (localStorage termsOk; GoatCounter
   terms/agree) - in the page, not floating, and it blocks nothing. Webcam full view moves to <body> when opened (it stayed inside the
   window with two × showing - Moti Wieder, Play feedback 28.12).
+- 29.12 (v19.334, Yossi, after an outside review): the mountain's state in words INSIDE the bar (Yossi: not a separate line, no
+  red "closed" before the day starts): the phone's "more readings" row says "🌅 נפתח היום ב-08:00" / "🌙 נסגר להיום · מחר ב-08:00"
+  (#bar-more-closed, light grey), the computer's hours badge "עוד לא נפתח" / "נסגר להיום" (#bar-closed-notice, grey); _mtnState.
+  The counts' colours stay as they were (selfcheck). The bar's loading placeholders are "…", not "--". Runs panel: a line per area for the snowpark and
+  walking paths the official count includes (41 on the home vs 38 listed). The weather panel's feed date in Hebrew (_feedDate).
+  whats-new skips the timeline item while the next-step card shows.
+  Two homes: homeMode() 'mtn' on a ski day (trip dates, ski day to the day before going home) or after "⛷️ אני על ההר עכשיו"
+  (next-step card, GUIDES; localStorage homeMtn = today in Rome; "🏠 מתכנן מהבית" sets homeHome). In 'mtn' (body.mtn-mode): the
+  morning card #morning (_morningHtml: go now? / Cervinia runs and lifts / Zermatt link / ridge wind / village and top temperature /
+  webcams, navigation, quick), next-step and whats-new hidden, the on-holiday group before the getting-ready one.
+  Also 'mtn' when the phone is within 40 km of Cervinia - only where location was already allowed (permissions 'granted'),
+  never a prompt (_nearMtnCheck, localStorage nearMtn = today). The card's top line is a statement ("ההר פתוח ורוב..."), not "כן".
+  Yossi will say on the mountain what is missing. Not in WHATS_NEW until he has checked it.
+- ARROWS (29.12, tested): ‹ and › are bidi-mirrored - in Hebrew text "‹" SHOWS as "›" (pointing right). Hebrew "forward / open"
+  arrows are ◂ (not mirrored); English ▸ or ›. "‹ חזרה" stays (it shows as a right-pointing "back", which is right in Hebrew).
+  Every Hebrew ‹ that meant "open" was changed to ◂ on 29.12.
