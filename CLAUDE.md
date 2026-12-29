@@ -423,3 +423,7 @@ chats must know.
   'mode') says "מסך מקוצר ליום סקי", or "חזרה למסך הבית המלא" while it is on. The card's button "🏠 למסך הבית המלא"; under the card
   "המסך הזה נפתח אוטומטית בימי הסקי שלך (...)" with a button "בטל פתיחה אוטומטית" (homeAutoOff, localStorage
   homeAuto=off; choosing the screen again turns it back on).
+- 29.12 (v19.337, Yossi): the chains steps follow his own order (texts.json chains.steps, English by position): lay out, cable behind the
+  wheel with an end out each side, ends joined at the top, above the axle, behind the tyre (the hoop stays behind the tyre), chains pulled forward over the
+  outer side (the bottom stays behind), hook at the top, the toothed strap at the bottom through the right tensioner and pulled
+  left, then through the loop on the left and fixed to a far link; drive about 50 m and tighten again.
