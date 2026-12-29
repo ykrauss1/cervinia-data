@@ -750,6 +750,9 @@ html[dir="ltr"] #map-route-off { float: right !important; margin: -2px 0 0 -4px 
 .morning .mo-v { margin-inline-start:auto; font-size:0.86rem; font-weight:700; color:#10315a; }
 .morning .mo-go { color:#9aa8b8; }
 .morning .mo-btns { display:flex; gap:6px; margin-top:8px; }
+.morning .mo-auto { margin-top:8px; font-size:0.68rem; color:#8a97a8; text-align:center; }
+.morning .mo-auto button { font:inherit; font-size:0.7rem; color:#10315a; background:#fff; border:1px solid #cfd9e5; border-radius:8px; padding:3px 10px; margin:4px 0; cursor:pointer; }
+.morning .mo-sub { font-size:0.74rem; color:#5a6b80; margin:-2px 0 8px; }
 .morning .mo-btns button { flex:1; font:inherit; font-size:0.84rem; font-weight:700; padding:10px 6px; min-height:44px; border-radius:12px; border:none; background:#10315a; color:#fff; cursor:pointer; }
 #next-step { align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 12px; padding:9px 12px; border-radius:14px; background:linear-gradient(135deg,#eef6ff,#f6fbff); border:1.5px solid #c9ddf5; }
 #next-step .ns-main { flex:1 1 260px; min-width:0; display:flex; align-items:center; gap:10px; cursor:pointer; }
@@ -2692,7 +2695,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.335';
+  var v='v19.336';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -20658,7 +20661,7 @@ function _nsRender() {
   if (_nsOff() || (d.back && d.back < today) || document.body.classList.contains('mtn-mode')) { el.style.display = 'none'; return; }
   var x = '<button type="button" class="ns-x" aria-label="' + L('סגירה להיום', 'Close for today') + '" title="' + L('סגירה להיום', 'Close for today') + '" onclick="event.stopPropagation();nsClose()">✕</button>';
   var all = '<button type="button" class="ns-all" onclick="event.stopPropagation();openGuides()">🧰 ' + L('כל מה שהאתר יודע לעשות', 'Everything the site can do') + '</button>';
-  all += '<button type="button" class="ns-all" onclick="event.stopPropagation();homeSet(\'mtn\')">⛷️ ' + L('אני על ההר עכשיו', 'I am on the mountain now') + '</button>';
+  all += '<button type="button" class="ns-all" onclick="event.stopPropagation();homeSet(\'mtn\')">⛷️ ' + L('מסך מקוצר ליום סקי', 'Short ski-day screen') + '</button>';
   if (!d.go) {
     el.innerHTML = '<div class="ns-main" onclick="openLists(\'time\')"><span class="ns-ic">🗺️</span><span class="ns-t"><b>' + L('מתי אתה נוסע?', 'When are you going?') + '</b> '
       + L('מכניסים תאריכים, ומקבלים את כל ההכנות לפי הסדר: טיסה, לינה, רכב, ביטוח, סקי פס ורשימות.', 'Enter the dates and get every step in order: flights, lodging, car, insurance, ski pass and lists.') + '</span></div>' + all + x;
@@ -22581,7 +22584,7 @@ var GUIDES = [
     ['📷', 'מצלמות', 'Webcams', function () { openM('webcamModal'); }],
     ['🏔️', 'תחזית לינק צרמט', 'Zermatt link forecast', function () { openZermattForecast(); }],
     ['📊', 'העונה יום אחר יום: המעבר, המסלולים, המעליות והתחזית', 'The season day by day: crossing, runs, lifts and forecast', function () { openSeason(); }],
-    ['☀️', 'מסך הבוקר על ההר: פתוח או סגור, המעבר לצרמט, הרוח ברכס, ולצאת עכשיו?', 'The morning screen on the mountain: open or shut, the Zermatt link, the ridge wind, and go now?', function () { closeM('guidesModal'); homeSet('mtn'); }],
+    ['⛷️', 'מסך מקוצר ליום סקי: פתוח או סגור, המעבר לצרמט, הרוח ברכס ומצלמות, במסך אחד', 'Short ski-day screen: open or shut, the Zermatt link, the ridge wind and webcams, on one screen', function () { closeM('guidesModal'); homeSet('mtn'); }],
     ['🗻', 'אתרי סקי נוספים באזור', 'Other ski areas nearby', function () { openM('skiAreasModal'); }],
     ['🧭', 'איזה אתר סקי מתאים לי? · 17 אתרים בצפון איטליה', 'Which ski resort suits me? · 17 in northern Italy', function () { sfOpen(); }],
     ['🧭', 'ניווט באתרים שסביב — פילה, קורמאיור, מונטרוזה…', 'Navigation in the areas around — Pila, Courmayeur, Monterosa…', function () { openM('skiAreasModal'); }]
@@ -22625,13 +22628,15 @@ var GUIDES = [
 // Alerts stay out (they are on the home itself); the cost calculator is planning, so it comes last.
 // Each tile closes the window and opens the tool; the window is counted by openM like any panel.
 var QUICK = [
-  ['על ההר עכשיו', 'On the mountain now', [
+  ['כלים לשימוש על ההר', 'Tools for the mountain', [
     ['⏱️', 'אספיק לחזור מצרמט?', 'Back from Zermatt in time?', function () { geoPlan('back'); }],
     ['⏳', 'יש לי שעה', 'I have an hour', function () { geoPlan('hour'); }],
     ['🕓', 'עד סגירת המעליות', 'Till the lifts close', function () { geoPlan('close'); }],
     ['👥', 'חברים ונקודת מפגש', 'Friends and a meeting point', function () { openFriendsPanel(); }],
     ['🏔️', 'תחזית המעבר לצרמט', 'Zermatt link forecast', function () { openZermattForecast(); }],
-    ['🚨', 'מספרי חירום', 'Emergency numbers', function () { openParkEmergency(); }]
+    ['🚨', 'מספרי חירום', 'Emergency numbers', function () { openParkEmergency(); }],
+    // always here (Yossi, 29.12): the mountain-now screen, or back to the full home; drawn by the current mode
+    ['⛷️', 'מסך מקוצר ליום סקי', 'Short ski-day screen', function () { homeSet(homeMode() === 'mtn' ? 'home' : 'mtn'); }, 'mode']
   ]],
   ['בכפר ובדרך', 'In the village and on the way', [
     ['🗣️', 'תרגומון: איך אומרים באנגלית או באיטלקית', 'Targumon: say it in Italian', function () { location.href = '/targumon/' + (window.LANG === 'en' ? '?lang=en' : ''); }],
@@ -22685,7 +22690,9 @@ function quickPaint() {
       h += '<div class="qa-grp">' + (en ? g[1] : g[0]) + '</div><div class="qa-grid">';
       items.forEach(function (it) {
         var i = g[2].indexOf(it);
-        h += '<button type="button" class="qa-tile" onclick="quickGo(' + gi + ',' + i + ')"><span class="qa-i">' + it[0] + '</span>' + (en ? it[2] : it[1]) + '</button>';
+        var ic = it[0], tx = en ? it[2] : it[1];
+        if (it[4] === 'mode' && homeMode() === 'mtn') { ic = '🏠'; tx = L('חזרה למסך הבית המלא', 'Back to the full home screen'); }
+        h += '<button type="button" class="qa-tile" onclick="quickGo(' + gi + ',' + i + ')"><span class="qa-i">' + ic + '</span>' + tx + '</button>';
       });
       h += '</div>';
     });
@@ -22736,8 +22743,8 @@ function _guideGo(i, j) {
 var WHATS_NEW = [
   // the morning screen (Yossi, 29.12: "put it in what's new; I'll check it on the mountain")
   { k: 'morning', from: '2026-12-29', to: '2027-02-28',
-    he: 'מסך הבוקר על ההר: בימי הסקי האתר נפתח במה שחשוב בבוקר: פתוח או סגור, המעבר לצרמט והרוח ברכס',
-    en: 'The morning screen on the mountain: on ski days the site opens with what matters in the morning: open or shut, the Zermatt link and the ridge wind',
+    he: 'מסך מקוצר ליום סקי: בימי הסקי האתר נפתח רק במה שחשוב על ההר: פתוח או סגור, המעבר לצרמט והרוח ברכס. אפשר לפתוח אותו תמיד ב-⚡ מהיר',
+    en: 'Short ski-day screen: on ski days the site opens with only what matters on the mountain: open or shut, the Zermatt link and the ridge wind. Always in ⚡ Quick too',
     go: function () { homeSet('mtn'); } },
   // the תרגומון goes on the home only once Yossi has checked it works (Yossi, 24.12): from far ahead until then
   { k: 'targumon', from: '2099-01-01', to: '2099-03-15',
@@ -36571,6 +36578,7 @@ function homeMode() {
   var t = _romeDay(), g = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   if (g('homeMtn') === t) return 'mtn';
   if (g('homeHome') === t) return 'home';
+  if (g('homeAuto') === 'off') return 'home';   // "don't open it by itself" (Yossi, 29.12: some want the full home)
   return _skiDayToday() || g('nearMtn') === t ? 'mtn' : 'home';
 }
 // Where the phone already lets the site know its place (permission granted earlier, e.g. for the navigation), a
@@ -36592,8 +36600,13 @@ function _nearMtnCheck() {
   } catch (e) {}
 }
 setTimeout(_nearMtnCheck, 2500);
+function homeAutoOff() {
+  try { localStorage.setItem('homeAuto', 'off'); } catch (e) {}
+  homeSet('home');
+}
 function homeSet(m) {
   var t = _romeDay();
+  if (m === 'mtn') { try { localStorage.removeItem('homeAuto'); } catch (e) {} }   // asking for it turns the automatic back on
   try { localStorage.removeItem(m === 'mtn' ? 'homeHome' : 'homeMtn'); localStorage.setItem(m === 'mtn' ? 'homeMtn' : 'homeHome', t); } catch (e) {}
   try { _gcEvent('home/' + m, 'Home mode: ' + m); } catch (e) {}
   homeModeApply();
@@ -36640,7 +36653,7 @@ function _morningHtml() {
       : zn === 'CLOSED' ? L('סגור', 'closed') : zn === 'BEFORE' ? L('עוד לא נפתח היום', 'not open yet today')
       : zn === 'AFTER' ? L('נסגר להיום', 'closed for today') : zn === 'WAITING' ? L('ממתין להחלטה', 'awaiting a decision') : '';
   } catch (e) {}
-  var title = m.k === 'before' || m.h < 11 ? L('☀️ בוקר טוב! לפני שיוצאים', '☀️ Good morning! Before you go out') : L('⛷️ על ההר עכשיו', '⛷️ On the mountain now');
+  var title = L('⛷️ מסך יום סקי', '⛷️ Ski-day screen');
   // the answer first: go now?
   var ans, cls;
   if (m.k === 'before') { ans = L('ההר נפתח היום ב-', 'The mountain opens today at ') + '<bdi dir="ltr">' + m.open + '</bdi>' + L('. אפשר להתארגן.', '. Time to get ready.'); cls = 'mo-wait'; }
@@ -36651,7 +36664,8 @@ function _morningHtml() {
   else { ans = L('ההר פתוח ורוב המסלולים פעילים.', 'The mountain is open and most runs are running.'); cls = 'mo-ok'; }
   if (!isNaN(gust) && gust >= 60 && m.k !== 'after') ans += ' ' + L('ברכס רוח חזקה: מעליות גבוהות עלולות להיסגר.', 'Strong wind on the ridge: high lifts may close.');
   var row = function (ic, k, v, go) { return '<button type="button" class="mo-row" onclick="' + go + '"><span class="mo-ic">' + ic + '</span><span class="mo-k">' + k + '</span><span class="mo-v">' + v + '</span><span class="mo-go" aria-hidden="true">' + L('◂', '›') + '</span></button>'; };
-  var h = '<div class="mo-h"><b>' + title + '</b><button type="button" class="mo-x" onclick="homeSet(\'home\')">🏠 ' + L('מתכנן מהבית', 'Planning from home') + '</button></div>'
+  var h = '<div class="mo-h"><b>' + title + '</b><button type="button" class="mo-x" onclick="homeSet(\'home\')">🏠 ' + L('למסך הבית המלא', 'Full home screen') + '</button></div>'
+    + '<div class="mo-sub">' + L('רק מה שחשוב על ההר. כל השאר נמצא במסך הבית המלא.', 'Only what matters on the mountain. Everything else is on the full home screen.') + '</div>'
     + '<div class="mo-ans ' + cls + '">' + (cls === 'mo-ok' ? '✓ ' : cls === 'mo-wait' ? '🕗 ' : '⚠️ ') + ans + '</div>'
     + '<div class="mo-rows">'
     + row('⛷️', L("צ'רוויניה", 'Cervinia'), isNaN(so) ? '…' : '<bdi>' + so + '/' + st + '</bdi> ' + L('מסלולים', 'runs') + ' · <bdi>' + lo + '/' + lt + '</bdi> ' + L('מעליות', 'lifts'), "openM('runsModal')")
@@ -36661,7 +36675,8 @@ function _morningHtml() {
     + '</div><div class="mo-btns">'
     + '<button type="button" onclick="openM(\'webcamModal\')">📷 ' + L('מצלמות', 'Webcams') + '</button>'
     + '<button type="button" onclick="PANEL_ACTIONS.navigate()">🧭 ' + L('ניווט', 'Navigation') + '</button>'
-    + '<button type="button" onclick="tbToggle(\'quick\')">⚡ ' + L('מהיר', 'Quick') + '</button></div>';
+    + '<button type="button" onclick="tbToggle(\'quick\')">⚡ ' + L('מהיר', 'Quick') + '</button></div>'
+    + '<div class="mo-auto">' + L("המסך הזה נפתח אוטומטית בימי הסקי שלך (לפי תאריכי הנסיעה, או כשאתה ליד צ'רוויניה).", 'This screen opens automatically on your ski days (by your trip dates, or when you are near Cervinia).') + '<br><button type="button" onclick="homeAutoOff()">' + L('בטל פתיחה אוטומטית', 'Turn off opening it automatically') + '</button><br>' + L('אפשר לפתוח אותו תמיד ב-⚡ מהיר.', 'You can always open it from ⚡ Quick.') + '</div>';
   return h;
 }
 setInterval(function () { try { if (document.body.classList.contains('mtn-mode')) { var c = document.getElementById('morning'); if (c) c.innerHTML = _morningHtml(); } _mtnState(); } catch (e) {} }, 60000);

@@ -418,3 +418,8 @@ chats must know.
 - ARROWS (29.12, tested): ‹ and › are bidi-mirrored - in Hebrew text "‹" SHOWS as "›" (pointing right). Hebrew "forward / open"
   arrows are ◂ (not mirrored); English ▸ or ›. "‹ חזרה" stays (it shows as a right-pointing "back", which is right in Hebrew).
   Every Hebrew ‹ that meant "open" was changed to ◂ on 29.12.
+- 29.12 (v19.336, Yossi: names must say what it is): the 'mtn' home is "⛷️ מסך יום סקי" (with a line "רק מה שחשוב על ההר. כל השאר
+  נמצא במסך הבית המלא."; not "מסך הבוקר" / "מצב ההר עכשיו"); the ⚡ Quick group is "כלים לשימוש על ההר" and its last tile (flag
+  'mode') says "מסך מקוצר ליום סקי", or "חזרה למסך הבית המלא" while it is on. The card's button "🏠 למסך הבית המלא"; under the card
+  "המסך הזה נפתח אוטומטית בימי הסקי שלך (...)" with a button "בטל פתיחה אוטומטית" (homeAutoOff, localStorage
+  homeAuto=off; choosing the screen again turns it back on).
