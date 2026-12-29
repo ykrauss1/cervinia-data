@@ -413,7 +413,8 @@ chats must know.
   webcams, navigation, quick), next-step and whats-new hidden, the on-holiday group before the getting-ready one.
   Also 'mtn' when the phone is within 40 km of Cervinia - only where location was already allowed (permissions 'granted'),
   never a prompt (_nearMtnCheck, localStorage nearMtn = today). The card's top line is a statement ("ההר פתוח ורוב..."), not "כן".
-  Yossi will say on the mountain what is missing. Not in WHATS_NEW until he has checked it.
+  Yossi will say on the mountain what is missing. In WHATS_NEW (k "morning", from 29.12, Yossi) - a reminder to check it on the
+  mountain is emailed to him on 8.1.2027.
 - ARROWS (29.12, tested): ‹ and › are bidi-mirrored - in Hebrew text "‹" SHOWS as "›" (pointing right). Hebrew "forward / open"
   arrows are ◂ (not mirrored); English ▸ or ›. "‹ חזרה" stays (it shows as a right-pointing "back", which is right in Hebrew).
   Every Hebrew ‹ that meant "open" was changed to ◂ on 29.12.
