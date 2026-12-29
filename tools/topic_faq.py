@@ -19,7 +19,7 @@ FAQ = {
              "<b>בטורינו</b> — ברחוב Via Galliari, ליד בית הכנסת. באאוסטה אין שום כשרות. הרשימה המלאה, עם כתובות וטלפונים, בעמוד."),
             ("מתי נכנסת השבת בצ'רוויניה?",
              "בחורף, בערך בארבע וחצי אחר הצהריים. בעמוד יש את הזמנים המדויקים לכל שבת, מחושבים לגובה הכפר (2,050 מ'), וזמני היום. "
-             "ביום שישי כדאי לסיים לגלוש שעתיים וחצי לפני כניסת השבת."),
+             "ביום שישי כדאי לסיים לגלוש שעתיים וחצי לפני כניסת השבת, וזה כשהבישולים וכל ההכנות לסעודות כבר נעשו ביום חמישי או ביום שישי בבוקר. אחרת מסיימים הרבה יותר מוקדם. וזה למי שהדירה שלו בצ'רוויניה: מי שגר במקום אחר מוסיף את זמן הנסיעה, למשל מוולטורננש עוד כ-20 דקות."),
             ("יש מניין או סעודת שבת בצ'רוויניה?",
              "אין בית כנסת קבוע בכפר. בתקופות עמוסות ישראלים מתארגנים במקום למניין ולסעודות שבת — ההתארגנויות מתפרסמות בקבוצת הפייסבוק הישראלית של צ'רוויניה."),
             ("אפשר לקבל משלוח של מוצרים כשרים לכפר?",
@@ -37,7 +37,7 @@ FAQ = {
              "<b>In Turin</b> — on Via Galliari, by the synagogue. Aosta has nothing kosher. The full list, with addresses and phones, is on this page."),
             ("When does Shabbat start in Cervinia?",
              "In winter, at about half past four in the afternoon. This page has the exact times for every Shabbat, worked out for the village's height (2,050 m), and the day's times. "
-             "On Friday, stop skiing two and a half hours before Shabbat."),
+             "On Friday, stop skiing two and a half hours before Shabbat - that is when the cooking and every preparation for the meals were done on Thursday or Friday morning. Otherwise stop a lot earlier. That is for a flat in Cervinia: staying elsewhere, add the drive, for example about 20 minutes more from Valtournenche."),
             ("Is there a minyan or a Shabbat meal in Cervinia?",
              "There is no permanent synagogue in the village. In busy weeks Israelis organise a minyan and Shabbat meals there — they are announced in the Israeli Facebook group of Cervinia."),
             ("Can kosher food be delivered to the village?",
@@ -233,7 +233,7 @@ FAQ = {
             ("מתי נכנסת השבת בצ'רוויניה?",
              "בחורף, בערך בארבע וחצי אחר הצהריים, וצאת השבת כשעה אחרי. בעמוד יש את הזמנים המדויקים לכל שבת בעונה, מחושבים לגובה הכפר (2,050 מ'), וזמני היום."),
             ("מתי לסיים לגלוש ביום שישי?",
-             "מוקדם ממה שנדמה: אחרי הגלישה צריך להחזיר ציוד, להגיע לדירה, להתקלח ולהתארגן — לפחות שעתיים. כשהשבת נכנסת ב-16:30, לסיים לגלוש ב-14:00 לכל המאוחר."),
+             "מוקדם ממה שנדמה: אחרי הגלישה צריך להחזיר ציוד, להגיע לדירה, להתקלח ולהתארגן — לפחות שעתיים. כשהשבת נכנסת ב-16:30, לסיים לגלוש ב-14:00 לכל המאוחר, וזה כשהבישולים וכל ההכנות לסעודות כבר נעשו ביום חמישי או ביום שישי בבוקר. אחרת מסיימים הרבה יותר מוקדם. וזה למי שהדירה שלו בצ'רוויניה: מי שגר במקום אחר מוסיף את זמן הנסיעה, למשל מוולטורננש עוד כ-20 דקות."),
             ("יש בית כנסת או מניין בצ'רוויניה?",
              "בכפר אין בית כנסת. בתקופות עמוסות ישראלים מתארגנים במקום למניין ולסעודות — זה מתפרסם בקבוצת הפייסבוק הישראלית של צ'רוויניה. "
              "הקרוב עם מניינים קבועים: מילאנו, עם בית חב\"ד ובתי כנסת ברובע הדרום-מערבי."),
@@ -249,7 +249,7 @@ FAQ = {
             ("When does Shabbat start in Cervinia?",
              "In winter, at about half past four in the afternoon, ending about an hour later. This page has the exact times for every Shabbat of the season, worked out for the village's height (2,050 m), and the day's times."),
             ("When should I stop skiing on Friday?",
-             "Earlier than it seems: after skiing you return the gear, get to the flat, shower and get ready — two hours at least. With Shabbat at 16:30, stop skiing at 14:00 at the latest."),
+             "Earlier than it seems: after skiing you return the gear, get to the flat, shower and get ready — two hours at least. With Shabbat at 16:30, stop skiing at 14:00 at the latest - that is when the cooking and every preparation for the meals were done on Thursday or Friday morning. Otherwise stop a lot earlier. That is for a flat in Cervinia: staying elsewhere, add the drive, for example about 20 minutes more from Valtournenche."),
             ("Is there a synagogue or a minyan in Cervinia?",
              "There is no synagogue in the village. In busy weeks Israelis organise a minyan and meals there — announced in the Israeli Facebook group of Cervinia. "
              "The nearest place with regular minyanim is Milan, with a Chabad house and synagogues in the south-western quarter."),

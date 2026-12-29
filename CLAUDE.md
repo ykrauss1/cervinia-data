@@ -394,3 +394,6 @@ chats must know.
   link in its note).
 - 28.12 (v19.331, Yossi): chains guide, "באיסוף הרכב": if the hire company charges a lot for chains, buy a set of your own (it serves
   later holidays too); Hertz's "Oneri Allestimento Neve" can be turned down at pick-up (its own page, verified_urls.json). No kit prices.
+- 29.12 (v19.332, Yossi): wherever the site says when to stop skiing on Friday (the kosher panel's "לסיים את יום שישי מוקדם",
+  the topic-page answers in tools/topic_faq.py), it adds: that holds when the cooking and every preparation for the meals were done
+  on Thursday or Friday morning; otherwise stop a lot earlier. And it is for a flat in Cervinia: elsewhere add the drive (Valtournenche ~20 min).
