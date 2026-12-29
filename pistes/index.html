@@ -1474,6 +1474,15 @@ body { padding-bottom:calc(62px + env(safe-area-inset-bottom)); }
 #version-badge { bottom:calc(66px + env(safe-area-inset-bottom)) !important; }
 #why-banner { bottom:calc(72px + var(--pwa-h, 0px)) !important; }
 #pwa-banner, #chn-bar, #offline-bar { bottom:calc(60px + env(safe-area-inset-bottom)) !important; }
+#terms-bar { max-width:1068px; margin:10px auto 0; background:#fff; color:#1a2b40; border:1px solid #d6e0ec; border-radius:12px;
+  padding:9px 14px; font-size:0.85rem; display:none; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px 12px; text-wrap:balance; }
+#terms-bar a { color:#1a73e8; font-weight:700; }
+#terms-bar label { display:inline-flex; align-items:center; gap:6px; font-weight:700; cursor:pointer; white-space:nowrap; }
+#terms-bar input { width:18px; height:18px; accent-color:#1a73e8; }
+footer .foot-terms { max-width:620px; margin:0 auto 10px; font-size:0.76rem; line-height:1.55; color:rgba(255,255,255,0.62); text-wrap:pretty; }
+footer .foot-terms a { color:#8fd3ff; white-space:nowrap; }
+#termsModal .terms-list { margin:0; padding-inline-start:20px; line-height:1.7; font-size:0.93rem; }
+#termsModal .terms-list li { margin-bottom:8px; text-wrap:pretty; }
 /* the three tiles of the hero's last row: the emoji above, the words in one line (Yossi, 25.12) */
 .fc-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
 #hero-right .fc-btn { width:100%; box-sizing:border-box; }   /* the two forecast buttons the same size (Yossi, 25.12) */
@@ -2667,7 +2676,7 @@ html[data-panel] #pisteModal .panel-share:not(.inline) { top: -40px !important; 
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.332';
+  var v='v19.333';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -2965,6 +2974,9 @@ html[data-panel] #pisteModal .panel-share:not(.inline) { top: -40px !important; 
        Each says in a second line what is actually behind it. -->
   <!-- New on the site (Yossi, 8.12): one thing at a time, until it is opened
        or dismissed - WHATS_NEW -->
+<!-- Until ticked: a small strip to read the terms and say "I read and agree" (Yossi, 29.12). In the page, not floating
+       (the bottom is busy); it does not block the site and hides for good after the tick. -->
+  <div id="terms-bar" style="display:none;"><span data-en="Using the site is subject to the">השימוש באתר כפוף</span> <a href="#" onclick="event.preventDefault();openTerms()" data-en="terms of use">לתנאי השימוש</a> <label><input type="checkbox" id="terms-ok" onchange="termsAgree(this)"> <span data-en="I have read and agree">קראתי ואני מסכים</span></label></div>
   <div id="whats-new" style="display:none;"></div>
   <!-- The next step of the trip (Yossi, 23.12: "people don't know what the site can do"): one line from the
        timeline, the step that is due; with no trip dates, an invitation to enter them. _nsRender -->
@@ -3306,8 +3318,28 @@ html[data-panel] #pisteModal .panel-share:not(.inline) { top: -40px !important; 
     <a href="https://www.facebook.com/cervinialive" target="_blank" rel="noopener" data-en="👍 Our Facebook page">👍 הדף בפייסבוק</a>
     <a href="privacy.html" data-en="🔒 Privacy policy">🔒 מדיניות פרטיות</a>
   </nav>
+  <!-- No-liability line and short terms (Yossi, 29.12, from a tester's Play feedback) -->
+  <div class="foot-terms"><span data-en="The information is gathered and checked with care, but it is for guidance only and does not replace checking with the official source. You use the site at your own responsibility.">המידע באתר נאסף ונבדק בקפידה, אך הוא להתרשמות בלבד ואינו מחליף בדיקה מול הגורם הרשמי. השימוש באתר באחריות המשתמש.</span> <a href="#" onclick="event.preventDefault();openTerms()" data-en="Terms of use ›">תנאי שימוש ‹</a></div>
   <div class="foot-copy">CerviniaLive © 2026 · <span data-en="live data from Cervino Ski Paradise">נתונים חיים מאתר Cervino Ski Paradise</span></div>
 </footer>
+
+<div id="termsModal" class="modal" onclick="if(event.target===this)closeM('termsModal')">
+  <div class="modal-content" style="max-width:600px;max-height:92vh;overflow-y:auto;padding:24px 20px;">
+    <span class="close-btn" onclick="closeM('termsModal')">×</span>
+    <h3 style="margin:0 0 12px;font-size:1.15rem;" data-en="📜 Terms of use">📜 תנאי שימוש</h3>
+    <ul class="terms-list">
+      <li data-en="The information on the site (runs, lifts, weather, prices, hours, kashrut, navigation and more) is gathered from many sources and kept as up to date as possible, but it may contain errors, gaps or delays.">המידע באתר נאסף ממקורות שונים ומתעדכן ככל האפשר, אך ייתכנו בו טעויות, חוסרים או עיכובים. זה כולל מסלולים, מעליות, מזג אוויר, מחירים, שעות, כשרות, ניווט ועוד.</li>
+      <li data-en="The information is not professional, safety, legal or financial advice. Before any decision (a payment, a journey, setting out on a run, crossing to Zermatt) check with the official source.">המידע אינו ייעוץ מקצועי, בטיחותי, משפטי או כספי. לפני כל החלטה, כמו תשלום, נסיעה, יציאה למסלול או מעבר לצרמט, יש לאמת מול הגורם הרשמי.</li>
+      <li data-en="Skiing is a sport with risk. The site's navigation is an aid only: follow the signs, the ski patrol's instructions and the conditions on the ground.">סקי הוא ספורט שיש בו סיכון. הניווט באתר הוא עזר בלבד. יש לפעול לפי השילוט, הנחיות הסקי פטרול ותנאי השטח.</li>
+      <li data-en="The site's operators are not responsible for any damage, direct or indirect, caused by using the information or relying on it.">מפעילי האתר אינם אחראים לשום נזק, ישיר או עקיף, שייגרם משימוש במידע או מהסתמכות עליו.</li>
+      <li data-en="Links to outside sites are given for convenience; their content, prices and service are those sites' responsibility. For a booking made through some of the links the site may receive a commission, at no extra cost to you.">קישורים לאתרים חיצוניים ניתנים לנוחות, והאחריות לתוכן, למחיר ולשירות שלהם היא של אותם אתרים. על הזמנה דרך חלק מהקישורים האתר עשוי לקבל עמלה, בלי תוספת מחיר למזמין.</li>
+      <li data-en="On kashrut the site names the certifying body as published and gives no certification of its own. In questions of halacha, Shabbat times included, consult a rabbi.">בענייני כשרות, האתר מציין את גוף ההכשר כפי שפורסם, ואינו נותן הכשר בעצמו. בשאלות הלכה, כולל זמני שבת, יש להתייעץ עם רב.</li>
+    </ul>
+    <p style="font-size:0.85rem;color:#556;margin:12px 0 0;" data-en="Using the site means you accept these terms.">השימוש באתר מהווה הסכמה לתנאים אלה.</p>
+  </div>
+</div>
+
+
 
 <!-- Modal עלינו -->
 <div id="aboutModal" class="modal" onclick="if(event.target===this)closeM('aboutModal')">
@@ -8353,7 +8385,7 @@ window.addEventListener('resize', function () {
 // stays the same if the element behind it is ever renamed.
 var PANEL_LINKS = {
   open: 'runsModal',   // cervinialive.co.il/#open - what is open now (15.12)
-  vote: 'voteModal',   hermon: 'hermonModal',   ask: 'askModal',
+  vote: 'voteModal',   hermon: 'hermonModal',   ask: 'askModal',   terms: 'termsModal',
   kosher:   'kosherModal',   pistes:  'pisteModal',
   webcams:  'webcamModal',   rental:  'rentalModal',
   lessons:  'lessonsModal',  skipass: 'skipassModal',
@@ -30140,6 +30172,9 @@ function openCamFull(img) {
   const overlay = document.getElementById('cam-fullscreen');
   const fullImg  = document.getElementById('cam-full-img');
   const label    = document.getElementById('cam-full-label');
+  // Out of the window to <body>: inside the window's box a "fixed" overlay stayed within it, and
+  // the window's own × showed beside the overlay's × (Moti Wieder, Play feedback 28.12)
+  if (overlay.parentNode !== document.body) document.body.appendChild(overlay);
   fullImg.src = img.src.split('?')[0];
   label.textContent = img.closest('.wcam-card').querySelector('.wcam-label').textContent;
   overlay.style.display = 'flex';
@@ -30178,6 +30213,18 @@ function wcamPlay(id, on) {
 }
 function wcamYT(on) { wcamPlay('wcam-yt', on); }
 function wcamStopAll() { for (var k in WCAM_PLAY) wcamPlay(k, 0); }
+function openTerms() { openM('termsModal'); }
+function termsAgree(cb) {
+  if (!cb.checked) return;
+  try { localStorage.setItem('termsOk', '1'); } catch (e) {}
+  var b = document.getElementById('terms-bar'); if (b) b.style.display = 'none';
+  try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'terms/agree', event: true }); } catch (e) {}
+}
+(function () {
+  var ok = false; try { ok = localStorage.getItem('termsOk') === '1'; } catch (e) {}
+  if (ok) return;
+  setTimeout(function () { var b = document.getElementById('terms-bar'); if (b) b.style.display = 'flex'; }, 2500);
+})();
 function closeCamFull(fromBack) {
   var ov = document.getElementById('cam-fullscreen');
   var was = ov && ov.style.display === 'flex';
@@ -39614,7 +39661,7 @@ async function _admRenderUsers() {
 
     <!-- Fullscreen overlay -->
     <div id="cam-fullscreen" onclick="closeCamFull()"
-         style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:9999;cursor:zoom-out;align-items:center;justify-content:center;">
+         style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:10050;cursor:zoom-out;align-items:center;justify-content:center;">
       <!-- a close button of its own: a reader did not know a tap closes it (12.12) -->
       <button type="button" class="cam-full-x" onclick="event.stopPropagation();closeCamFull()" aria-label="סגירה" data-en-aria-label="Close">×</button>
       <img id="cam-full-img" style="max-width:95vw;max-height:90vh;border-radius:8px;box-shadow:0 0 40px rgba(0,0,0,0.8);">

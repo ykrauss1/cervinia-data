@@ -397,3 +397,7 @@ chats must know.
 - 29.12 (v19.332, Yossi): wherever the site says when to stop skiing on Friday (the kosher panel's "לסיים את יום שישי מוקדם",
   the topic-page answers in tools/topic_faq.py), it adds: that holds when the cooking and every preparation for the meals were done
   on Thursday or Friday morning; otherwise stop a lot earlier. And it is for a flat in Cervinia: elsewhere add the drive (Valtournenche ~20 min).
+- 29.12 (v19.333, Yossi): no-liability line in the footer (.foot-terms) + termsModal "📜 תנאי שימוש" (#terms; openTerms()); a strip
+  #terms-bar above #whats-new "השימוש באתר כפוף לתנאי השימוש ☐ קראתי ואני מסכים" until ticked (localStorage termsOk; GoatCounter
+  terms/agree) - in the page, not floating, and it blocks nothing. Webcam full view moves to <body> when opened (it stayed inside the
+  window with two × showing - Moti Wieder, Play feedback 28.12).
