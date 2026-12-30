@@ -446,3 +446,10 @@ chats must know.
   Skipped: inline buttons, buttons side by side in a flex row (tabs, chips), buttons already flex/grid, ones with svg/img
   inside, #tabbar; opt out with class btn-skip. Zermatt today-row before opening: two lines, "⏳ ממתין לעדכון · לפי התחזית:"
   on top, the verdict and gusts under it (.zl-bar2).
+- 30.12 (v19.341, Yossi: "the main thing is more users"; from the usage analysis in /home/claude/analytics): the English pages
+  are written in English: build_en.bake_en() does at build time what _i18nStatic() did in the browser (data-en -> content,
+  data-en-* -> attributes, data-en-done), for /en/ and every /en/<topic>/ page (Google's snippets showed their Hebrew, and they
+  ranked low in English). Checked: the rendered page is the same as before. Markup added by code is still translated on arrival.
+  One notice at a time on the home: the terms strip until ticked, then "what's new", then the next-step card (_termsOk, _nsRender).
+  Titles for searches seen in Search Console: "Cervinia Ski Pass Prices 2027 (2026/27 Season)", "סקי פס בצ'רוויניה 2027",
+  "Cervinia Airport: ...", "Northern Italy Ski Resorts: ...", "Cervinia Ski Lessons and Ski Schools: ...", "Cervinia Webcam Live: ...".

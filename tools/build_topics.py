@@ -59,7 +59,7 @@ TOPICS = {
     'skipass': {
         'modal': 'skipassModal',
         'he': {
-            'title': 'סקי פס בצ\'רוויניה 2026/27: מחירים (€64 ליום), צרמט, ילדים חינם והנחות · צ׳רוויניה לייב',
+            'title': 'סקי פס בצ\'רוויניה 2027 (עונת 2026/27): מחירים (€64 ליום), צרמט, ילדים חינם והנחות · צ׳רוויניה לייב',
             'h1': 'סקי פס בצ\'רוויניה (Cervinia): מחירים, סוגים והנחות',
             'desc': 'מחירי הסקי פס בצ\'רוויניה לעונת 2026/27: יומי ורב-יומי, צ\'רוויניה בלבד או בינלאומי עם צרמט, '
                     'הנחות לילדים, לצעירים ולמבוגרים, איפה קונים ואיך חוסכים.',
@@ -71,7 +71,7 @@ TOPICS = {
             # "lift pass" is the word British skiers search with, and "Cervino
             # Ski Paradise" the area's own name: both were being searched and
             # neither was in the title or the description (Search Console, 12.12)
-            'title': 'Cervinia Ski Pass Prices 2026/27: €64 a Day, Zermatt, Kids Free',
+            'title': 'Cervinia Ski Pass Prices 2027 (2026/27 Season): €64 a Day, Zermatt, Kids Free',
             'h1': 'Cervinia ski pass (lift pass): prices, types and discounts',
             'desc': 'Cervinia lift pass prices for the 2026/27 season (Cervino Ski Paradise): day and multi-day ski passes, Cervinia only or '
                     'international with Zermatt, discounts for children, juniors and seniors, where to buy and how to save.',
@@ -92,7 +92,7 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'Milan to Cervinia: Bus, Transfer or Car · Nearest Airports',
+            'title': 'Cervinia Airport: the Nearest Airports, and Milan to Cervinia by Bus, Transfer or Car',
             'h1': 'Getting to Cervinia: arrival, parking and the road',
             'desc': 'The nearest airports to Cervinia - Turin, Milan Malpensa and Linate, Bergamo - and the way from each: '
                     'transfers, buses and hire cars, worked out from your landing and return times; parking in the '
@@ -114,7 +114,7 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'Ski Resorts in Northern Italy: Every Area and the Nearest Airport',
+            'title': 'Northern Italy Ski Resorts: Every Ski Area by Region and the Nearest Airport',
             'h1': 'The ski resorts of northern Italy',
             'desc': 'The ski resorts of northern Italy by region: the Aosta Valley, Piedmont, Lombardy and the '
                     'Dolomites; which airport serves each resort, driving distances, the big names and the alternatives.',
@@ -172,7 +172,7 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'Ski and snowboard lessons in Cervinia: prices, groups, private and children · Cervinia Live',
+            'title': 'Cervinia Ski Lessons and Ski Schools: Prices, Groups, Private and Children · Cervinia Live',
             'h1': 'Ski and snowboard lessons in Cervinia',
             'desc': "The 2026/27 prices of the ski schools in Cervinia: group, private and children's lessons, hours, ages and levels, and how to book; with instruction videos for beginners and the more advanced.",
             'full': 'The full site',
@@ -329,7 +329,7 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'Cervinia Webcams Live: Mountain Pictures and Video Today',
+            'title': 'Cervinia Webcam Live: Every Webcam, Mountain Pictures and Video Today',
             'h1': 'Cervinia webcams',
             'desc': 'The webcams of Cervinia, Valtournenche and Zermatt in one place: pictures refreshed every few minutes from the official website, 360° panoramas from the lift stations, and a link to live video of the runs.',
             'full': 'The full site',

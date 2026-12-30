@@ -83,7 +83,105 @@ def build(src):
     t = sub1(r'<meta name="twitter:image" content="[^"]*">', '<meta name="twitter:image" content="' + OG_IMAGE + '">', t, 'twitter:image')
     # The Search Console line proves the root is Yossi's; the copy needs none.
     t = re.sub(r'<meta name="google-site-verification"[^>]*>\n?', '', t, count=1)
-    return t
+    return bake_en(t)
+
+
+# ── The English written into the page (30.12.2026) ─────────────────────────
+# The page used to arrive with its Hebrew text and swap in the English
+# (data-en) only once its script ran. Google's snippets for /en/ and
+# /en/skipass/ showed the Hebrew ("למה צ'רוויניה?", "עלינו"): the English
+# pages were read, in part, as Hebrew, and ranked low in English searches.
+# So the swap _i18nStatic() does in the browser is done here, at build time,
+# on the markup: an element with data-en gets that text as its content, the
+# other data-en-* attributes are set, and each is marked data-en-done so the
+# browser leaves it as it is. Markup that code adds later is still translated
+# on arrival, as before.
+import html as _html
+from html.parser import HTMLParser as _HP
+
+_VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
+_ATTR = [('data-en-title', 'title'), ('data-en-placeholder', 'placeholder'), ('data-en-aria-label', 'aria-label'),
+         ('data-en-ph', 'data-ph'), ('data-en-toc', 'data-toc'), ('data-en-alt', 'alt'), ('data-en-label', 'label')]
+
+
+class _Scan(_HP):
+    def __init__(self, text):
+        super().__init__(convert_charrefs=False)
+        self.lines = [0]
+        for ln in text.split('\n'):
+            self.lines.append(self.lines[-1] + len(ln) + 1)
+        self.stack = []      # [tag, record or None]
+        self.recs = []       # {'s','e','tag','attrs','cs','ce','outer'}
+        self.inside = 0      # how many data-en elements we are in
+
+    def off(self):
+        l, c = self.getpos()
+        return self.lines[l - 1] + c
+
+    def _start(self, tag, attrs, closed):
+        s = self.off()
+        e = s + len(self.get_starttag_text())
+        a = dict(attrs)
+        has = 'data-en' in a
+        rec = None
+        if any(k in a for k, _ in _ATTR) or has:
+            rec = {'s': s, 'e': e, 'tag': tag, 'attrs': a, 'cs': e, 'ce': None, 'outer': self.inside == 0, 'has': has}
+            self.recs.append(rec)
+        if closed or tag in _VOID:
+            if rec:
+                rec['ce'] = e
+            return
+        self.stack.append([tag, rec])
+        if has:
+            self.inside += 1
+
+    def handle_starttag(self, tag, attrs):
+        self._start(tag, attrs, False)
+
+    def handle_startendtag(self, tag, attrs):
+        self._start(tag, attrs, True)
+
+    def handle_endtag(self, tag):
+        pos = self.off()
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                for t, rec in self.stack[i:][::-1]:
+                    if rec and rec['ce'] is None:
+                        rec['ce'] = pos
+                    if rec and rec['has']:
+                        self.inside -= 1
+                del self.stack[i:]
+                return
+
+
+def bake_en(t):
+    sc = _Scan(t)
+    sc.feed(t)
+    sc.close()
+    out = []
+    last = 0
+    skip_to = -1
+    for r in sorted(sc.recs, key=lambda r: r['s']):
+        if r['s'] < skip_to or not r['outer'] or r['ce'] is None:
+            continue
+        a = r['attrs']
+        tag = t[r['s']:r['e']]
+        add = ' data-en-done=""'
+        for src, dst in _ATTR:
+            if src in a and a[src] is not None:
+                tag = re.sub(r'\s' + re.escape(dst) + r'="[^"]*"', '', tag)
+                add += ' ' + dst + '="' + _html.escape(a[src], quote=True) + '"'
+        tag = re.sub(r'(\s*/?>)$', lambda m: add + m.group(1), tag, count=1)
+        out.append(t[last:r['s']])
+        out.append(tag)
+        if r['has'] and a['data-en'] is not None:
+            out.append(a['data-en'])
+            last = r['ce']
+            skip_to = r['ce']
+        else:
+            last = r['e']
+    out.append(t[last:])
+    return ''.join(out)
 
 
 def main():

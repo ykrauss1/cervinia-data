@@ -2730,7 +2730,7 @@ html[data-panel] #kidsModal .panel-share:not(.inline) { top: -40px !important; i
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.340';
+  var v='v19.341';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -20780,7 +20780,10 @@ function _nsRender() {
   var el = document.getElementById('next-step');
   if (!el) return;
   var d = _td(), today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
-  if (_nsOff() || (d.back && d.back < today) || document.body.classList.contains('mtn-mode')) { el.style.display = 'none'; return; }
+  // one notice at a time on the home (Yossi, 30.12: 82% read on a phone, and three notices pushed the cameras off the first screen):
+  // the terms strip until it is ticked, then "what's new", then this card
+  var wn = document.getElementById('whats-new');
+  if (_nsOff() || (d.back && d.back < today) || document.body.classList.contains('mtn-mode') || !_termsOk() || (wn && wn.style.display !== 'none')) { el.style.display = 'none'; return; }
   var x = '<button type="button" class="ns-x" aria-label="' + L('סגירה להיום', 'Close for today') + '" title="' + L('סגירה להיום', 'Close for today') + '" onclick="event.stopPropagation();nsClose()">✕</button>';
   var all = '<button type="button" class="ns-all" onclick="event.stopPropagation();openGuides()">🧰 ' + L('כל מה שהאתר יודע לעשות', 'Everything the site can do') + '</button>';
   all += '<button type="button" class="ns-all" onclick="event.stopPropagation();homeSet(\'mtn\')">⛷️ ' + L('מסך מקוצר ליום סקי', 'Short ski-day screen') + '</button>';
@@ -22927,11 +22930,12 @@ function whatsNewRender() {
   // the timeline is already offered by the next-step card below; not twice (a reviewer, 29.12)
   var nsOn = typeof _nsOff === 'function' && !_nsOff();
   var it = WHATS_NEW.filter(function (w) { return w.from <= today && today <= w.to && !seen[w.k] && !(w.k === 'timeline' && nsOn); })[0];
-  if (!it || document.body.classList.contains('mtn-mode')) { el.style.display = 'none'; return; }
+  if (!it || document.body.classList.contains('mtn-mode') || !_termsOk()) { el.style.display = 'none'; if (typeof _nsRender === 'function') _nsRender(); return; }
   el.innerHTML = '<span class="wn-tag">' + L('חדש', 'New') + '</span><span class="wn-txt">' + esc(L(it.he, it.en)) + ' ←</span>'
     + '<button type="button" class="wn-x" aria-label="' + L('סגירה', 'Close') + '" onclick="event.stopPropagation();_wnMark(\'' + it.k + '\');whatsNewRender();">✕</button>';
   el.onclick = function () { _wnMark(it.k); try { _gcEvent('new/' + it.k, 'New: ' + it.k); } catch (e) {} it.go(); whatsNewRender(); };
   el.style.display = 'flex';
+  if (typeof _nsRender === 'function') _nsRender();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', whatsNewRender); else setTimeout(whatsNewRender, 0);
 
@@ -30378,10 +30382,12 @@ function wcamPlay(id, on) {
 function wcamYT(on) { wcamPlay('wcam-yt', on); }
 function wcamStopAll() { for (var k in WCAM_PLAY) wcamPlay(k, 0); }
 function openTerms() { openM('termsModal'); }
+function _termsOk() { try { return localStorage.getItem('termsOk') === '1'; } catch (e) { return true; } }
 function termsAgree(cb) {
   if (!cb.checked) return;
   try { localStorage.setItem('termsOk', '1'); } catch (e) {}
   var b = document.getElementById('terms-bar'); if (b) b.style.display = 'none';
+  try { whatsNewRender(); } catch (e) {}
   try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'terms/agree', event: true }); } catch (e) {}
 }
 (function () {
