@@ -1514,9 +1514,12 @@ footer .foot-terms a { color:#8fd3ff; white-space:nowrap; }
   #hero-right .fc-t { font-size:0.72rem; }
 }
 /* lines that break where it makes sense (Yossi, 25.12: "a full line on top and one short word under it"):
-   headings, buttons and labels share their lines evenly; text never leaves one word alone on its last line */
-h1, h2, h3, h4, button, summary, .svc-txt b, .modal-content > p, .fold > summary { text-wrap:balance; }
-p, li, .fold-body { text-wrap:pretty; }
+   headings share their lines evenly; text never leaves one word alone on its last line.
+   Buttons and fold titles use "pretty", not "balance" (Yossi, 30.12): a wide button whose words sit at the start had its
+   two balanced lines cut at the middle, leaving the other half empty. "pretty" fills the line and still never leaves one
+   word alone. */
+h1, h2, h3, h4, .svc-txt b, .modal-content > p { text-wrap:balance; }
+button, summary, .fold > summary, p, li, .fold-body { text-wrap:pretty; }
 .qa-grp { margin:12px 0 4px; font-size:0.8rem; font-weight:700; color:#5f6b78; }
 .qa-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
 @media (max-width: 380px) { .qa-grid { grid-template-columns:repeat(2, 1fr); } }
@@ -2158,6 +2161,8 @@ M6.1 15.5l-3.2.9M6.1 15.5l-.9 3.2M17.9 8.5l3.2.9M17.9 8.5l.9-3.2'/></svg>") no-r
 .chn-list,.chn-steps{margin:0;padding-inline-start:20px;font-size:.83rem;color:#444;line-height:1.8}
 .chn-list li,.chn-steps li{margin-bottom:4px}
 .chn-steps li::marker{font-weight:bold;color:#e8590c}
+.chn-allbtn{display:block;text-align:center;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#fff3e6;border:1.5px solid #e8590c;color:#b8460a;font-weight:700;font-size:.84rem;text-decoration:none;text-wrap:balance}
+.chn-allbtn:hover{background:#ffe8d1}
 ol.chn-steps{background:#fff7ef;border:1px solid #f3d3b5;border-radius:11px;padding:10px 12px;padding-inline-start:32px}
 .chn-tip{margin-top:10px;font-size:.8rem;color:#5a4410;background:#fffaf0;border:1px solid #f0e0bc;border-radius:10px;padding:8px 11px}
 .chn-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
@@ -2694,7 +2699,7 @@ html[data-panel] #kosherModal .panel-share:not(.inline) { top: -40px !important;
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.337';
+  var v='v19.338';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -33955,14 +33960,17 @@ function renderChains(c) {
   }
   // The written steps come first (Yossi, 28.12: "people get stuck" - on the road up there may be no signal
   // for a video, and words can be read at the wheel), then the videos, then what to check at pick-up.
+  // The all-kinds guide (snowchains.com) sits above the two videos as a full-width button (Yossi, 30.12):
+  // the car's own chain may be another kind, and that site has a video for each model.
   var vidsHtml = '<div class="chn-h">' + (c.videos_title || '') + '</div>'
+    + (c.more_btn && c.more_url ? '<a class="chn-allbtn" href="' + c.more_url + '" target="_blank" rel="noopener">' + c.more_btn + '</a>' : '')
     + '<div class="chn-vids">' + vids.map(function (v) {
       return '<div class="chn-vid"><button type="button" class="vid-play" data-id="' + v.id + '" onclick="placeVideoPlay(this)"'
         + ' aria-label="' + escHtml(L('נגן: ', 'Play: ') + v.t) + '" style="background-image:url(https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg);">'
         + '<span class="chn-play">▶</span></button>'
         + '<div class="chn-vt"><b>' + escHtml(v.t) + '</b><small>' + escHtml(v.by || '') + '</small></div></div>';
     }).join('') + '</div>'
-    + (c.more_video ? '<div class="chn-more">' + c.more_video + '</div>' : '');
+    + (c.more_video && !c.more_btn ? '<div class="chn-more">' + c.more_video + '</div>' : '');
   put('chn-body', list(c.steps_title, c.steps, true) + list(c.drive_title, c.drive) + list(c.remove_title, c.remove)
     + (c.tip ? '<div class="chn-tip">' + c.tip + '</div>' : '')
     + vidsHtml + list(c.before_title, c.before));

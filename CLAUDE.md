@@ -427,3 +427,7 @@ chats must know.
   wheel with an end out each side, ends joined at the top, above the axle, behind the tyre (the hoop stays behind the tyre), chains pulled forward over the
   outer side (the bottom stays behind), hook at the top, the toothed strap at the bottom through the right tensioner and pulled
   left, then through the loop on the left and fixed to a far link; drive about 50 m and tighten again.
+- 30.12 (v19.338, Yossi): chains step 5 ends with "התוצאה:" (the hoop goes round the axle on the inner side, close to the tyre; the
+  chains cover the outer side). snowchains.com's all-kinds guide is a full-width button (.chn-allbtn, chains.more_btn/more_url)
+  above the two videos. Buttons and fold titles now use text-wrap:pretty, not balance: a wide start-aligned button had its two
+  balanced lines cut at the middle with the other half empty (Yossi). Headings keep balance.
