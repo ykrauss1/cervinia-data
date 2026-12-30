@@ -43,8 +43,8 @@ chats must know.
 - Don't overload: long text goes into a fold. No new home-page cards for a new topic.
 - Do not remove a feature that exists without agreeing it with Yossi first.
 - No square round a clicked control (Yossi, 24.12): a global :focus:not(:focus-visible) rule after "tap-highlight" in index.html; targumon has its own. New pages need the same.
-- Lines break where it makes sense (Yossi, 25.12: never a full line and one short word under it): headings, buttons and
-  labels have text-wrap:balance, paragraphs text-wrap:pretty (global CSS before the 'tap-highlight' area); where the words
+- Lines break where it makes sense (Yossi, 25.12: never a full line and one short word under it): headings have
+  text-wrap:balance; buttons, fold titles and paragraphs text-wrap:pretty (30.12) (global CSS before the 'tap-highlight' area); where the words
   have a natural pair ("תחזית" / "4 ימים") give it its own markup. The same in the films' captions.
 - Hebrew placeholders: empty boxes keep right-to-left (a global CSS rule handles dir="auto").
 - No Google Play app yet: the FAQ and the friends' location note say so. Change both when it is live.
@@ -431,3 +431,18 @@ chats must know.
   chains cover the outer side). snowchains.com's all-kinds guide is a full-width button (.chn-allbtn, chains.more_btn/more_url)
   above the two videos. Buttons and fold titles now use text-wrap:pretty, not balance: a wide start-aligned button had its two
   balanced lines cut at the middle with the other half empty (Yossi). Headings keep balance.
+- 30.12 (v19.339, Yossi): Zermatt forecast "the days ahead" - before the lifts open (_zermattNow 'BEFORE') today's row no longer shows
+  the night's "סגור" but "⏳ ממתין לעדכון · תחזית: <band>" (it read "closed" at gusts of 55 while tomorrow at 72 read "unlikely").
+  .zl-bar wraps, so the gusts go under a long verdict instead of being cut.
+- 30.12 (v19.340, Yossi: "the whole site"): every fold title (<summary>) has one shape - _sumFix() (script after sxArrows) wraps a
+  leading emoji or svg in .sum-ic (the title's full height), the words in .sum-t, drops a typed arrow at the end and adds class
+  sum-x; CSS draws the arrow at the far end, mid height (left in Hebrew pointing left, right in English; open = down). A
+  MutationObserver does the same for summaries drawn later or rewritten by the language switch. A bare "more" link (no box)
+  gets .sum-in: inline, the arrow right after the words. Opt out with class sum-skip; summaries holding a button are skipped.
+  Do not add ::before/::after arrows to new folds - the shared one is drawn for all.
+  Chains: the snowchains.com button says "אתר עם סרטוני הדרכה לכל סוג שרשרת (באנגלית)" (Yossi: it is a site, not a video).
+- 30.12 (v19.340, Yossi): the same shape for buttons - _btnFix() (beside _sumFix): a block-level button that starts with an emoji
+  gets .btn-ic (full height) + .btn-t, a typed arrow at the end goes to .btn-arr (far edge, or beside the words when centred).
+  Skipped: inline buttons, buttons side by side in a flex row (tabs, chips), buttons already flex/grid, ones with svg/img
+  inside, #tabbar; opt out with class btn-skip. Zermatt today-row before opening: two lines, "⏳ ממתין לעדכון · לפי התחזית:"
+  on top, the verdict and gusts under it (.zl-bar2).

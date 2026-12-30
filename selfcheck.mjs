@@ -3147,7 +3147,9 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
       groups: li ? li.querySelectorAll('details').length : 0,
       summaryHeight: su ? Math.round(su.getBoundingClientRect().height) : 0,
       summaryText: su ? su.textContent : '',
-      marker: su ? getComputedStyle(su, '::before').content : '',
+      // since 30.12 the arrow of every fold is drawn by summary.sum-x::after (one shape for the whole site)
+      marker: su ? (su.classList.contains('sum-x') ? getComputedStyle(su, '::after').content
+                    : getComputedStyle(su, '::before').content) : '',
       isFold: !!(su && su.parentElement.classList.contains('fold'))
     };
     const d = su && su.parentElement;
@@ -8686,9 +8688,9 @@ if (parkTabs !== 'ok') fail('road/transport/emergency tabs switch cleanly', park
     // and the duplicate row above the forum is gone
     const forum = document.getElementById('forum-section') || document.body;
     // the footer's links are buttons with an icon since 11.12
-    out.strayRow = [...document.querySelectorAll('footer span, footer button, footer a')]
+    out.strayRow = [...document.querySelectorAll('footer span:not(.btn-t), footer button, footer a')]   // .btn-t: the words of a button (30.12)
       .filter(e => e.textContent.replace(/^[^א-ת]+/, '').trim() === 'מקורות ואמינות').length
-      + [...document.querySelectorAll('span')].filter(e => !e.closest('footer') && e.textContent.trim() === 'מקורות ואמינות').length;
+      + [...document.querySelectorAll('span:not(.btn-t)')].filter(e => !e.closest('footer') && e.textContent.trim() === 'מקורות ואמינות').length;
     return out;
   });
   if (!r.inHeader) fail('the standing links are reachable without scrolling',
