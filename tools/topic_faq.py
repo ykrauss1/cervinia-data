@@ -131,6 +131,12 @@ FAQ = {
             ("דירה או מלון?",
              "דירה עם מטבח נוחה למי ששומר כשרות ולמשפחות. בעמוד יש מקומות שנבחרו לזוג ולמשפחה — ציון 8 ומעלה ובתקציב, עם מחיר אמיתי לשהייה — "
              "ומכתב מוכן לסוכנויות דירות מקומיות."),
+            ("מה ידוע על מלון ולטור קריסטלו (Valtur Cervinia Cristallo) בצ'רוויניה?",
+             "מלון 5 כוכבים בשכונת Cielo Alto, כ-2,000 מ' וכ-800 מ' ממרכז הכפר. מחדר הסקי מגיעים במעלית ובמסוע למסלול 16 (אדום) וגולשים לכפר, "
+             "ויש גם הסעה בשעות קבועות. במלון ספא עם בריכה ובריכת ילדים, מועדון ילדים, חדרים משפחתיים וחניה מקורה בתשלום. לפי אתר המלון, דצמבר 2026."),
+            ("אילו מלונות מוכרים יש בצ'רוויניה?",
+             "בעמוד יש סקירה קצרה, לפי אתרי המלונות עצמם: Valtur Cervinia Cristallo ו-Hermitage (5 כוכבים), Saint Hubertus (סוויטות עם פינת מטבח), "
+             "Excelsior Planet, Bucaneve ו-Sertorelli Sporthotel (4 כוכבים). לכל אחד: מיקום, מה יש בו ולמי הוא מתאים."),
             ("מה לברר לפני שמזמינים?",
              "חניה (הרחובות המרכזיים סגורים לרכב), המרחק מהמעלית עם מגפי סקי, האם יש מטבח, ולשומרי שבת — מפתח רגיל וחיישני תאורה."),
         ],
@@ -144,6 +150,12 @@ FAQ = {
             ("A flat or a hotel?",
              "A flat with a kitchen suits families and anyone who keeps kosher. This page has places picked for a couple and a family — score 8 and up, within budget, with a real price for the stay — "
              "and a ready letter for local flat agencies."),
+            ("What is the Valtur Cervinia Cristallo hotel in Cervinia like?",
+             "A 5-star hotel in Cielo Alto, about 2,000 m and some 800 m from the village centre. From its ski room a lift and a moving walkway lead to run 16 (red), "
+             "which you ski down to the village; there is also a shuttle at set times. It has a spa with a pool and a children's pool, a kids' club, family rooms and covered parking (paid). From the hotel's own site, December 2026."),
+            ("Which are the well-known hotels in Cervinia?",
+             "This page has a short review, from the hotels' own sites: Valtur Cervinia Cristallo and Hermitage (5 stars), Saint Hubertus (suites with a kitchen corner), "
+             "Excelsior Planet, Bucaneve and Sertorelli Sporthotel (4 stars). For each: where it is, what it has and who it suits."),
             ("What should I ask before booking?",
              "Parking (the main streets are closed to cars), the walk to the lift in ski boots, whether there is a kitchen, and, for Shabbat, an ordinary key and the light sensors."),
         ],

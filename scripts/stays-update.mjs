@@ -193,6 +193,17 @@ if (PICK) {
     if (Object.keys(price).length) picks.push({ ...p, price, who: p.who.filter(w => price[w]) });
   }
 }
+// The village's well-known hotels in the lodging guide (Yossi, 30.12: "an example price"): each one's own
+// Booking page, the couple's price for the same sample stay. Six page loads; a hotel with no price is left
+// out (its fold then shows only the link) and never fails the run.
+const HOTELS = ['it/valtur-cervinia-cristallo-ski-resort-breuil-cervinia', 'it/hermitage-breuil-cervinia', 'it/saint-hubertus-resort',
+  'it/excelsior-planet', 'it/bucaneve', 'it/sertorelli-sporthotel'];
+const hotels = {};
+for (const slug of HOTELS) {
+  const v = await bookingMin(page, slug, 'couple', CI, CO);
+  console.log('hotel', slug, v || '-');
+  if (v > 150 && v < 30000) hotels[slug] = v;
+}
 await browser.close();
 
 // sanity: two places at least for each party, and no price wildly off
@@ -214,6 +225,7 @@ rec.picks = picks;
 if (PICK) rec.picks_checked = iso(today);
 rec.stays = Object.fromEntries(picks.map(p => [p.id, p.price]));
 rec.ci = CI; rec.co = CO; rec.checked = iso(today);
+rec.hotels = hotels;   // the guide's hotels, couple, whole sample stay (EUR)
 rec._comment = 'Sample prices for the picked places and rental desks, read daily on GitHub by a headless browser. picks: the lodging cards, picked again from Booking every 3 days by the criteria in scripts/stays-update.mjs (picks_checked); stays/ci/co/checked: their prices for the sample stay, Sunday to Friday (stays.yml). cars/cars_ap/cars_ci/cars_co/cars_checked: the rental desks (cars.yml, EconomyBookings). A place or company without a price is left out and its card hides. Both jobs merge their own keys into the newest copy (scripts/rec-merge.mjs).';
 writeFileSync(FILE, JSON.stringify(rec, null, 1) + '\n');
 console.log('written', CI, CO);

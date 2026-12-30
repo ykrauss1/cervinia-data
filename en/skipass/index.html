@@ -2195,6 +2195,20 @@ M6.1 15.5l-3.2.9M6.1 15.5l-.9 3.2M17.9 8.5l3.2.9M17.9 8.5l.9-3.2'/></svg>") no-r
 .chn-steps li::marker{font-weight:bold;color:#e8590c}
 .chn-allbtn{display:block;text-align:center;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#fff3e6;border:1.5px solid #e8590c;color:#b8460a;font-weight:700;font-size:.84rem;text-decoration:none;text-wrap:balance}
 .chn-allbtn:hover{background:#ffe8d1}
+.htl-map{height:340px;border-radius:10px;border:1px solid #dfe6ee;margin:4px 0 6px;overflow:hidden;background:#eef2f6}
+.htl-mapno{padding:20px;text-align:center;color:#888;font-size:.8rem}
+.htl-leg{font-size:.72rem;color:#667;line-height:1.6;margin:0 0 8px}
+.htl-pin span{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#1a4f85;color:#fff;font:700 12px/1 system-ui;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.htl-lift span{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid #c0392b;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.htl-tt{font-size:10px;padding:1px 5px;background:rgba(255,255,255,.92);border-color:#c0392b;color:#7a1f14;font-weight:700}
+.htl-n{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:#1a4f85;color:#fff;font-size:.7rem;font-weight:700;margin-inline-end:6px;vertical-align:1px}
+.htl{border:1px solid #e3e8ef;border-radius:9px;background:#fff;margin:7px 0}
+.htl>summary{padding:9px 11px;font-size:.82rem;color:#1a3a6c;line-height:1.5}
+.htl-b{padding:0 11px 10px;font-size:.79rem;line-height:1.85;color:#444}
+.htl-b a{color:#1a73e8;font-weight:700;text-decoration:none}
+.htl-h b{display:block}.htl-h small{display:block;font-size:.74rem;color:#5f6f82;margin-top:2px}
+.htl-pr{margin-top:6px;padding-top:6px;border-top:1px dashed #e3e8ef}
+.htl-st{color:#c08a00;letter-spacing:1px;white-space:nowrap;font-weight:400}
 ol.chn-steps{background:#fff7ef;border:1px solid #f3d3b5;border-radius:11px;padding:10px 12px;padding-inline-start:32px}
 .chn-tip{margin-top:10px;font-size:.8rem;color:#5a4410;background:#fffaf0;border:1px solid #f0e0bc;border-radius:10px;padding:8px 11px}
 .chn-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
@@ -2731,7 +2745,7 @@ html[data-panel] #skipassModal .panel-share:not(.inline) { top: -40px !important
 <div id="version-badge" style="position:fixed;bottom:6px;inset-inline-end:6px;z-index:9999;background:rgba(0,0,0,0.55);color:#fff;font-size:0.62rem;padding:3px 8px;border-radius:6px;font-family:monospace;pointer-events:none;opacity:0.75;"></div>
 <script>
 (function(){
-  var v='v19.341';
+  var v='v19.342';
   var now=new Date();
   var d=now.getDate().toString().padStart(2,'0')+'.'+
         (now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getFullYear();
@@ -21519,6 +21533,7 @@ async function _recLoad() {
     if (!j || !j.ci || !j.co) throw new Error('no dates in the file');
     REC_DATES = { ci: j.ci, co: j.co };
     if (j.checked) REC_CHECKED = j.checked;
+    if (j.hotels) { REC_HOTELS = j.hotels; try { _htlPrices(); } catch (e) {} }
     if (j.cars_ci && j.cars_co) REC_CAR_DATES = { ci: j.cars_ci, co: j.cars_co };
     if (j.cars_checked) REC_CAR_CHECKED = j.cars_checked;
     // the places themselves, picked again every 3 days by the criteria in
@@ -32656,10 +32671,78 @@ function renderLodgingGuide(lg) {
   var after = box.querySelector(':scope > p') || box.querySelector(':scope > h3');
   if (after) after.insertAdjacentElement('afterend', rec); else box.insertBefore(rec, box.firstChild);
   try { _recRender(); } catch (e) {}
+  _htlMapHook(box);
   // the special guides, under the picked places (8.12)
   rec.insertAdjacentHTML('afterend', '<div class="see-also-slot" data-from="lodgingModal" data-keys="kids zn all"></div>');
   seeAlsoFill(box);
   buildPanelToc('lodgingModal');
+}
+// ── The hotels on a map, with the lifts and the runs (Yossi, 30.12: "so one sees what is more or
+// less ski in / ski out and what is close to the lifts"). Hotel points from OpenStreetMap (checked
+// 30.12; Excelsior Planet also by the GPS on its own site), the lift stations from SV_LIFTS; the runs
+// and lifts themselves come drawn on OpenSnowMap's tiles. The map is built only when the fold opens.
+var REC_HOTELS = {};   // rec.json hotels: Booking slug -> the couple's price for the sample stay
+var HTL_PTS = [
+  ['Valtur Cervinia Cristallo', 'ולטור קריסטלו', 45.92936, 7.62818, 'it/valtur-cervinia-cristallo-ski-resort-breuil-cervinia'],
+  ['Hermitage', "הרמיטאז'", 45.93159, 7.62936, 'it/hermitage-breuil-cervinia'],
+  ['Saint Hubertus', 'סנט הוברטוס', 45.93174, 7.62882, 'it/saint-hubertus-resort'],
+  ['Excelsior Planet', 'אקסלסיור פלנט', 45.93728, 7.62982, 'it/excelsior-planet'],
+  ['Bucaneve', 'בוקאנבה', 45.93727, 7.62890, 'it/bucaneve'],
+  ['Sertorelli Sporthotel', 'סרטורלי', 45.93342, 7.62990, 'it/sertorelli-sporthotel']
+];
+// Under each hotel: the couple's price for the site's sample stay, read daily from the hotel's Booking page
+// (stays-update.mjs, rec.json hotels), and a link for the reader's own dates (Stay22 -> Booking).
+function _htlPrices() {
+  var g = document.getElementById('grp-hotels'); if (!g) return;
+  var ds = g.querySelectorAll('details.htl');
+  HTL_PTS.forEach(function (h, i) {
+    var b = ds[i] && ds[i].querySelector('.htl-b'); if (!b) return;
+    var box = b.querySelector('.htl-pr') || b.appendChild(document.createElement('div')); box.className = 'htl-pr';
+    var dr = (typeof getDateRange === 'function' && getDateRange()) || REC_DATES;
+    var url = 'https://www.stay22.com/allez/booking/' + h[4] + '?aid=' + STAY22_AID + '&campaign=hotels-' + (i + 1)
+      + '&checkin=' + dr.ci + '&checkout=' + dr.co + '&adults=2';
+    var v = REC_HOTELS[h[4]], show = v && !_recPast(REC_DATES);
+    box.innerHTML = (show ? '💶 ' + L('לזוג, ', 'For two, ') + '<bdi dir="ltr">' + _recRange() + '</bdi>' + L(' (5 לילות): ', ' (5 nights): ')
+        + '<b><bdi>€' + Math.round(v).toLocaleString('en-US') + '</bdi></b>' + L(' בבוקינג, נבדק ', ' on Booking, checked ')
+        + '<bdi dir="ltr">' + _recDmy(REC_CHECKED) + '</bdi><br>' : '')
+      + '<a href="' + url + '" target="_blank" rel="noopener sponsored">'
+      + (dr && dr !== REC_DATES ? L('💶 המחיר לתאריכים שלך ◂', '💶 The price for your dates ▸') : L('💶 מחיר לתאריכים אחרים ◂', '💶 Prices for other dates ▸')) + '</a>';
+  });
+}
+function _htlMapHook(box) {
+  var g = box && box.querySelector('#grp-hotels'); if (!g || g._hm) return; g._hm = 1;
+  try { _htlPrices(); } catch (e) {}
+  var go = function () { if (g.open) _htlMap(g); };
+  g.addEventListener('toggle', go); go();
+}
+function _htlMap(g) {
+  var el = g.querySelector('.htl-map'); if (!el || el._done) return; el._done = 1;
+  _geoLib().then(function (lf) {
+    var m = lf.map(el, { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView([45.9335, 7.6305], 15);
+    lf.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, referrerPolicy: 'strict-origin-when-cross-origin',
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' }).addTo(m);
+    lf.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png', { maxZoom: 18, zIndex: 3, referrerPolicy: 'strict-origin-when-cross-origin',
+      attribution: '<a href="https://www.opensnowmap.org" target="_blank">OpenSnowMap</a> CC-BY-SA' }).addTo(m);
+    m.attributionControl.setPrefix(false);
+    var pts = [];
+    HTL_PTS.forEach(function (h, i) {
+      var ic = lf.divIcon({ className: 'htl-pin', html: '<span>' + (i + 1) + '</span>', iconSize: [24, 24], iconAnchor: [12, 12] });
+      lf.marker([h[2], h[3]], { icon: ic }).addTo(m).bindTooltip((i + 1) + '. ' + (window.LANG === 'en' ? h[0] : h[1] + ' · ' + h[0]), { direction: 'top', offset: [0, -10] })
+        .on('click', function () {   // a tap on a hotel opens its own fold in the list
+          var d = g.querySelectorAll('details.htl')[i]; if (!d) return;
+          d.open = true; try { d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+        });
+      pts.push([h[2], h[3]]);
+    });
+    var lifts = { 'Plan Maison': L('גונדולה ורכבל אל Plan Maison', 'Gondola and cable car to Plan Maison'),
+                  'Cretaz': L('רכבל Cretaz', 'Cretaz chairlift'), 'Cieloalto': L('רכבל Cieloalto', 'Cieloalto chairlift') };
+    (window.SV_LIFTS || []).forEach(function (s) {
+      var ic = lf.divIcon({ className: 'htl-lift', html: '<span>🚡</span>', iconSize: [26, 26], iconAnchor: [13, 13] });
+      lf.marker([s[1], s[2]], { icon: ic }).addTo(m).bindTooltip(lifts[s[0]] || s[0], { direction: 'top', offset: [0, -10], className: 'htl-tt' });
+      pts.push([s[1], s[2]]);
+    });
+    setTimeout(function () { try { m.invalidateSize(); m.fitBounds(pts, { padding: [18, 18] }); } catch (e) {} }, 60);
+  }).catch(function () { el.innerHTML = '<div class="htl-mapno">' + L('המפה לא נטענה. נסה שוב מאוחר יותר.', 'The map did not load. Try again later.') + '</div>'; });
 }
 function _groupsHtml(tr, opt) {
   var foldCards = !!(opt && opt.fold);

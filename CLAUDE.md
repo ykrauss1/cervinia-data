@@ -453,3 +453,18 @@ chats must know.
   One notice at a time on the home: the terms strip until ticked, then "what's new", then the next-step card (_termsOk, _nsRender).
   Titles for searches seen in Search Console: "Cervinia Ski Pass Prices 2027 (2026/27 Season)", "סקי פס בצ'רוויניה 2027",
   "Cervinia Airport: ...", "Northern Italy Ski Resorts: ...", "Cervinia Ski Lessons and Ski Schools: ...", "Cervinia Webcam Live: ...".
+- 30.12 (v19.342, Yossi, from the other chat's proposal): lodging guide group "🏨 המלונות המוכרים בכפר" (texts.json lodging_guide group id
+  'hotels', after 'types'; English at the same place in texts.en.json): Valtur Cervinia Cristallo first, then Hermitage, Saint Hubertus,
+  Excelsior Planet, Bucaneve, Sertorelli. Each a small fold (.htl): Latin name, Hebrew name / alias, stars; where (lifts, ski in/out,
+  shuttle), what it has, who it suits, a link to its own page (verified_urls.json). Facts only from the hotels' own sites (stars of
+  Saint Hubertus and Bucaneve from cervinia.it, said so); nothing on food; never "kosher". Two FAQ answers on /lodging/ (topic_faq.py)
+  name them for Google. A new hotel: same shape, its own site only.
+  Map (same version, Yossi: "to see what is more or less ski in / ski out"): the group's first note is .htl-map + legend; _htlMap()
+  (beside _groupsHtml) builds a Leaflet map (_geoLib) when the fold opens: OSM + OpenSnowMap pistes tiles, numbered hotel pins
+  (HTL_PTS, OpenStreetMap points checked 30.12) matching the numbers on the folds, 🚡 lift stations from SV_LIFTS; a tap on a pin
+  opens that hotel's fold. A new hotel needs a line in HTL_PTS in the same order.
+  Prices (same version, Yossi): stays-update.mjs reads each hotel's own Booking page (HOTELS slugs, bookingMin, couple, the
+  sample stay) -> rec.json "hotels" {slug: EUR for the whole stay} (rec-merge.mjs merges the key; a hotel without a price is
+  left out, never fails the run). _htlPrices() writes under each hotel "לזוג, <dates> (5 לילות): €X בבוקינג, נבדק <day>"
+  and a Stay22->Booking link for the reader's own dates (HTL_PTS[i][4] = the Booking slug). The hotels' own booking engines
+  are not read (each is different and fragile), so there is no own-site comparison.

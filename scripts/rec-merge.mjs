@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const KEYS = {
-  stays: ['checked', 'ci', 'co', 'stays', 'picks', 'picks_checked'],
+  stays: ['checked', 'ci', 'co', 'stays', 'picks', 'picks_checked', 'hotels'],
   cars: ['cars', 'cars_ap', 'cars_ci', 'cars_co', 'cars_checked'],
 };
 const [mineFile, kind] = process.argv.slice(2);
