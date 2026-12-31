@@ -164,7 +164,7 @@ TOPICS = {
     'lessons': {
         'modal': 'lessonsModal',
         'he': {
-            'title': "שיעורי סקי וסנובורד בצ'רוויניה: מחירים, קבוצות, פרטי וילדים · צ׳רוויניה לייב",
+            'title': "שיעורי סקי וסנובורד בצ'רוויניה 2027: מחירים, קבוצות, פרטי וילדים · צ׳רוויניה לייב",
             'h1': "שיעורי סקי וסנובורד בצ'רוויניה (Cervinia)",
             'desc': "מחירון 2026/27 של בתי הספר לסקי בצ'רוויניה: שיעורים קבוצתיים, פרטיים ולילדים, שעות, גילים ורמות, ואיך מזמינים; וסרטוני הדרכה למתחילים ולמתקדמים.",
             'full': 'לאתר המלא',
@@ -172,7 +172,7 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'Cervinia Ski Lessons and Ski Schools: Prices, Groups, Private and Children · Cervinia Live',
+            'title': 'Cervinia Ski Lessons 2027 and Ski Schools: Prices, Groups, Private and Children · Cervinia Live',
             'h1': 'Ski and snowboard lessons in Cervinia',
             'desc': "The 2026/27 prices of the ski schools in Cervinia: group, private and children's lessons, hours, ages and levels, and how to book; with instruction videos for beginners and the more advanced.",
             'full': 'The full site',
@@ -183,7 +183,7 @@ TOPICS = {
     'rental': {
         'modal': 'rentalModal',
         'he': {
-            'title': "השכרת ציוד סקי בצ'רוויניה: מחירים, חנויות וטיפים · צ׳רוויניה לייב",
+            'title': "השכרת ציוד סקי וסנובורד בצ'רוויניה: מחירים, חנויות וטיפים · צ׳רוויניה לייב",
             'h1': "השכרת ציוד סקי וסנובורד בצ'רוויניה (Cervinia)",
             'desc': "מחירון השכרת ציוד בצ'רוויניה, כל חנויות ההשכרה עם טלפון ומפה, ואיך לבחור מגפיים, מגלשיים, סנובורד וקסדה; ומתי עדיף לשכור מעיל ומכנסיים ומתי לקנות.",
             'full': 'לאתר המלא',
@@ -191,7 +191,7 @@ TOPICS = {
             'other': 'English',
         },
         'en': {
-            'title': 'Ski hire in Cervinia: prices, shops and tips · Cervinia Live',
+            'title': 'Ski Hire in Cervinia: Prices, Every Rental Shop and Tips · Cervinia Live',
             'h1': 'Ski and snowboard hire in Cervinia',
             'desc': 'Ski hire prices in Cervinia, every hire shop with its phone and map, and how to choose boots, skis, a snowboard and a helmet; and when to hire a jacket and trousers and when to buy them.',
             'full': 'The full site',
@@ -576,7 +576,7 @@ def build(src, slug, lang):
     t = sub1(r'<link rel="alternate" hreflang="en" href="[^"]*">',
              '<link rel="alternate" hreflang="en" href="' + en_url + '">', t, 'hreflang en')
     t = sub1(r'<link rel="alternate" hreflang="x-default" href="[^"]*">',
-             '<link rel="alternate" hreflang="x-default" href="' + he_url + '">', t, 'hreflang x-default')
+             '<link rel="alternate" hreflang="x-default" href="' + en_url + '">', t, 'hreflang x-default')
     t = sub1(r'<meta property="og:url" content="[^"]*">', '<meta property="og:url" content="' + url + '">', t, 'og:url')
     t = sub1(r'<meta property="og:title" content="[^"]*">',
              '<meta property="og:title" content="' + esc(m['h1']) + '">', t, 'og:title')

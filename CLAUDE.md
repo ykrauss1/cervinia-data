@@ -468,3 +468,7 @@ chats must know.
   left out, never fails the run). _htlPrices() writes under each hotel "לזוג, <dates> (5 לילות): €X בבוקינג, נבדק <day>"
   and a Stay22->Booking link for the reader's own dates (HTL_PTS[i][4] = the Booking slug). The hotels' own booking engines
   are not read (each is different and fragile), so there is no own-site comparison.
+- 31.12 (v19.343, Yossi: "do all the fixes" for Google): hreflang x-default now points at the English page (root and every topic
+  page) - a Dutch/Italian/German searcher gets English, not Hebrew. Titles with "2027" (people search "2027", not "2026/27"):
+  the Hebrew home "צ׳רוויניה לייב · מה פתוח היום, סקי פס 2027" (selfcheck: up to 42 characters, the name once), the English
+  home "Cervinia Live: Lifts Open Today, Ski Pass Prices 2027, Snow and Webcams", lessons (he/en). /targumon/ is in the sitemap.
